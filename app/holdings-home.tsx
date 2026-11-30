@@ -165,6 +165,8 @@ export default function HoldingsHome({
           options={insightOptions}
           week={week}
           sip={p.budgets[month] !== undefined ? { budget: sip.fresh, invested: sip.put } : null}
+          blueprint={sipBlueprint}
+          rates={{ metalRates, fxRates, fundNavs, planNavs }}
           onOpenSip={onOpenSip ? () => onOpenSip() : undefined}
         />
       )}

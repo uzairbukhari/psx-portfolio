@@ -7,9 +7,19 @@ import { allocationTree, concentration, treeLeaves, type InsightOptions } from '
 import { CONCENTRATION_LIMIT_PERCENT } from '@/lib/insights-guided';
 import { microInsights, type Insight } from '@/lib/micro-insights';
 import { money, type DisplayPart } from '@/lib/portfolio';
+import { SIP_CLASSES, SIP_CLASS_LABELS, type SipBlueprint } from '@/lib/sip-blueprint';
+import { classWeights, type SipRates } from '@/lib/sip-blueprint-data';
 import { track } from './analytics';
 import { useIncomeForecast } from './use-income-forecast';
 import { useOpenCompany } from './ticker-link';
+
+function driftRows(b: SipBlueprint | null | undefined, parts: DisplayPart[], asOf: string, rates?: SipRates) {
+  if (!b) return [];
+  const held = classWeights(parts, asOf, rates ?? {});
+  const total = SIP_CLASSES.reduce((n, k) => n + (held.values[k] ?? 0), 0);
+  if (!(total > 0)) return [];
+  return SIP_CLASSES.filter((k) => b.targets[k] > 0 || (held.values[k] ?? 0) > 0).map((k) => ({ label: SIP_CLASS_LABELS[k], share: ((held.values[k] ?? 0) / total) * 100, target: b.targets[k] }));
+}
 
 const STORE = 'sipwise.dismissedInsights';
 const readDismissed = (): string[] => {
@@ -29,6 +39,8 @@ export default function WhatChanged({
   options,
   week,
   sip,
+  blueprint,
+  rates,
   onOpenSip,
 }: {
   parts: DisplayPart[];
@@ -37,6 +49,9 @@ export default function WhatChanged({
   week: WeekChange | null;
   /** This month's SIP budget (null when none is set) and what has been invested. */
   sip: { budget: number; invested: number } | null;
+  /** The SIP Blueprint, when set up, for the drift sentence. */
+  blueprint?: SipBlueprint | null;
+  rates?: SipRates;
   onOpenSip?: () => void;
 }) {
   const openCompany = useOpenCompany();
@@ -51,16 +66,17 @@ export default function WhatChanged({
         announced: forecast?.rows.filter((r) => r.status === 'announced') ?? [],
         concentration: { largest: conc.largest, limitPercent: CONCENTRATION_LIMIT_PERCENT },
         sip,
+        drift: driftRows(blueprint, parts, asOf, rates),
       },
       new Set(dismissed),
     );
-  }, [parts, asOf, options, week, forecast, sip, dismissed]);
+  }, [parts, asOf, options, week, forecast, sip, dismissed, blueprint, rates]);
   if (!insights.length) return null;
   const shown = all ? insights : insights.slice(0, 3);
   const open = (i: Insight) => {
     track('insight_opened', { rule: i.rule });
     if (i.link.tab === 'company' && i.link.ticker) openCompany(i.link.ticker);
-    else if (i.link.tab === 'sip') onOpenSip?.();
+    else if (i.link.tab === 'sip' || i.link.tab === 'sip-tracker') onOpenSip?.();
   };
   const dismiss = (key: string) => {
     const next = [...dismissed, key].slice(-200);
@@ -69,7 +85,7 @@ export default function WhatChanged({
       localStorage.setItem(STORE, JSON.stringify(next));
     } catch {}
   };
-  const actionable = (i: Insight) => (i.link.tab === 'company' && !!i.link.ticker) || (i.link.tab === 'sip' && !!onOpenSip);
+  const actionable = (i: Insight) => (i.link.tab === 'company' && !!i.link.ticker) || ((i.link.tab === 'sip' || i.link.tab === 'sip-tracker') && !!onOpenSip);
   return (
     <section className="card what-changed" aria-label="What changed">
       <div className="between">
