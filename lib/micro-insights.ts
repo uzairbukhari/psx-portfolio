@@ -20,7 +20,7 @@ export type Insight = {
   validUntil: string;
 };
 
-export const INSIGHT_RULES = ['week_change', 'upcoming_payouts', 'buy_by', 'concentration', 'sip_due', 'drift', 'bonus'] as const;
+export const INSIGHT_RULES = ['week_change', 'upcoming_payouts', 'buy_by', 'concentration', 'sip_due', 'drift', 'bonus', 'tax_year_end'] as const;
 export type InsightRule = (typeof INSIGHT_RULES)[number];
 
 export type InsightContext = {
@@ -36,6 +36,8 @@ export type InsightContext = {
   /** Share held now (0 to 100) against the SIP Blueprint target, per class. Empty when there is no blueprint or nothing held. */
   drift: { label: string; share: number; target: number }[];
   /** Announced bonus issues on held stocks that are not in the ledger yet. */
+  /** The current tax year's realised result; null when not known. */
+  tax: { taxYear: string; netTaxableGain: number; estimatedTax: number | null } | null;
   bonuses: { ticker: string; percent: number; extraShares: number; bookClosureEnd: string }[];
 };
 
@@ -126,7 +128,20 @@ const bonus: Rule = (c) =>
     link: { tab: 'company' as const, ticker: b.ticker }, validUntil: addDays(b.bookClosureEnd, 45),
   }));
 
-const RULES: Rule[] = [weekChange, upcomingPayouts, buyBy, sipDue, concentration, drift, bonus];
+const taxYearEnd: Rule = (c) => {
+  const month = Number(c.asOf.slice(5, 7));
+  if (month !== 5 && month !== 6) return [];
+  const t = c.tax;
+  if (!t || !Number.isFinite(t.netTaxableGain) || !(t.netTaxableGain > 0)) return [];
+  const est = t.estimatedTax !== null && Number.isFinite(t.estimatedTax) ? `; estimated tax ${c.fmt(t.estimatedTax)}` : '';
+  return [{
+    key: `tax_year_end:${t.taxYear}`, rule: 'tax_year_end', priority: 75, tone: 'attention',
+    text: `${c.fmt(t.netTaxableGain)} realised gains so far in tax year ${t.taxYear}${est}. The tax year ends on 30 June.`,
+    link: { tab: 'reports' }, validUntil: `${c.asOf.slice(0, 4)}-06-30`,
+  }];
+};
+
+const RULES: Rule[] = [weekChange, upcomingPayouts, buyBy, sipDue, concentration, drift, bonus, taxYearEnd];
 
 /** All current insights, strongest first, with dismissed ones and expired ones removed. */
 export function microInsights(c: InsightContext, dismissed: ReadonlySet<string> = new Set()): Insight[] {

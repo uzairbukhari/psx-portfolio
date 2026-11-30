@@ -6,7 +6,7 @@ import { ChevronRight, X } from 'lucide-react';
 import { allocationTree, concentration, treeLeaves, type InsightOptions } from '@/lib/insights';
 import { CONCENTRATION_LIMIT_PERCENT } from '@/lib/insights-guided';
 import { microInsights, type Insight } from '@/lib/micro-insights';
-import { money, type DisplayPart } from '@/lib/portfolio';
+import { money, taxSummary, taxYearOf, type DisplayPart } from '@/lib/portfolio';
 import { SIP_CLASSES, SIP_CLASS_LABELS, type SipBlueprint } from '@/lib/sip-blueprint';
 import { classWeights, type SipRates } from '@/lib/sip-blueprint-data';
 import { pendingBonuses } from '@/lib/bonus-issues';
@@ -20,6 +20,14 @@ function driftRows(b: SipBlueprint | null | undefined, parts: DisplayPart[], asO
   const total = SIP_CLASSES.reduce((n, k) => n + (held.values[k] ?? 0), 0);
   if (!(total > 0)) return [];
   return SIP_CLASSES.filter((k) => b.targets[k] > 0 || (held.values[k] ?? 0) > 0).map((k) => ({ label: SIP_CLASS_LABELS[k], share: ((held.values[k] ?? 0) / total) * 100, target: b.targets[k] }));
+}
+
+function taxNow(parts: DisplayPart[], asOf: string) {
+  const year = taxYearOf(asOf);
+  const rows = parts.map((part) => taxSummary(part.portfolio).taxYears.find((y) => y.taxYear === year));
+  const net = rows.reduce((n, r) => n + (r?.netTaxableGain ?? 0), 0);
+  const est = rows.some((r) => r && r.estimatedTax === null) ? null : rows.reduce((n, r) => n + (r?.estimatedTax ?? 0), 0);
+  return { taxYear: year, netTaxableGain: net, estimatedTax: est };
 }
 
 const STORE = 'sipwise.dismissedInsights';
@@ -68,6 +76,7 @@ export default function WhatChanged({
         concentration: { largest: conc.largest, limitPercent: CONCENTRATION_LIMIT_PERCENT },
         sip,
         drift: driftRows(blueprint, parts, asOf, rates),
+        tax: taxNow(parts, asOf),
         bonuses: parts.flatMap((part) => pendingBonuses(part.portfolio, announcements, asOf)),
       },
       new Set(dismissed),

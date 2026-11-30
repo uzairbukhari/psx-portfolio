@@ -81,7 +81,7 @@ export const EVENT_CATALOG = {
   notifications_enabled: {},
   theme_changed: { theme: ['light', 'dark', 'midnight', 'paper', 'system'] },
   sip_whatif_used: { kind: ['stop', 'raise', 'later', 'break', 'skip', 'extra', 'returns', 'fall', 'goal', 'custom'] },
-  insight_opened: { rule: ['week_change', 'upcoming_payouts', 'buy_by', 'concentration', 'sip_due', 'drift', 'bonus'] },
+  insight_opened: { rule: ['week_change', 'upcoming_payouts', 'buy_by', 'concentration', 'sip_due', 'drift', 'bonus', 'tax_year_end'] },
   zakat_setup_done: { school: ['hanafi', 'shafii', 'maliki', 'hanbali', 'custom'], nisab: ['silver', 'gold'], year: ['lunar', 'solar'] },
   zakat_payment_logged: { kind: ['direct', 'organisation', 'bank', 'deducted', 'other'] },
   zakat_year_closed: { state: ['paid', 'partial', 'below_nisab'] },
