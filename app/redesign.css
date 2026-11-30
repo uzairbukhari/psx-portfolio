@@ -139,3 +139,6 @@ html:root .vault-danger-link{color:var(--danger)!important}
 html:root .vault-shake{animation:vshake .35s}
 @media(prefers-reduced-motion:reduce){html:root .vault-shake{animation:none}}
 @media print{html:root .vault-stage{background:#fff!important}html:root .vault-stage::before,html:root .vault-stage::after{display:none}html:root .vault-stage *{color:#000!important;background:transparent!important}html:root .vault-actions,html:root .signin-link,html:root .vault-card label,html:root .vault-card>button{display:none!important}html:root .vault-stage .vault-recovery{position:static;width:auto;height:auto;clip:auto;white-space:normal}html:root .vault-blocks{display:none}}
+html:root .plan-tabs{display:flex;gap:6px;margin:0 0 14px;flex-wrap:wrap}
+html:root .plan-tabs a{padding:6px 14px;border-radius:999px;border:1px solid var(--border);color:var(--muted-foreground);font-size:13px;text-decoration:none}
+html:root .plan-tabs a[aria-current=page]{background:var(--accent);color:var(--foreground);border-color:transparent}

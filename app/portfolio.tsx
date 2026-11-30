@@ -19,7 +19,7 @@ import {
 } from 'react';
 import { usePathname } from 'next/navigation';
 import { DashboardSkeleton } from './dashboard-skeleton';
-import { AppNav, NavPanel, useRouteMeta, type NavItem } from './app-nav';
+import { AppNav, NavPanel, PLAN_GROUP, PlanTabs, useRouteMeta, type NavItem } from './app-nav';
 import {
   Dialog,
   DialogContent,
@@ -3111,14 +3111,10 @@ function DashboardContent({
     { tab: 'holdings', href: '/', label: 'Holdings', short: 'Holdings', icon: <Wallet className="tab-icon" aria-hidden="true" /> },
     { tab: 'reports', href: '/reports', label: 'Insights', short: 'Insights', icon: <BarChart3 className="tab-icon" aria-hidden="true" /> },
     ...(hasStocks && isAdmin
-      ? [{ tab: 'sip-plan', href: '/plan', label: 'Plan', short: 'Plan', icon: <TrendingUp className="tab-icon" aria-hidden="true" /> }]
+      ? [{ tab: 'sip-plan', href: '/plan', label: 'Target plan', short: 'Targets', icon: <TrendingUp className="tab-icon" aria-hidden="true" /> }]
       : []),
-    { tab: 'sip-tracker', href: '/sip-tracker', label: 'SIP Blueprint', short: 'Blueprint', extra: true, icon: <Target className="tab-icon" aria-hidden="true" /> },
-    { tab: 'future', href: '/future', label: 'Future you', short: 'Future', extra: true, icon: <Sparkles className="tab-icon" aria-hidden="true" /> },
+    { tab: 'sip-tracker', href: '/sip-tracker', label: 'Plan', short: 'Plan', title: 'SIP Blueprint, Future you and Monthly Picks', group: ['future', 'sip'], icon: <Target className="tab-icon" aria-hidden="true" /> },
     { tab: 'zakat', href: '/zakat', label: 'Zakat', short: 'Zakat', title: 'New feature', badge: 'Beta', extra: true, icon: <HandCoins className="tab-icon" aria-hidden="true" /> },
-    ...(hasStocks
-      ? [{ tab: 'sip', href: '/sip', label: 'Monthly Picks', short: 'Picks', title: 'Experimental feature', badge: 'Beta', extra: true, icon: <FlaskConical className="tab-icon tab-flask" aria-hidden="true" /> }]
-      : []),
     { tab: 'history', href: '/activity', label: 'Activity', short: 'Activity', icon: <ScrollText className="tab-icon" aria-hidden="true" /> },
     { tab: 'feedback', href: '/feedback', label: 'Feedback', short: 'Feedback', extra: true, divider: true, icon: <MessageSquareText className="tab-icon" aria-hidden="true" /> },
     ...(isAdmin
@@ -3975,6 +3971,7 @@ function DashboardContent({
               }}
             />
           </NavPanel>
+          {(PLAN_GROUP as readonly string[]).includes(tab) && <PlanTabs active={tab} showPicks={hasStocks} onNavigate={(t) => setTab(t)} />}
           <NavPanel id="sip-tracker" tab={tab}>
             {pageTip('sip_blueprint')}
             <SipTracker

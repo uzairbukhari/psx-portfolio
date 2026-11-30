@@ -20,13 +20,15 @@ export type NavItem = {
   extra?: boolean;
   /** Draws a divider above this item in the sidebar. */
   divider?: boolean;
+  /** Other tabs this item stays highlighted for (the Plan group). */
+  group?: string[];
 };
 
 /** Page names for document.title and each view's heading. */
 export const PAGE_TITLES: Record<string, string> = {
   holdings: 'Holdings',
   reports: 'Insights',
-  'sip-plan': 'Plan',
+  'sip-plan': 'Target plan',
   'sip-tracker': 'SIP Blueprint',
   future: 'Future you',
   zakat: 'Zakat',
@@ -82,7 +84,7 @@ export function AppNav({
   return (
     <nav data-slot="tabs-list" className="app-nav" aria-label="Main" data-tour="pages">
       {items.map((item, i) => {
-        const current = item.tab === active;
+        const current = item.tab === active || !!item.group?.includes(active);
         return (
           <Fragment key={item.tab}>
             {onAdd && i === 2 && (
@@ -174,4 +176,33 @@ export function useRouteMeta(tab: string, detail?: string) {
     }
     document.querySelector<HTMLElement>('[data-page-heading]')?.focus({ preventScroll: true });
   }, [tab, detail]);
+}
+
+export const PLAN_GROUP = ['sip-tracker', 'future', 'sip'] as const;
+
+/** The switch at the top of the three planning pages: SIP Blueprint, Future you, Monthly Picks. */
+export function PlanTabs({ active, showPicks, onNavigate }: { active: string; showPicks: boolean; onNavigate: (tab: string) => void }) {
+  const items = [
+    { tab: 'sip-tracker', label: 'SIP Blueprint', href: '/sip-tracker' },
+    { tab: 'future', label: 'Future you', href: '/future' },
+    ...(showPicks ? [{ tab: 'sip', label: 'Monthly Picks', href: '/sip' }] : []),
+  ];
+  return (
+    <nav className="plan-tabs" aria-label="Plan">
+      {items.map((i) => (
+        <a
+          key={i.tab}
+          href={i.href}
+          aria-current={i.tab === active ? 'page' : undefined}
+          onClick={(e) => {
+            if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+            e.preventDefault();
+            withViewTransition(() => onNavigate(i.tab));
+          }}
+        >
+          {i.label}
+        </a>
+      ))}
+    </nav>
+  );
 }
