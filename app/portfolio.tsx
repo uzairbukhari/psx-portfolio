@@ -3861,6 +3861,16 @@ function DashboardContent({
                                           {gainText(h)}
                                         </div>
                                       )}
+                                      {(() => {
+                                        const received = (p.dividends ?? [])
+                                          .filter((d) => !d.voided && d.ticker === h.ticker && d.status !== 'expected')
+                                          .reduce((n, d) => n + (d.grossAmount ?? 0), 0);
+                                        return received > 0 ? (
+                                          <div className="num sub" title="Dividends received, not included in the gain above">
+                                            + {moneyShort(received)} dividends
+                                          </div>
+                                        ) : null;
+                                      })()}
                                     </>
                                   )}
                                 </td>
