@@ -225,6 +225,7 @@ export default function AccountOverview({
     share: s.share,
     color: s.sector === 'Other' || s.sector === 'Others' || i >= SECTOR_COLORS.length ? OTHER_COLOR : SECTOR_COLORS[i],
   }));
+  const paidIn = o.performance.flows.filter((f) => f.amount > 0).reduce((n, f) => n + f.amount, 0);
   const stockCount = o.classes.find((c) => c.key === 'stocks')?.count ?? 0;
   const soleClass = o.classes.length === 1 ? o.classes[0].key : null;
   return (
@@ -279,17 +280,30 @@ export default function AccountOverview({
           {total.incomplete.length > 0 && (
             <output className="overview-incomplete">
               Incomplete: {total.incomplete.join(' ')}
+              {toCheck > 0 && (
+                <>
+                  {' '}
+                  <button type="button" data-slot="chip" className="hero-chip warn" onClick={onFix}>
+                    {toCheck} {toCheck === 1 ? 'cost' : 'costs'} missing · Fix
+                  </button>
+                </>
+              )}
             </output>
           )}
           <dl className="hero-stats">
             <div>
-              <dt className="lbl">Invested</dt>
-              <dd className="num">
-                {total.cost === null ? 'Not yet known' : moneyShort(total.cost)}
+              <dt className="lbl">Money in</dt>
+              <dd className="num" title="Everything you paid in for the holdings counted in the return, before sales and dividends came back.">
+                {moneyShort(paidIn)}
               </dd>
+              {returns.skippedCount > 0 && (
+                <small>
+                  +{returns.skippedCount} {returns.skippedCount === 1 ? 'holding' : 'holdings'} with no cost
+                </small>
+              )}
             </div>
             <div>
-              <dt className="lbl">Yearly return</dt>
+              <dt className="lbl">Return per year</dt>
               <dd
                 className={`num ${returns.rate === null ? '' : returns.rate >= 0 ? 'hero-gain' : 'hero-loss'}`}
                 title={
@@ -313,23 +327,14 @@ export default function AccountOverview({
                 <small>{moneyShort(income.expected)} more expected</small>
               )}
             </div>
-            <div>
-              <dt className="lbl">To check</dt>
-              <dd>
-                {toCheck > 0 ? (
-                  <button
-                    type="button"
-                    data-slot="chip"
-                    className="hero-chip warn"
-                    onClick={onFix}
-                  >
-                    {toCheck} {toCheck === 1 ? 'cost' : 'costs'} missing · Fix
-                  </button>
-                ) : (
+            {toCheck === 0 && (
+              <div>
+                <dt className="lbl">To check</dt>
+                <dd>
                   <span className="hero-chip ok">All costs known</span>
-                )}
-              </dd>
-            </div>
+                </dd>
+              </div>
+            )}
           </dl>
         </div>
         <div className="hero-right">
@@ -438,6 +443,9 @@ export default function AccountOverview({
               ? glance.index.close.toLocaleString('en-PK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
               : '—'}
           </div>
+          {!glance.index && (
+            <p className="hero-note">No KSE-100 reading yet. It appears after the next market session.</p>
+          )}
           <KseSpark points={glance.series} up={(glance.index?.change ?? 0) >= 0} />
           {glance.breadth && glance.breadth.covered > 0 && (
             <>

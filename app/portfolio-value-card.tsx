@@ -145,11 +145,11 @@ export default function PortfolioValueCard({
         <div className="legend">
           <span>
             <i className={`swatch${loss ? ' loss' : ''}`} />
-            Value
+            PSX stocks value
           </span>
           <span>
             <i className="swatch dash" />
-            Invested
+            Stocks cost
           </span>
         </div>
         <div className="sw-seg" role="group" aria-label="Chart range">

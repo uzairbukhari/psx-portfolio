@@ -263,6 +263,8 @@ export type RaceEntry = {
   key: 'you' | 'kse100' | 'inflation' | 'savings';
   label: string;
   endValue: number;
+  /** End value minus the net money put in: what each place earned on the same flows. */
+  gain: number;
   rate: number | null;
 };
 export type BenchmarkRace =
@@ -272,6 +274,8 @@ export type BenchmarkRace =
       startDate: string;
       days: number;
       moneyIn: number;
+      /** Money in minus money that came back (sales, dividends). */
+      netIn: number;
       entries: RaceEntry[];
       /** Why an entry is missing (index history shorter than the window, ...). */
       omitted: { key: RaceEntry['key']; reason: string }[];
@@ -300,9 +304,12 @@ function compound(flows: CashFlow[], asOf: string, rateOn: (date: string) => num
 }
 
 /**
- * Puts every money-in flow into four places over the same window: your portfolio, the KSE-100, "keeping up with
- * prices" (inflation) and a savings account. `index` is the KSE-100 close history. Benchmarks are estimates and the
- * page says so.
+ * Puts every cash flow into four places over the same window: your portfolio, the KSE-100, "keeping up with
+ * prices" (inflation) and a savings account. `flows` are the investor's flows as the overview counts them: money
+ * paid in is positive, money that came back (sales, redemptions, dividends received) is negative, so the same
+ * rupees leave every benchmark on the same dates. `currentValue` is what is left in the same holdings. `index` is
+ * the KSE-100 close history; the KSE-100 is a total-return index (dividends reinvested), which is why your own
+ * dividends are in `flows`. Benchmarks are estimates and the page says so.
  */
 export function benchmarkRace(input: {
   flows: CashFlow[];
@@ -310,12 +317,15 @@ export function benchmarkRace(input: {
   asOf: string;
   index: PricePoint[];
 }): BenchmarkRace {
-  const inFlows = input.flows.filter((f) => f.amount > 0 && f.date <= input.asOf);
-  if (!inFlows.length) return { available: false, reason: 'no-flows' };
+  const inFlows = input.flows
+    .filter((f) => f.amount !== 0 && f.date <= input.asOf)
+    .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+  if (!inFlows.some((f) => f.amount > 0)) return { available: false, reason: 'no-flows' };
   const startDate = inFlows[0].date;
   const days = daysBetween(startDate, input.asOf);
   if (days < MIN_RETURN_DAYS) return { available: false, reason: 'too-short' };
-  const moneyIn = round(inFlows.reduce((n, f) => n + f.amount, 0));
+  const moneyIn = round(inFlows.filter((f) => f.amount > 0).reduce((n, f) => n + f.amount, 0));
+  const netIn = round(inFlows.reduce((n, f) => n + f.amount, 0));
   const entries: RaceEntry[] = [];
   const omitted: { key: RaceEntry['key']; reason: string }[] = [];
   const rateOf = (end: number): number | null => moneyWeightedReturn(inFlows, end, input.asOf).rate;
@@ -324,6 +334,7 @@ export function benchmarkRace(input: {
     key: 'you',
     label: 'Your portfolio',
     endValue: round(input.currentValue),
+    gain: round(input.currentValue - netIn),
     rate: rateOf(input.currentValue),
   });
 
@@ -345,18 +356,23 @@ export function benchmarkRace(input: {
   else if (closes[0][0] > startDate)
     omitted.push({ key: 'kse100', reason: `KSE-100 history starts ${closes[0][0]}, after your first investment.` });
   else {
-    let end = 0;
-    for (const f of inFlows) end += (f.amount / (closeOnOrBefore(f.date) ?? last)) * last;
-    entries.push({ key: 'kse100', label: 'KSE-100 index', endValue: round(end), rate: rateOf(end) });
+    // Money in buys index units; money that came back sells the same rupees of units (never more than held).
+    let units = 0;
+    for (const f of inFlows) {
+      const close = closeOnOrBefore(f.date) ?? last;
+      units = f.amount >= 0 ? units + f.amount / close : Math.max(0, units + f.amount / close);
+    }
+    const end = units * last;
+    entries.push({ key: 'kse100', label: 'KSE-100 (dividends included)', endValue: round(end), gain: round(end - netIn), rate: rateOf(end) });
   }
 
   const infl = compound(inFlows, input.asOf, inflationOn);
   if (infl === null) omitted.push({ key: 'inflation', reason: 'Inflation history does not reach back that far.' });
-  else entries.push({ key: 'inflation', label: 'Prices rising (inflation)', endValue: infl, rate: rateOf(infl) });
+  else entries.push({ key: 'inflation', label: 'Prices rising (inflation)', endValue: infl, gain: round(infl - netIn), rate: rateOf(infl) });
 
   const sav = compound(inFlows, input.asOf, savingsRateOn);
   if (sav === null) omitted.push({ key: 'savings', reason: 'Savings rate history does not reach back that far.' });
-  else entries.push({ key: 'savings', label: 'Bank savings (estimate)', endValue: sav, rate: rateOf(sav) });
+  else entries.push({ key: 'savings', label: 'Bank savings (estimate)', endValue: sav, gain: round(sav - netIn), rate: rateOf(sav) });
 
   const inflation = entries.find((e) => e.key === 'inflation');
   return {
@@ -364,6 +380,7 @@ export function benchmarkRace(input: {
     startDate,
     days,
     moneyIn,
+    netIn,
     entries,
     omitted,
     beatsInflation: inflation ? entries[0].endValue > inflation.endValue : null,
