@@ -10,6 +10,7 @@ import type { MetalRateRow } from '@/lib/metal-rates';
 import { moneyInFlows } from '@/lib/performance';
 import type { DisplayPart, Portfolio } from '@/lib/portfolio';
 import AccountOverview from './account-overview';
+import AccountPerformanceCard from './account-performance-card';
 import SipGlance from './sip-glance';
 import type { SipBlueprint, SipClass } from '@/lib/sip-blueprint';
 import { useMarketGlance, type MarketGlance } from './use-market-glance';
@@ -62,9 +63,10 @@ export default function HoldingsHome({
   asOf,
   metalRates,
   fxRates,
+  fxHistory,
   fundNavs,
   planNavs,
-  chart,
+  chart: _unused,
   onOpenPlan,
   onFix,
   onOpenPortfolio,
@@ -84,7 +86,9 @@ export default function HoldingsHome({
   fxRates: FxRateRow[];
   fundNavs: FundNavRow[];
   planNavs: PlanNavRow[];
-  chart: ReactNode;
+  /** Holdings with a priced history draw the net worth chart; this is shown while a single stock chart is all there is. */
+  chart?: ReactNode;
+  fxHistory: FxRateRow[];
   onOpenPlan?: () => void;
   onFix: () => void;
   onOpenPortfolio: (id: string) => void;
@@ -149,7 +153,18 @@ export default function HoldingsHome({
       onSetupSip={!sipBlueprint && onOpenSip ? () => onOpenSip() : undefined}
       onOpenPlan={onOpenPlan}
       onFix={onFix}
-      chart={chart}
+      chart={(overview, fallback) => (
+        <AccountPerformanceCard
+          parts={isAll ? parts : [{ id: 'current', name: scopeName, portfolio: p }]}
+          overview={overview}
+          asOf={asOf}
+          metalRates={metalRates}
+          fxRates={fxHistory}
+          fundNavs={fundNavs}
+          planNavs={planNavs}
+          fallback={fallback}
+        />
+      )}
     />
   );
 }

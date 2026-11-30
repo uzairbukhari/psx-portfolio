@@ -124,7 +124,14 @@ export type AccountOverview = {
    * counted as money back) and the value they are measured against. Holdings with an unknown cost are in neither.
    * Anything that compares you with something else must use these, so every figure agrees.
    */
-  performance: { flows: CashFlow[]; endValue: number };
+  performance: {
+    flows: CashFlow[];
+    endValue: number;
+    /** Stock tickers left out of the flows and the value (cost unknown). */
+    skippedTickers: string[];
+    /** Other assets (funds, metals, plans, currency) that are in the flows and the value. */
+    includedAssetIds: string[];
+  };
   /** Money-weighted return with received dividends counted as cash back; null with a reason when not honest. */
   returns: MoneyWeightedReturn & {
     blockedBy: string | null;
@@ -508,7 +515,14 @@ export function accountOverview(
         amount: round(byMonth.get(month) ?? 0),
       })),
     },
-    performance: { flows, endValue: round(total - skippedValue) },
+    performance: {
+      flows,
+      endValue: round(total - skippedValue),
+      skippedTickers: [...skipTickers].sort(),
+      includedAssetIds: assetValues
+        .filter((m) => !unpricedFund(m) && !m.v.unknownCost)
+        .map((m) => m.asset.id),
+    },
     returns: {
       ...(blockedBy
         ? { rate: null, reason: 'no-solution' as const, days: mwr.days }
