@@ -2943,6 +2943,7 @@ function DashboardContent({
     );
     if (added.length) void queueQuoteRefresh(added);
   }
+  const addAnother = useRef(false);
   async function record(e: React.FormEvent) {
     e.preventDefault();
     if (!trade) return;
@@ -2988,6 +2989,13 @@ function DashboardContent({
       },
     );
     if (isNew) void queueQuoteRefresh([trade.ticker]);
+    if (addAnother.current && !editing) {
+      // Keep the dialog open for the next entry of the same kind and date; only the company and amounts are cleared.
+      addAnother.current = false;
+      setTrade({ ...blankTrade('', trade.kind), date: trade.date, month: trade.month, note: '' });
+      return;
+    }
+    addAnother.current = false;
     closeTx();
   }
   async function recordStockSplit(e: { preventDefault(): void }) {
@@ -5031,6 +5039,9 @@ function DashboardContent({
                             (addNew && !txCompanyReady)
                           }
                           type="submit"
+                          onClick={() => {
+                            addAnother.current = false;
+                          }}
                         >
                           {txType === 'sell'
                             ? 'Save sale'
@@ -5040,6 +5051,18 @@ function DashboardContent({
                                 ? 'Save stock split'
                                 : 'Save entry'}
                         </button>
+                        {!correcting && (txType === 'buy' || txType === 'sell') && (
+                          <button
+                            className="secondary"
+                            type="submit"
+                            disabled={busy || (addNew && !txCompanyReady)}
+                            onClick={() => {
+                              addAnother.current = true;
+                            }}
+                          >
+                            Save and add another
+                          </button>
+                        )}
                         {correcting && (
                           <button
                             className="secondary"
