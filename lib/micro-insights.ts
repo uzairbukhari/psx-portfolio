@@ -20,7 +20,7 @@ export type Insight = {
   validUntil: string;
 };
 
-export const INSIGHT_RULES = ['week_change', 'upcoming_payouts', 'buy_by', 'concentration', 'sip_due'] as const;
+export const INSIGHT_RULES = ['week_change', 'upcoming_payouts', 'buy_by', 'concentration', 'sip_due', 'drift'] as const;
 export type InsightRule = (typeof INSIGHT_RULES)[number];
 
 export type InsightContext = {
@@ -33,6 +33,8 @@ export type InsightContext = {
   concentration: { largest: { name: string; share: number } | null; limitPercent: number };
   /** This month's SIP budget and what has been invested; null when there is no budget. */
   sip: { budget: number; invested: number } | null;
+  /** Share held now (0 to 100) against the SIP Blueprint target, per class. Empty when there is no blueprint or nothing held. */
+  drift: { label: string; share: number; target: number }[];
 };
 
 const addDays = (date: string, n: number) => new Date(Date.parse(date + 'T00:00:00Z') + n * 86_400_000).toISOString().slice(0, 10);
@@ -103,7 +105,19 @@ const sipDue: Rule = (c) => {
   }];
 };
 
-const RULES: Rule[] = [weekChange, upcomingPayouts, buyBy, sipDue, concentration];
+const drift: Rule = (c) => {
+  const worst = [...c.drift].filter((d) => Number.isFinite(d.share) && Number.isFinite(d.target)).sort((a, b) => Math.abs(b.share - b.target) - Math.abs(a.share - a.target))[0];
+  if (!worst || Math.abs(worst.share - worst.target) < 10) return [];
+  const gap = Math.round(Math.abs(worst.share - worst.target));
+  const over = worst.share > worst.target;
+  return [{
+    key: `drift:${worst.label}`, rule: 'drift', priority: 45, tone: 'attention',
+    text: `${worst.label} is ${Math.round(worst.share)}% of your money, ${gap} points ${over ? 'over' : 'under'} its ${Math.round(worst.target)}% target.`,
+    link: { tab: 'sip-tracker' }, validUntil: addDays(c.asOf, 14),
+  }];
+};
+
+const RULES: Rule[] = [weekChange, upcomingPayouts, buyBy, sipDue, concentration, drift];
 
 /** All current insights, strongest first, with dismissed ones and expired ones removed. */
 export function microInsights(c: InsightContext, dismissed: ReadonlySet<string> = new Set()): Insight[] {
