@@ -1,5 +1,6 @@
 'use client';
 import './dashboard-styles';
+import FeeEstimate from './fee-estimate';
 import { fxRowsWithHistory } from '@/lib/fx-rates';
 import { ownedKey } from './asset-keys';
 import GlobalSearch from './global-search';
@@ -4832,6 +4833,9 @@ function DashboardContent({
                                 }
                               />
                             </label>
+                            {(txType === 'buy' || txType === 'sell') && (
+                              <FeeEstimate shares={t.shares} price={Number(t.price) || 0} onApply={(fees) => setTrade({ ...t, fees })} />
+                            )}
                             {txType === 'buy' && (
                               <label>
                                 SIP month (optional)
