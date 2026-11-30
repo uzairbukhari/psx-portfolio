@@ -2,7 +2,7 @@
 // The net worth chart on Holdings: what everything you hold was worth over time, next to the money you put in, with
 // the return for the chosen period (time-weighted, so adding money never looks like a gain) and an optional
 // comparison with the KSE-100 on the same dates. All figures come from `lib/account-performance.ts`.
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { EChart } from './charts/echart';
 import { TabLoader } from './tab-loader';
 import { compact as compactNum, timeSeriesOption, type TipRow } from '@/lib/chart-kit';
@@ -44,6 +44,7 @@ export default function AccountPerformanceCard({
   fundNavs,
   planNavs,
   fallback,
+  onWeek,
 }: {
   parts: DisplayPart[];
   overview: AccountOverview;
@@ -55,6 +56,8 @@ export default function AccountPerformanceCard({
   planNavs: PlanNavRow[];
   /** Shown when there is not enough history to draw (for example, money in by class). */
   fallback?: ReactNode;
+  /** Told the last seven days (net worth change split into money added and market movement) once history is loaded. */
+  onWeek?: (week: { delta: number; added: number; fromPrices: number; base: number } | null) => void;
 }) {
   const [period, setPeriod] = useState<PeriodKey>('all');
   const [compare, setCompare] = useState(false);
@@ -88,6 +91,17 @@ export default function AccountPerformanceCard({
     });
   }, [stocks.eod, fundHistory, parts, metalRates, fxRates, fundNavs, planNavs, skip, assetIds, overview.performance, asOf]);
   const perf = useMemo(() => (series ? performanceSeries(series.points, overview.performance.flows) : []), [series, overview.performance.flows]);
+  useEffect(() => {
+    if (!onWeek) return;
+    const last = perf[perf.length - 1];
+    const start = new Date(Date.parse(`${asOf}T00:00:00Z`) - 7 * 86_400_000).toISOString().slice(0, 10);
+    let base = -1;
+    for (let i = 0; i < perf.length; i++) if (perf[i].date <= start) base = i;
+    if (!last || base < 0 || base >= perf.length - 1 || !(perf[base].value > 0)) return onWeek(null);
+    const added = perf.slice(base + 1).reduce((n, p) => n + p.flow, 0);
+    const delta = last.value - perf[base].value;
+    onWeek({ delta, added, fromPrices: delta - added, base: perf[base].value });
+  }, [perf, asOf, onWeek]);
   const closes = useMemo(() => (kse ? indexCloses(kse, asOf) : []), [kse, asOf]);
   const range = useMemo(() => periodReturn(perf, period, asOf), [perf, period, asOf]);
   const rows = useMemo(() => (range ? perf.filter((p) => p.date >= range.from) : []), [perf, range]);
@@ -122,7 +136,7 @@ export default function AccountPerformanceCard({
             {showCompare ? 'KSE-100' : 'Money in, net of what came back'}
           </span>
         </div>
-        <div className="sw-seg" role="group" aria-label="Chart range">
+        <div className="sw-seg" aria-label="Chart range" data-group>
           {PERIODS.map((k) => (
             <button key={k} type="button" data-slot="seg" aria-pressed={period === k} onClick={() => setPeriod(k)}>
               {PERIOD_LABELS[k]}

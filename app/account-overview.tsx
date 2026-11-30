@@ -147,6 +147,7 @@ export default function AccountOverview({
   planNavs = [],
   fxRates = [],
   chart,
+  feed,
   onOpenPortfolio,
   compact = false,
   scopeName = 'all portfolios',
@@ -167,6 +168,8 @@ export default function AccountOverview({
   fxRates?: FxRateRow[];
   /** The stocks value chart (with the market pulse beside it), rendered by the page because it loads price history itself. Only shown when stocks are held. */
   chart: ReactNode | ((overview: OverviewData, fallback: ReactNode) => ReactNode);
+  /** Rendered under the slab (the "What changed" sentences). */
+  feed?: (overview: OverviewData) => ReactNode;
   onOpenPortfolio: (id: string) => void;
   /** One portfolio: the hero and the three cards only, without the All dashboard's breakdown panels. */
   compact?: boolean;
@@ -394,6 +397,8 @@ export default function AccountOverview({
           {chartNode}
         </div>
       </section>
+
+      {feed?.(o)}
 
       <div className="glance-row">
         {sipCard ?? (
