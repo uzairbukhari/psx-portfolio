@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { microInsights } from '../lib/micro-insights.ts';
 
 const fmt = (n) => `Rs ${Math.round(n).toLocaleString('en-US')}`;
-const quiet = { asOf: '2026-11-30', fmt, week: null, announced: [], concentration: { largest: null, limitPercent: 20 }, sip: null, drift: [] };
+const quiet = { asOf: '2026-11-30', fmt, week: null, announced: [], concentration: { largest: null, limitPercent: 20 }, sip: null, drift: [], bonuses: [], tax: null };
 const row = (over = {}) => ({ ticker: 'MEBL', month: '2026-12', bookClosureStart: '2026-12-04', bookClosureEnd: '2026-12-05', perShare: 8, shares: 100, gross: 800, net: 680, status: 'announced', confidence: 'high', basis: '', ...over });
 
 test('a quiet account gives no insights', () => {
@@ -54,4 +54,20 @@ test('drift needs a 10 point gap and names the worst class', () => {
   const [i] = microInsights({ ...quiet, drift: [{ label: 'Stocks', share: 30, target: 40 }, { label: 'Gold', share: 65, target: 40 }] });
   assert.equal(i.rule, 'drift');
   assert.match(i.text, /Gold is 65% of your money, 25 points over its 40% target/);
+});
+
+test('a bonus announcement names the company and the extra shares', () => {
+  const [i] = microInsights({ ...quiet, bonuses: [{ ticker: 'AAAA', percent: 10, extraShares: 52, bookClosureEnd: '2026-12-10' }] });
+  assert.equal(i.rule, 'bonus');
+  assert.match(i.text, /AAAA announced a 10% bonus: about 52 extra shares/);
+});
+
+test('tax year end shows only in May and June with realised gains', () => {
+  const tax = { taxYear: '2025-26', netTaxableGain: 36400, estimatedTax: 5460 };
+  assert.equal(microInsights({ ...quiet, tax }).length, 0);
+  const [i] = microInsights({ ...quiet, asOf: '2026-05-20', tax });
+  assert.equal(i.rule, 'tax_year_end');
+  assert.match(i.text, /Rs 36,400 realised gains so far in tax year 2025-26; estimated tax Rs 5,460/);
+  assert.equal(microInsights({ ...quiet, asOf: '2026-05-20', tax: { ...tax, netTaxableGain: 0 } }).length, 0);
+  assert.equal(microInsights({ ...quiet, asOf: '2026-05-20', tax: { ...tax, estimatedTax: null } })[0].text.includes('estimated'), false);
 });

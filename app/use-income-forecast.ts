@@ -9,9 +9,10 @@ import type { PayoutAnnouncement } from '@/lib/psx-payouts';
 import type { FaceValueEvidence } from '@/lib/face-values';
 import { webPublicData } from './vault-transport';
 
+const NONE: PayoutAnnouncement[] = [];
 type Market = { announcements: PayoutAnnouncement[]; faceValues: Record<string, FaceValueEvidence[]> };
 
-export function useIncomeForecast(parts: DisplayPart[], asOf: string): { forecast: IncomeForecast | null; loading: boolean } {
+export function useIncomeForecast(parts: DisplayPart[], asOf: string): { forecast: IncomeForecast | null; loading: boolean; announcements: PayoutAnnouncement[] } {
   const held = useMemo(() => {
     const byTicker = new Map<string, number>();
     const faceOwn = new Map<string, number>();
@@ -51,5 +52,5 @@ export function useIncomeForecast(parts: DisplayPart[], asOf: string): { forecas
     }
     return incomeForecast({ holdings: held.list, announcements: data.announcements, faceValues, asOf, taxRate: TAX_RATES[filer] });
   }, [data, held, asOf, filer]);
-  return { forecast, loading: !!key && data === null && market?.key !== key };
+  return { forecast, announcements: data?.announcements ?? NONE, loading: !!key && data === null && market?.key !== key };
 }
