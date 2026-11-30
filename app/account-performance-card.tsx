@@ -10,6 +10,8 @@ import {
   PERIOD_LABELS,
   accountValueSeries,
   indexCloses,
+  monthlyReturns,
+  riskStats,
   performanceSeries,
   periodReturn,
   versusIndex,
@@ -108,6 +110,9 @@ export default function AccountPerformanceCard({
   const versus = useMemo(() => (range && closes.length ? versusIndex(perf, closes, range.from) : null), [perf, closes, range]);
   const indexChange = versus ? versus[versus.length - 1].index / 100 - 1 : null;
   const showCompare = compare && versus !== null;
+  const table = useMemo(() => PERIODS.map((k) => ({ key: k, r: periodReturn(perf, k, asOf) })).filter((x) => x.r && !x.r.partial), [perf, asOf]);
+  const risk = useMemo(() => riskStats(perf, closes, asOf), [perf, closes, asOf]);
+  const months = useMemo(() => monthlyReturns(perf).slice(-12), [perf]);
   const rising = (range?.gain ?? 0) >= 0;
 
   if (!tickers.length && !assetIds.size) return <>{fallback ?? null}</>;
@@ -210,6 +215,43 @@ export default function AccountPerformanceCard({
               })
         }
       />
+      <details className="perf-risk">
+        <summary>Returns by period and risk</summary>
+        {table.length > 0 && (
+          <table className="perf-table">
+            <thead>
+              <tr><th>Period</th><th>Return</th><th>Gain</th></tr>
+            </thead>
+            <tbody>
+              {table.map(({ key, r }) => (
+                <tr key={key}><td>{PERIOD_LABELS[key]}</td><td className="num">{pct(r!.twr)}</td><td className="num">{signedMoney(r!.gain)}</td></tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+        {risk.available ? (
+          <dl className="perf-stats">
+            <div><dt>Ups and downs a year</dt><dd className="num">{(risk.volatility * 100).toFixed(1)}%</dd></div>
+            <div><dt>Worst fall from a peak</dt><dd className="num">−{(Math.abs(risk.maxDrawdown) * 100).toFixed(1)}%</dd></div>
+            <div><dt>Now below peak by</dt><dd className="num">{(Math.abs(risk.currentDrawdown) * 100).toFixed(1)}%</dd></div>
+            {risk.beta !== null && <div><dt>Moves with the KSE-100 (1 = same)</dt><dd className="num">{risk.beta.toFixed(2)}</dd></div>}
+            {risk.sharpe !== null && <div><dt>Return for the risk taken</dt><dd className="num">{risk.sharpe.toFixed(2)}</dd></div>}
+          </dl>
+        ) : (
+          <p className="value-chart-note">Risk figures appear after about 6 months of daily prices ({risk.observations} so far).</p>
+        )}
+        {months.length > 0 && (
+          <ol className="perf-months" aria-label="Return each month">
+            {months.map((m) => (
+              <li key={m.month} data-neg={m.twr < 0 || undefined} title={`${m.month}: ${pct(m.twr)}`}>
+                <span>{m.month.slice(2)}</span>
+                <b className="num">{pct(m.twr)}</b>
+              </li>
+            ))}
+          </ol>
+        )}
+        <p className="value-chart-note">Returns remove the effect of money you added or took out. Past returns do not predict future ones.</p>
+      </details>
       <p className="value-chart-note">
         {series.startsLater ? `Starts ${dateLabel(series.points[0].date, true)}: earlier days could not be priced. ` : ''}
         Counts every holding with a known cost. Gold, silver, funds and currency are valued at the rate of each day.

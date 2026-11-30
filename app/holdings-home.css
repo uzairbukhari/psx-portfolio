@@ -570,3 +570,14 @@ html:root .what-changed .wc-text{flex:1;display:flex;align-items:center;justify-
 html:root .what-changed .wc-x,html:root .what-changed .wc-more{background:none;border:0;color:var(--muted-foreground);cursor:pointer;padding:6px}
 html:root .what-changed .wc-note{font-size:11.5px;color:var(--muted-foreground)}
 html:root .what-changed .wc-more{font-size:12.5px;padding:4px 0}
+html:root .perf-risk{margin-top:8px;font-size:13px}
+html:root .perf-risk summary{cursor:pointer;color:var(--muted-foreground)}
+html:root .perf-table{width:100%;border-collapse:collapse;margin:8px 0}
+html:root .perf-table th{text-align:left;font-weight:500;color:var(--muted-foreground);font-size:11.5px}
+html:root .perf-table td,html:root .perf-table th{padding:3px 8px 3px 0}
+html:root .perf-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:8px 0}
+html:root .perf-stats dt{font-size:11.5px;color:var(--muted-foreground)}
+html:root .perf-stats dd{margin:0;font-size:15px}
+html:root .perf-months{list-style:none;margin:8px 0;padding:0;display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+html:root .perf-months li{display:flex;flex-direction:column;font-size:11px;color:var(--success-ink)}
+html:root .perf-months li[data-neg]{color:var(--danger-ink)}
