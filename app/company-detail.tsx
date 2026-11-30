@@ -18,6 +18,7 @@ import {
   type StockSplit,
   type TaxedDividend,
   type Trade,
+  today,
 } from '@/lib/portfolio';
 import {
   rangeChange,
@@ -37,6 +38,8 @@ import { useMarketGlance } from './use-market-glance';
 import { TickerTile } from './ui-kit';
 import { track } from './analytics';
 import CompanyKeyStats from './company-key-stats';
+import { NextPayout } from './income-forecast-card';
+import { useIncomeForecast } from './use-income-forecast';
 
 type Holding = {
   ticker: string;
@@ -310,6 +313,11 @@ export default function CompanyDetail({
   onConfirmDividend: (d: Dividend) => void;
 }) {
   const trades = portfolio.trades.filter((t) => t.ticker === ticker);
+  const onlyThis = useMemo(
+    () => [{ id: 'this', name: ticker, portfolio: { ...portfolio, companies: portfolio.companies.filter((c) => c.ticker === ticker), trades: portfolio.trades.filter((t) => t.ticker === ticker) } }],
+    [portfolio, ticker],
+  );
+  const { forecast } = useIncomeForecast(onlyThis, today());
   const dividends = (portfolio.dividends ?? []).filter(
     (d) => d.ticker === ticker,
   );
@@ -516,6 +524,7 @@ export default function CompanyDetail({
             <span className="lbl">Dividends</span>
             <b className="num pos-text">+{money(dividendTotal)}</b>
           </div>
+          {holding && holding.shares > 0 && <NextPayout ticker={ticker} forecast={forecast} />}
           {received.length > 0 && received.length < 3 && (
             <ul className="position-note" aria-label="Dividends received">
               {received.map(({ d, net }) => (
