@@ -516,7 +516,16 @@ export default function CompanyDetail({
             <span className="lbl">Dividends</span>
             <b className="num pos-text">+{money(dividendTotal)}</b>
           </div>
-          {received.length > 0 && (
+          {received.length > 0 && received.length < 3 && (
+            <ul className="position-note" aria-label="Dividends received">
+              {received.map(({ d, net }) => (
+                <li key={d.id}>
+                  {d.paymentDate ?? d.date} · {money(net)}
+                </li>
+              ))}
+            </ul>
+          )}
+          {received.length >= 3 && (
             <EChart
               className="company-div-chart"
               label={`Dividends received, ${received.length} payments.`}

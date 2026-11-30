@@ -261,11 +261,11 @@ export function AllInsights({
               </p>
               <dl className="slab-stats">
                 <div>
-                  <dt className="lbl">Put in</dt>
+                  <dt className="lbl">Money in</dt>
                   <dd className="num">{paidIn > 0 ? moneyShort(paidIn) : '—'}</dd>
                 </div>
                 <div>
-                  <dt className="lbl">Return a year</dt>
+                  <dt className="lbl">Return per year</dt>
                   <dd className="num">{rate === null ? '—' : pct(rate * 100)}</dd>
                 </div>
                 <div>

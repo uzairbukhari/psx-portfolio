@@ -116,6 +116,27 @@ test('benchmark race compares you with inflation, savings and the index', () => 
   assert.equal(typeof r.beatsInflation, 'boolean');
 });
 
+test('benchmark race counts sales and dividends as money that came back, on both sides', () => {
+  const sec = (d) => Date.parse(`${d}T00:00:00Z`) / 1000 - 5 * 3600;
+  const index = [
+    [sec('2024-01-02'), 60_000],
+    [sec('2025-01-02'), 66_000],
+    [sec('2026-10-15'), 72_000],
+  ];
+  const flows = [flow('2024-01-02', 100_000), flow('2025-01-02', -11_000), flow('2025-06-02', -1_000)];
+  const r = benchmarkRace({ flows, currentValue: 120_000, asOf: TODAY, index });
+  assert.ok(r.available);
+  assert.equal(r.moneyIn, 100_000);
+  assert.equal(r.netIn, 88_000);
+  const you = r.entries[0];
+  assert.equal(you.gain, 32_000);
+  const kse = r.entries.find((e) => e.key === 'kse100');
+  // 100k buys 1.6667 units, 11k sold at 66k, 1k sold at the 2025-01-02 close (nearest on or before): units left x 72k
+  const units = 100_000 / 60_000 - 11_000 / 66_000 - 1_000 / 66_000;
+  assert.ok(Math.abs(kse.endValue - units * 72_000) < 1);
+  assert.ok(Math.abs(kse.gain - (kse.endValue - 88_000)) < 1);
+});
+
 test('benchmark race leaves the index out when its history starts late', () => {
   const sec = (d) => Date.parse(`${d}T00:00:00Z`) / 1000 - 5 * 3600;
   const r = benchmarkRace({
@@ -221,7 +242,8 @@ test('benchmark tables are sorted, in range and answer lookups', () => {
   assert.equal(policyRateOn('2024-07-01'), 20.5);
   assert.equal(savingsRateOn('2024-07-01'), 17.5);
   assert.equal(inflationOn('2023-06-01'), 29.2);
-  assert.equal(inflationOn('2031-01-01'), 4.0);
+  assert.equal(inflationOn('2031-01-01'), 9.4);
+  assert.equal(policyRateOn('2026-11-01'), 12);
   assert.equal(inflationOn('2010-01-01'), null);
 });
 
@@ -255,4 +277,10 @@ test('month strip marks months with money in and the open month', async () => {
   assert.equal(s.next, 2_500_000);
   assert.ok(s.progress > 0.32 && s.progress < 0.33);
   assert.equal(nextMoneyStep(99_000_000).next, null);
+});
+
+test('benchmark tables say when they are old', async () => {
+  const { benchmarksStale, BENCHMARKS_AS_OF } = await import('../lib/pk-benchmarks.ts');
+  assert.equal(benchmarksStale(BENCHMARKS_AS_OF), false);
+  assert.equal(benchmarksStale('2099-01-01'), true);
 });

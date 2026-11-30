@@ -7,8 +7,9 @@
 //   `unknownCost`; every result built on it says it is incomplete.
 // - XIRR: the annual rate r at which dated cash flows (money paid in negative, money taken out and the current
 //   value positive) have a net present value of zero, with years = days / 365.
-// - Benchmark: the same cash flows invested in the KSE-100 price index on the same dates at the nearest close on
-//   or before each date. The index is a price index, so dividends are not included.
+// - Benchmark: the same cash flows invested in the KSE-100 on the same dates at the nearest close on or before
+//   each date. The KSE-100 is a total-return index (dividends reinvested; PSX's price-only version is KSE100PR),
+//   so the comparison is fair only when your own dividends are counted as money that came back to you.
 import { round, type Portfolio } from './portfolio.ts';
 import { pktDate, portfolioValueSeries, type PricePoint } from './price-history.ts';
 

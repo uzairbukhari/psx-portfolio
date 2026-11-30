@@ -33,7 +33,7 @@ import {
   type RiskBand,
 } from '@/lib/insights-guided';
 import { allocationTree, concentration, treeLeaves, type InsightOptions } from '@/lib/insights';
-import { BENCHMARKS_AS_OF } from '@/lib/pk-benchmarks';
+import { BENCHMARKS_AS_OF, benchmarksStale } from '@/lib/pk-benchmarks';
 import { rateHistory } from '@/lib/asset-reports';
 import type { FxRatesResponse } from '@/lib/fx-rates';
 import type { MetalRateRow } from '@/lib/metal-rates';
@@ -183,8 +183,14 @@ export function GuidedSummary({
   }, [parts, asOf, options]);
   const { overview, events, streak, buckets, conc, action } = data;
   const race = useMemo(
-    () => benchmarkRace({ flows: events, currentValue: overview.total.value, asOf, index: kse ?? [] }),
-    [events, overview.total.value, asOf, kse],
+    () =>
+      benchmarkRace({
+        flows: overview.performance.flows,
+        currentValue: overview.performance.endValue,
+        asOf,
+        index: kse ?? [],
+      }),
+    [overview.performance, asOf, kse],
   );
   const rate = overview.returns.rate;
   const run = incomeRunRate(overview.income.months, events[0]?.date ?? null, asOf);
@@ -226,11 +232,11 @@ export function GuidedSummary({
           </p>
           <dl className="slab-stats">
             <div>
-              <dt className="lbl">Put in</dt>
+              <dt className="lbl">Money in</dt>
               <dd className="num">{data.paidIn > 0 ? moneyShort(data.paidIn) : '—'}</dd>
             </div>
             <div>
-              <dt className="lbl">Gain per year</dt>
+              <dt className="lbl">Return per year</dt>
               <dd className="num">{rate === null ? '—' : pct(rate * 100)}</dd>
             </div>
             <div>
@@ -240,11 +246,11 @@ export function GuidedSummary({
           </dl>
           {rate !== null && overview.returns.skippedCount > 0 && (
             <p className="g-hint">
-              Gain per year leaves out {overview.returns.skippedCount} {overview.returns.skippedCount === 1 ? 'holding' : 'holdings'} with no known cost.
+              Return per year leaves out {overview.returns.skippedCount} {overview.returns.skippedCount === 1 ? 'holding' : 'holdings'} with no known cost.
             </p>
           )}
           {rate === null && overview.returns.reason === 'too-short' && (
-            <p className="g-hint">A yearly figure needs about 3 months of history.</p>
+            <p className="g-hint">A per-year figure needs about 3 months of history.</p>
           )}
           <div className="g-journey">
             <p>
@@ -344,8 +350,8 @@ export function GuidedSummary({
           size="wide"
           eyebrow="How you compare"
           title={raceLine(race)}
-          info="We put every rupee you invested, on the day you invested it, into three other places and see what each would be worth now. The KSE-100 is the main PSX index (price only, without dividends). Inflation and bank savings are estimates."
-          source={`Inflation and savings rates are estimates from public SBP and PBS figures, last checked ${BENCHMARKS_AS_OF}.`}
+          info="We put every rupee you invested, on the day you invested it, into three other places and see what each would be worth now. The KSE-100 is the main PSX index and it already counts company dividends, so your own dividends are counted too (as money that came back to you). Holdings with no known cost are left out on both sides. Inflation and bank savings are estimates."
+          source={`Inflation and savings rates are estimates from public SBP and PBS figures, last checked ${BENCHMARKS_AS_OF}.${benchmarksStale(asOf) ? ' These figures are more than two months old and may be out of date.' : ''}`}
         >
           <RaceBars race={race} loading={kse === null} />
         </InsightCard>
@@ -353,15 +359,15 @@ export function GuidedSummary({
         <InsightCard
           index={3}
           size="third"
-          eyebrow="Money your money makes"
+          eyebrow="Money your money made"
           title={
             'monthly' in run
-              ? `At this pace you could earn about ${money(run.annual)} over the next 12 months`
+              ? `You received ${money(run.annual)} in the last 12 months`
               : run.reason === 'none-yet'
                 ? 'No income yet. Dividends and fund profit will show up here.'
                 : 'Income pace appears after about 3 months'
           }
-          info="Dividends from stocks and profit paid by funds in the last 12 months, used as a guide to the next 12. Dividends can change from year to year, so this is not a promise."
+          info="Dividends from stocks and profit paid by funds that reached you in the last 12 months."
         >
           <IncomeStrip months={overview.income.months} />
         </InsightCard>
@@ -504,11 +510,11 @@ function RaceBars({ race, loading }: { race: ReturnType<typeof benchmarkRace>; l
           : 'Record a purchase to see this.'}
       </div>
     );
-  const max = Math.max(...race.entries.map((e) => e.endValue));
+  const max = Math.max(1, ...race.entries.map((e) => e.gain));
   return (
     <div className="g-race">
       <p className="g-hint">
-        You put in {money(race.moneyIn)} since {race.startDate}. Here is what it would be worth now:
+        You put in {money(race.moneyIn)} since {race.startDate}. Here is what the same money would have earned in each place:
       </p>
       <ol>
         {race.entries.map((e) => (
@@ -516,10 +522,10 @@ function RaceBars({ race, loading }: { race: ReturnType<typeof benchmarkRace>; l
             <span className="g-race-label">{e.label}</span>
             <i
               role="img"
-              aria-label={`${e.label}: ${money(e.endValue)}`}
-              style={{ '--w': `${(e.endValue / max) * 100}%` } as CSSProperties}
+              aria-label={`${e.label}: earned ${money(e.gain)}, worth ${money(e.endValue)}`}
+              style={{ '--w': `${Math.max(2, (Math.max(0, e.gain) / max) * 100)}%` } as CSSProperties}
             />
-            <b className="num">{moneyShort(e.endValue)}</b>
+            <b className="num">{e.gain >= 0 ? '+' : '−'}{moneyShort(Math.abs(e.gain))}</b>
             <span className="mu num">{e.rate === null ? '' : `${pct(e.rate * 100)} a year`}</span>
           </li>
         ))}

@@ -119,6 +119,12 @@ export type AccountOverview = {
     /** Last twelve months of received dividends by payment month, oldest first. */
     months: IncomeMonth[];
   };
+  /**
+   * The investor-view cash flows behind `returns` (money paid in positive, money back negative, dividends received
+   * counted as money back) and the value they are measured against. Holdings with an unknown cost are in neither.
+   * Anything that compares you with something else must use these, so every figure agrees.
+   */
+  performance: { flows: CashFlow[]; endValue: number };
   /** Money-weighted return with received dividends counted as cash back; null with a reason when not honest. */
   returns: MoneyWeightedReturn & {
     blockedBy: string | null;
@@ -326,7 +332,7 @@ export function accountOverview(
   let unknownDateCount = 0;
   let unknownDateAmount = 0;
   let receivedTotal = 0;
-  const dividendFlows: CashFlow[] = [];
+  const dividendFlows: (CashFlow & { ticker: string })[] = [];
   for (const entry of consolidated.breakdown)
     for (const d of entry.tax.dividends) {
       if (d.status !== 'received') continue;
@@ -346,6 +352,7 @@ export function accountOverview(
       dividendFlows.push({
         date: paid,
         amount: -(d.netAmount ?? d.grossAmount),
+        ticker: d.ticker,
       });
     }
 
@@ -426,7 +433,10 @@ export function accountOverview(
     ...assetValues
       .filter((m) => !unpricedFund(m) && !m.v.unknownCost)
       .flatMap((m) => m.v.flows),
-    ...dividendFlows,
+    // A holding with no known cost is out of the return, so its dividends are too.
+    ...dividendFlows
+      .filter((f) => !skipTickers.has(f.ticker))
+      .map(({ date, amount }) => ({ date, amount })),
   ].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
   const blockedBy =
     summary.missingPrice.length || metalMissing.some((m) => !unpricedFund(m))
@@ -498,6 +508,7 @@ export function accountOverview(
         amount: round(byMonth.get(month) ?? 0),
       })),
     },
+    performance: { flows, endValue: round(total - skippedValue) },
     returns: {
       ...(blockedBy
         ? { rate: null, reason: 'no-solution' as const, days: mwr.days }
