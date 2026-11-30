@@ -168,3 +168,7 @@ html:root .g-power b{font-size:16px}
   html:root .g-fundlist li{grid-template-columns:minmax(0,1fr) auto}
   html:root .g-fundlist li>span:last-child{grid-column:1/-1;text-align:left}
 }
+html:root .g-forecast i{background:linear-gradient(to top,var(--success) var(--a),rgb(var(--ch-success) / .38) var(--a))}
+html:root .g-coming{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:4px;font-size:12.5px;color:var(--muted-foreground)}
+html:root .g-coming b{color:var(--foreground)}
+html:root figure.g-income{margin:0}

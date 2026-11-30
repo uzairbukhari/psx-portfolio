@@ -35,10 +35,11 @@ import {
 import { allocationTree, concentration, treeLeaves, type InsightOptions } from '@/lib/insights';
 import { BENCHMARKS_AS_OF, benchmarksStale } from '@/lib/pk-benchmarks';
 import { useKse100 } from './use-performance-data';
+import { useIncomeForecast } from './use-income-forecast';
+import { IncomeForecastBody, forecastTitle } from './income-forecast-card';
 import { rateHistory } from '@/lib/asset-reports';
 import type { FxRatesResponse } from '@/lib/fx-rates';
 import type { MetalRateRow } from '@/lib/metal-rates';
-import type { PricePoint } from '@/lib/price-history';
 import {
   holdings,
   taxYearOf,
@@ -146,6 +147,7 @@ export function GuidedSummary({
 }) {
   const asOf = today();
   const kse = useKse100();
+  const { forecast, loading: forecastLoading } = useIncomeForecast(parts, asOf);
   const data = useMemo(() => {
     const overview = accountOverview(parts, asOf, options);
     const events = moneyInEvents(parts, asOf, options);
@@ -345,17 +347,12 @@ export function GuidedSummary({
         <InsightCard
           index={3}
           size="third"
-          eyebrow="Money your money made"
-          title={
-            'monthly' in run
-              ? `You received ${money(run.annual)} in the last 12 months`
-              : run.reason === 'none-yet'
-                ? 'No income yet. Dividends and fund profit will show up here.'
-                : 'Income pace appears after about 3 months'
-          }
-          info="Dividends from stocks and profit paid by funds that reached you in the last 12 months."
+          eyebrow="Income, next 12 months"
+          title={forecastTitle(forecast, forecastLoading)}
+          info="Payouts the companies you hold have announced, plus last year's payouts repeated for the months still to come. After the dividend tax for your filer status. Projections are estimates: companies can change or skip a payout. Dividends already received are in the Income figure above."
+          source={run && 'monthly' in run ? `You received ${money(run.annual)} in the last 12 months.` : undefined}
         >
-          <IncomeStrip months={overview.income.months} />
+          <IncomeForecastBody forecast={forecast} loading={forecastLoading} />
         </InsightCard>
       </div>
     </div>
@@ -521,35 +518,6 @@ function RaceBars({ race, loading }: { race: ReturnType<typeof benchmarkRace>; l
           {loading && o.key === 'kse100' ? 'Loading the KSE-100…' : o.reason}
         </p>
       ))}
-    </div>
-  );
-}
-
-function IncomeStrip({ months }: { months: { month: string; amount: number }[] }) {
-  const last = months.slice(-12);
-  const max = Math.max(1, ...last.map((m) => m.amount));
-  if (!last.some((m) => m.amount > 0)) return <div className="report-empty">No dividends or profit received in the last 12 months.</div>;
-  const best = last.reduce((b, m) => (m.amount > b.amount ? m : b), last[0]);
-  const initial = (month: string) => 'JFMAMJJASOND'[Number(month.slice(5, 7)) - 1];
-  return (
-    <div className="g-income-wrap">
-      <div
-        className="g-income"
-        role="img"
-        aria-label={`Income received per month over the last 12 months, total ${money(last.reduce((n, m) => n + m.amount, 0))}`}
-      >
-        {last.map((m) => (
-          <i key={m.month} title={`${m.month}: ${money(m.amount)}`} style={{ '--h': `${(m.amount / max) * 100}%` } as CSSProperties} />
-        ))}
-      </div>
-      <ol className="g-income-x" aria-hidden>
-        {last.map((m) => (
-          <li key={m.month}>{initial(m.month)}</li>
-        ))}
-      </ol>
-      <p className="g-hint">
-        Best month: {money(best.amount)} in {best.month}
-      </p>
     </div>
   );
 }
