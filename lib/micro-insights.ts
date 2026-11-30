@@ -20,7 +20,7 @@ export type Insight = {
   validUntil: string;
 };
 
-export const INSIGHT_RULES = ['week_change', 'upcoming_payouts', 'buy_by', 'concentration', 'sip_due', 'drift'] as const;
+export const INSIGHT_RULES = ['week_change', 'upcoming_payouts', 'buy_by', 'concentration', 'sip_due', 'drift', 'bonus'] as const;
 export type InsightRule = (typeof INSIGHT_RULES)[number];
 
 export type InsightContext = {
@@ -35,6 +35,8 @@ export type InsightContext = {
   sip: { budget: number; invested: number } | null;
   /** Share held now (0 to 100) against the SIP Blueprint target, per class. Empty when there is no blueprint or nothing held. */
   drift: { label: string; share: number; target: number }[];
+  /** Announced bonus issues on held stocks that are not in the ledger yet. */
+  bonuses: { ticker: string; percent: number; extraShares: number; bookClosureEnd: string }[];
 };
 
 const addDays = (date: string, n: number) => new Date(Date.parse(date + 'T00:00:00Z') + n * 86_400_000).toISOString().slice(0, 10);
@@ -117,7 +119,14 @@ const drift: Rule = (c) => {
   }];
 };
 
-const RULES: Rule[] = [weekChange, upcomingPayouts, buyBy, sipDue, concentration, drift];
+const bonus: Rule = (c) =>
+  c.bonuses.slice(0, 2).map((b) => ({
+    key: `bonus:${b.ticker}:${b.bookClosureEnd}`, rule: 'bonus' as const, priority: 55, tone: 'good' as const,
+    text: `${b.ticker} announced a ${Number(b.percent.toFixed(2))}% bonus: about ${b.extraShares.toLocaleString('en-US')} extra shares for you. Record the split once they arrive.`,
+    link: { tab: 'company' as const, ticker: b.ticker }, validUntil: addDays(b.bookClosureEnd, 45),
+  }));
+
+const RULES: Rule[] = [weekChange, upcomingPayouts, buyBy, sipDue, concentration, drift, bonus];
 
 /** All current insights, strongest first, with dismissed ones and expired ones removed. */
 export function microInsights(c: InsightContext, dismissed: ReadonlySet<string> = new Set()): Insight[] {

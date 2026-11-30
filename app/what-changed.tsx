@@ -9,6 +9,7 @@ import { microInsights, type Insight } from '@/lib/micro-insights';
 import { money, type DisplayPart } from '@/lib/portfolio';
 import { SIP_CLASSES, SIP_CLASS_LABELS, type SipBlueprint } from '@/lib/sip-blueprint';
 import { classWeights, type SipRates } from '@/lib/sip-blueprint-data';
+import { pendingBonuses } from '@/lib/bonus-issues';
 import { track } from './analytics';
 import { useIncomeForecast } from './use-income-forecast';
 import { useOpenCompany } from './ticker-link';
@@ -55,7 +56,7 @@ export default function WhatChanged({
   onOpenSip?: () => void;
 }) {
   const openCompany = useOpenCompany();
-  const { forecast } = useIncomeForecast(parts, asOf);
+  const { forecast, announcements } = useIncomeForecast(parts, asOf);
   const [dismissed, setDismissed] = useState<string[]>(readDismissed);
   const [all, setAll] = useState(false);
   const insights = useMemo(() => {
@@ -67,10 +68,11 @@ export default function WhatChanged({
         concentration: { largest: conc.largest, limitPercent: CONCENTRATION_LIMIT_PERCENT },
         sip,
         drift: driftRows(blueprint, parts, asOf, rates),
+        bonuses: parts.flatMap((part) => pendingBonuses(part.portfolio, announcements, asOf)),
       },
       new Set(dismissed),
     );
-  }, [parts, asOf, options, week, forecast, sip, dismissed, blueprint, rates]);
+  }, [parts, asOf, options, week, forecast, sip, dismissed, blueprint, rates, announcements]);
   if (!insights.length) return null;
   const shown = all ? insights : insights.slice(0, 3);
   const open = (i: Insight) => {
