@@ -182,7 +182,11 @@ function ahlCore(today: string, now: Date): Portfolio {
 
   const tickers = ['MEBL', 'HBL', 'LUCK', 'FCCL', 'OGDC', 'PPL', 'HUBC', 'EFERT', 'FFC', 'SYS', 'AIRLINK', 'SEARL', 'INDU', 'TRG'];
   const budgets: Record<string, number> = {};
-  for (let i = 0; i < 12; i++) budgets[monthOf(daysAgo(today, i * 30))] = 100000 + i * 5000;
+  for (let i = 0; i < 12; i++) {
+    // Whole months back, so the twelve keys are always distinct (30-day steps repeat a month at month ends).
+    const idx = Number(today.slice(0, 4)) * 12 + (Number(today.slice(5, 7)) - 1) - i;
+    budgets[`${Math.floor(idx / 12)}-${String((idx % 12) + 1).padStart(2, '0')}`] = 100000 + i * 5000;
+  }
 
   return {
     ...blankPortfolio(),

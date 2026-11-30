@@ -1,5 +1,7 @@
 'use client';
 import './dashboard-styles';
+import FeeEstimate from './fee-estimate';
+import { fxRowsWithHistory } from '@/lib/fx-rates';
 import { ownedKey } from './asset-keys';
 import GlobalSearch from './global-search';
 import type { SearchItem } from '@/lib/global-search';
@@ -17,7 +19,7 @@ import {
 } from 'react';
 import { usePathname } from 'next/navigation';
 import { DashboardSkeleton } from './dashboard-skeleton';
-import { AppNav, NavPanel, useRouteMeta, type NavItem } from './app-nav';
+import { AppNav, NavPanel, PLAN_GROUP, PlanTabs, useRouteMeta, type NavItem } from './app-nav';
 import {
   Dialog,
   DialogContent,
@@ -105,7 +107,6 @@ import {
 import { addNotifications, dividendNotifications } from '@/lib/notifications';
 import { syncAutoDividends } from '@/lib/dividend-sync';
 import type { PayoutAnnouncement } from '@/lib/psx-payouts';
-import PortfolioValueCard from './portfolio-value-card';
 import HoldingsHome, { MarketGlanceProvider, TodayPill } from './holdings-home';
 import { TickerTile, hueOf } from './ui-kit';
 import { useMetalRates } from './use-metal-rates';
@@ -812,6 +813,7 @@ function DashboardContent({
   const [txDestination, setTxDestination] = useState('');
   const [importRefreshError, setImportRefreshError] = useState('');
   const importHash = useRef<string | undefined>(undefined);
+  const addAnother = useRef(false);
   const importActive = useRef(false);
   const mounted = useRef(true);
   const [readingImport, setReadingImport] = useState(false);
@@ -1595,6 +1597,7 @@ function DashboardContent({
           )
         : p?.assets?.some((a) => a.kind === 'currency')),
   );
+  const fxHistory = useMemo(() => fxRowsWithHistory(fxData.data), [fxData.data]);
   const [holdingsTab, setHoldingsTab] = useState<HoldingsTab | null>(null);
   const [showAllHoldings, setShowAllHoldings] = useState(false);
   const [assetAdd, setAssetAdd] = useState<{
@@ -2986,6 +2989,13 @@ function DashboardContent({
       },
     );
     if (isNew) void queueQuoteRefresh([trade.ticker]);
+    if (addAnother.current && !editing) {
+      // Keep the dialog open for the next entry of the same kind and date; only the company and amounts are cleared.
+      addAnother.current = false;
+      setTrade({ ...blankTrade('', trade.kind), date: trade.date, month: trade.month, note: '' });
+      return;
+    }
+    addAnother.current = false;
     closeTx();
   }
   async function recordStockSplit(e: { preventDefault(): void }) {
@@ -3109,14 +3119,10 @@ function DashboardContent({
     { tab: 'holdings', href: '/', label: 'Holdings', short: 'Holdings', icon: <Wallet className="tab-icon" aria-hidden="true" /> },
     { tab: 'reports', href: '/reports', label: 'Insights', short: 'Insights', icon: <BarChart3 className="tab-icon" aria-hidden="true" /> },
     ...(hasStocks && isAdmin
-      ? [{ tab: 'sip-plan', href: '/plan', label: 'Plan', short: 'Plan', icon: <TrendingUp className="tab-icon" aria-hidden="true" /> }]
+      ? [{ tab: 'sip-plan', href: '/plan', label: 'Target plan', short: 'Targets', icon: <TrendingUp className="tab-icon" aria-hidden="true" /> }]
       : []),
-    { tab: 'sip-tracker', href: '/sip-tracker', label: 'SIP Blueprint', short: 'Blueprint', extra: true, icon: <Target className="tab-icon" aria-hidden="true" /> },
-    { tab: 'future', href: '/future', label: 'Future you', short: 'Future', extra: true, icon: <Sparkles className="tab-icon" aria-hidden="true" /> },
+    { tab: 'sip-tracker', href: '/sip-tracker', label: 'Plan', short: 'Plan', title: 'SIP Blueprint, Future you and Monthly Picks', group: ['future', 'sip'], icon: <Target className="tab-icon" aria-hidden="true" /> },
     { tab: 'zakat', href: '/zakat', label: 'Zakat', short: 'Zakat', title: 'New feature', badge: 'Beta', extra: true, icon: <HandCoins className="tab-icon" aria-hidden="true" /> },
-    ...(hasStocks
-      ? [{ tab: 'sip', href: '/sip', label: 'Monthly Picks', short: 'Picks', title: 'Experimental feature', badge: 'Beta', extra: true, icon: <FlaskConical className="tab-icon tab-flask" aria-hidden="true" /> }]
-      : []),
     { tab: 'history', href: '/activity', label: 'Activity', short: 'Activity', icon: <ScrollText className="tab-icon" aria-hidden="true" /> },
     { tab: 'feedback', href: '/feedback', label: 'Feedback', short: 'Feedback', extra: true, divider: true, icon: <MessageSquareText className="tab-icon" aria-hidden="true" /> },
     ...(isAdmin
@@ -3546,6 +3552,7 @@ function DashboardContent({
                     asOf={today()}
                     metalRates={metalRates.rates}
                     fxRates={fxData.data.rates}
+                    fxHistory={fxHistory}
                     fundNavs={fundData.navs}
                     planNavs={planNavs}
                     onOpenPortfolio={(id) => workspace?.choose(id)}
@@ -3568,15 +3575,6 @@ function DashboardContent({
                       document
                         .getElementById('holdings-table')
                         ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-                    }
-                    chart={
-                      <PortfolioValueCard
-                        p={p}
-                        value={value}
-                        cost={cost}
-                        gain={gain}
-                        missingCount={missing.length}
-                      />
                     }
                   />
                 )}
@@ -3863,6 +3861,16 @@ function DashboardContent({
                                           {gainText(h)}
                                         </div>
                                       )}
+                                      {(() => {
+                                        const received = (p.dividends ?? [])
+                                          .filter((d) => !d.voided && d.ticker === h.ticker && d.status !== 'expected')
+                                          .reduce((n, d) => n + (d.grossAmount ?? 0), 0);
+                                        return received > 0 ? (
+                                          <div className="num sub" title="Dividends received, not included in the gain above">
+                                            + {moneyShort(received)} dividends
+                                          </div>
+                                        ) : null;
+                                      })()}
                                     </>
                                   )}
                                 </td>
@@ -3981,6 +3989,7 @@ function DashboardContent({
               }}
             />
           </NavPanel>
+          {(PLAN_GROUP as readonly string[]).includes(tab) && <PlanTabs active={tab} showPicks={hasStocks} onNavigate={(t) => setTab(t)} />}
           <NavPanel id="sip-tracker" tab={tab}>
             {pageTip('sip_blueprint')}
             <SipTracker
@@ -4839,6 +4848,9 @@ function DashboardContent({
                                 }
                               />
                             </label>
+                            {(txType === 'buy' || txType === 'sell') && (
+                              <FeeEstimate shares={t.shares} price={Number(t.price) || 0} onApply={(fees) => setTrade({ ...t, fees })} />
+                            )}
                             {txType === 'buy' && (
                               <label>
                                 SIP month (optional)
@@ -5037,6 +5049,9 @@ function DashboardContent({
                             (addNew && !txCompanyReady)
                           }
                           type="submit"
+                          onClick={() => {
+                            addAnother.current = false;
+                          }}
                         >
                           {txType === 'sell'
                             ? 'Save sale'
@@ -5046,6 +5061,18 @@ function DashboardContent({
                                 ? 'Save stock split'
                                 : 'Save entry'}
                         </button>
+                        {!correcting && (txType === 'buy' || txType === 'sell') && (
+                          <button
+                            className="secondary"
+                            type="submit"
+                            disabled={busy || (addNew && !txCompanyReady)}
+                            onClick={() => {
+                              addAnother.current = true;
+                            }}
+                          >
+                            Save and add another
+                          </button>
+                        )}
                         {correcting && (
                           <button
                             className="secondary"

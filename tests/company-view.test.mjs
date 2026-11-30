@@ -95,7 +95,7 @@ test('an unknown figure shows a dash and an opening tick is only today\'s', () =
   const empty = keyStats({ stats: null, day: undefined, eod: [], intraday: [], company: undefined, faceValueAt: faceValueFor, todayIso: asOf });
   assert.ok([...empty.left, ...empty.right].every((r) => formatStat(r) === '—'));
   const now = Math.round(Date.now() / 1000);
-  const sameDay = keyStats({ stats: null, day: undefined, eod: [], intraday: [[now - 600, 317], [now, 320]], company: undefined, faceValueAt: faceValueFor, todayIso: asOf });
+  const sameDay = keyStats({ stats: null, day: undefined, eod: [], intraday: [[now - 1, 317], [now, 320]], company: undefined, faceValueAt: faceValueFor, todayIso: asOf });
   assert.equal(sameDay.left[0].value, 317, 'the first tick of this session is the open');
   const oldTicks = keyStats({ stats: null, day: undefined, eod: [], intraday: [[now - 3 * 86_400, 317], [now, 320]], company: undefined, faceValueAt: faceValueFor, todayIso: asOf });
   assert.equal(oldTicks.left[0].value, null, 'ticks from another day are not an open');

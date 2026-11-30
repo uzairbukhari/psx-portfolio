@@ -18,6 +18,7 @@ import {
   type StockSplit,
   type TaxedDividend,
   type Trade,
+  today,
 } from '@/lib/portfolio';
 import {
   rangeChange,
@@ -37,6 +38,9 @@ import { useMarketGlance } from './use-market-glance';
 import { TickerTile } from './ui-kit';
 import { track } from './analytics';
 import CompanyKeyStats from './company-key-stats';
+import { pendingBonuses } from '@/lib/bonus-issues';
+import { NextPayout } from './income-forecast-card';
+import { useIncomeForecast } from './use-income-forecast';
 
 type Holding = {
   ticker: string;
@@ -310,6 +314,12 @@ export default function CompanyDetail({
   onConfirmDividend: (d: Dividend) => void;
 }) {
   const trades = portfolio.trades.filter((t) => t.ticker === ticker);
+  const onlyThis = useMemo(
+    () => [{ id: 'this', name: ticker, portfolio: { ...portfolio, companies: portfolio.companies.filter((c) => c.ticker === ticker), trades: portfolio.trades.filter((t) => t.ticker === ticker) } }],
+    [portfolio, ticker],
+  );
+  const { forecast, announcements } = useIncomeForecast(onlyThis, today());
+  const bonuses = useMemo(() => pendingBonuses(portfolio, announcements, today()).filter((b) => b.ticker === ticker), [portfolio, announcements, ticker]);
   const dividends = (portfolio.dividends ?? []).filter(
     (d) => d.ticker === ticker,
   );
@@ -516,7 +526,23 @@ export default function CompanyDetail({
             <span className="lbl">Dividends</span>
             <b className="num pos-text">+{money(dividendTotal)}</b>
           </div>
-          {received.length > 0 && (
+          {holding && holding.shares > 0 && <NextPayout ticker={ticker} forecast={forecast} />}
+          {bonuses.map((b) => (
+            <p key={b.key} className="position-note">
+              Bonus announced: {b.percent}% on {b.shares} shares, about {b.extraShares} extra, books close {b.bookClosureStart}. When they arrive, record it as a split of {b.oldShares} to {b.newShares} (cost stays the same).{' '}
+              <button type="button" className="link-button" onClick={onSplit}>Record split</button>
+            </p>
+          ))}
+          {received.length > 0 && received.length < 3 && (
+            <ul className="position-note" aria-label="Dividends received">
+              {received.map(({ d, net }) => (
+                <li key={d.id}>
+                  {d.paymentDate ?? d.date} · {money(net)}
+                </li>
+              ))}
+            </ul>
+          )}
+          {received.length >= 3 && (
             <EChart
               className="company-div-chart"
               label={`Dividends received, ${received.length} payments.`}

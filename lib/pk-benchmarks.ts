@@ -5,7 +5,16 @@
 // is carried forward and the page says so.
 
 /** Date the tables were last checked. */
-export const BENCHMARKS_AS_OF = '2025-06-30';
+export const BENCHMARKS_AS_OF = '2026-11-30';
+
+/** The tables are hand-kept: after this many days the page says the figures may be out of date. */
+export const BENCHMARKS_STALE_DAYS = 60;
+
+/** True when the tables were last checked more than `BENCHMARKS_STALE_DAYS` before `asOf`. */
+export function benchmarksStale(asOf: string): boolean {
+  const days = (Date.parse(`${asOf}T00:00:00Z`) - Date.parse(`${BENCHMARKS_AS_OF}T00:00:00Z`)) / 86_400_000;
+  return days > BENCHMARKS_STALE_DAYS;
+}
 
 /** Calendar year -> average year-on-year consumer price inflation, percent. */
 export const CPI_YOY_BY_YEAR: readonly (readonly [number, number])[] = [
@@ -19,7 +28,9 @@ export const CPI_YOY_BY_YEAR: readonly (readonly [number, number])[] = [
   [2022, 12.1],
   [2023, 29.2],
   [2024, 12.6],
-  [2025, 4.0],
+  [2025, 3.5],
+  // 2026 is the average of the ten months published so far (January to October); update when the year ends.
+  [2026, 9.4],
 ];
 
 /** Effective date -> SBP policy rate, percent. */
@@ -54,6 +65,9 @@ export const POLICY_RATE: readonly (readonly [string, number])[] = [
   ['2024-12-16', 13.0],
   ['2025-01-27', 12.0],
   ['2025-05-05', 11.0],
+  ['2025-12-16', 10.5],
+  ['2026-04-28', 11.5],
+  ['2026-10-27', 12.0],
 ];
 
 /** A savings account usually pays a few points under the policy rate. The comparison says it is an estimate. */

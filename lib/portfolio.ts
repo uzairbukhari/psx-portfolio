@@ -305,10 +305,13 @@ export const today = () =>
 const PKR_PAISE = new Intl.NumberFormat('en-PK', {
   style: 'currency',
   currency: 'PKR',
+  minimumFractionDigits: 2,
   maximumFractionDigits: 2,
 });
 const PKR_WHOLE = new Intl.NumberFormat('en-PK', { style: 'currency', currency: 'PKR', maximumFractionDigits: 0 });
-export const money = (n: number | null) => (n === null ? 'Unknown' : PKR_PAISE.format(n));
+/** Whole rupees print without paise; anything with paise always prints both digits (Rs 3,240.40, never Rs 3,240.4). */
+export const money = (n: number | null) =>
+  n === null ? 'Unknown' : Number.isInteger(Math.round(n * 100) / 100) ? PKR_WHOLE.format(n) : PKR_PAISE.format(n);
 /** money() without paise for big summary figures (|amount| >= 10,000). */
 export const moneyShort = (n: number | null) => (n === null || Math.abs(n) < 10000 ? money(n) : PKR_WHOLE.format(n));
 /** Rounds to paisa, half away from zero for negative values as well as positive. */

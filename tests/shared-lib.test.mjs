@@ -78,6 +78,12 @@ const SHARED = [
   'company-view',
   'sip-blueprint-data',
   'pk-benchmarks',
+  'account-performance',
+  'account-performance-inputs',
+  'income-forecast',
+  'micro-insights',
+  'fees',
+  'bonus-issues',
 ];
 const FORBIDDEN = /from\s+['"](cloudflare:|next\/|@\/|react-dom|node:)/;
 

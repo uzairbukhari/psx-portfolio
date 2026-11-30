@@ -112,7 +112,8 @@ export function keyStats(o: {
     const closes = eod.filter(([t]) => t >= newest[0] - 365 * DAY_SECONDS).map(([, p]) => p);
     return closes.length ? { low: Math.min(...closes), high: Math.max(...closes) } : { low: null, high: null };
   })();
-  const dps = stats ? trailingDividendPerShare(stats.payouts, (date) => faceValueAt(company, stats.faceValues, date), todayIso) : null;
+  // No payout rows at all means the history was never fetched, which is not the same as paying nothing.
+  const dps = stats && stats.payouts.length > 0 ? trailingDividendPerShare(stats.payouts, (date) => faceValueAt(company, stats.faceValues, date), todayIso) : null;
   const price = day?.price ?? null;
   return {
     left: [
