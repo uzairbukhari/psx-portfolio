@@ -813,6 +813,7 @@ function DashboardContent({
   const [txDestination, setTxDestination] = useState('');
   const [importRefreshError, setImportRefreshError] = useState('');
   const importHash = useRef<string | undefined>(undefined);
+  const addAnother = useRef(false);
   const importActive = useRef(false);
   const mounted = useRef(true);
   const [readingImport, setReadingImport] = useState(false);
@@ -2943,7 +2944,6 @@ function DashboardContent({
     );
     if (added.length) void queueQuoteRefresh(added);
   }
-  const addAnother = useRef(false);
   async function record(e: React.FormEvent) {
     e.preventDefault();
     if (!trade) return;
