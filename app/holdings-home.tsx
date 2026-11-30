@@ -2,7 +2,7 @@
 // The top of Holdings: the net worth slab with its chart, then SIP progress, the KSE-100 and the asset mix.
 // Figures come from `accountOverview` (one part for a single portfolio, every part for All); the market card and the
 // day change use the public market summary, merged with the saved quotes on this device.
-import { createContext, useContext, useMemo, type ReactNode } from 'react';
+import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
 import type { FundNavRow } from '@/lib/mufap';
 import type { PlanNavRow } from '@/lib/plans';
 import type { FxRateRow } from '@/lib/fx-rates';
@@ -11,6 +11,7 @@ import { moneyInFlows } from '@/lib/performance';
 import type { DisplayPart, Portfolio } from '@/lib/portfolio';
 import AccountOverview from './account-overview';
 import AccountPerformanceCard from './account-performance-card';
+import WhatChanged, { type WeekChange } from './what-changed';
 import SipGlance from './sip-glance';
 import type { SipBlueprint, SipClass } from '@/lib/sip-blueprint';
 import { useMarketGlance, type MarketGlance } from './use-market-glance';
@@ -124,6 +125,10 @@ export default function HoldingsHome({
     return { label: MONTHS[Number(month.slice(5, 7)) - 1] ?? '', fresh, put };
   }, [p, month]);
 
+  const [week, setWeek] = useState<WeekChange | null>(null);
+  const insightOptions = useMemo(() => ({ metalRates, fxRates, fundNavs, planNavs }), [metalRates, fxRates, fundNavs, planNavs]);
+  const insightParts = useMemo(() => (isAll ? parts : [{ id: 'current', name: scopeName, portfolio: p }]), [isAll, parts, scopeName, p]);
+
   return (
     <AccountOverview
       parts={isAll ? parts : [{ id: 'current', name: scopeName, portfolio: p }]}
@@ -153,6 +158,16 @@ export default function HoldingsHome({
       onSetupSip={!sipBlueprint && onOpenSip ? () => onOpenSip() : undefined}
       onOpenPlan={onOpenPlan}
       onFix={onFix}
+      feed={() => (
+        <WhatChanged
+          parts={insightParts}
+          asOf={asOf}
+          options={insightOptions}
+          week={week}
+          sip={p.budgets[month] !== undefined ? { budget: sip.fresh, invested: sip.put } : null}
+          onOpenSip={onOpenSip ? () => onOpenSip() : undefined}
+        />
+      )}
       chart={(overview, fallback) => (
         <AccountPerformanceCard
           parts={isAll ? parts : [{ id: 'current', name: scopeName, portfolio: p }]}
@@ -163,6 +178,7 @@ export default function HoldingsHome({
           fundNavs={fundNavs}
           planNavs={planNavs}
           fallback={fallback}
+          onWeek={setWeek}
         />
       )}
     />

@@ -2,7 +2,7 @@
 // The net worth chart on Holdings: what everything you hold was worth over time, next to the money you put in, with
 // the return for the chosen period (time-weighted, so adding money never looks like a gain) and an optional
 // comparison with the KSE-100 on the same dates. All figures come from `lib/account-performance.ts`.
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { EChart } from './charts/echart';
 import { TabLoader } from './tab-loader';
 import { compact as compactNum, timeSeriesOption, type TipRow } from '@/lib/chart-kit';
@@ -10,6 +10,8 @@ import {
   PERIOD_LABELS,
   accountValueSeries,
   indexCloses,
+  monthlyReturns,
+  riskStats,
   performanceSeries,
   periodReturn,
   versusIndex,
@@ -44,6 +46,7 @@ export default function AccountPerformanceCard({
   fundNavs,
   planNavs,
   fallback,
+  onWeek,
 }: {
   parts: DisplayPart[];
   overview: AccountOverview;
@@ -55,6 +58,8 @@ export default function AccountPerformanceCard({
   planNavs: PlanNavRow[];
   /** Shown when there is not enough history to draw (for example, money in by class). */
   fallback?: ReactNode;
+  /** Told the last seven days (net worth change split into money added and market movement) once history is loaded. */
+  onWeek?: (week: { delta: number; added: number; fromPrices: number; base: number } | null) => void;
 }) {
   const [period, setPeriod] = useState<PeriodKey>('all');
   const [compare, setCompare] = useState(false);
@@ -88,12 +93,26 @@ export default function AccountPerformanceCard({
     });
   }, [stocks.eod, fundHistory, parts, metalRates, fxRates, fundNavs, planNavs, skip, assetIds, overview.performance, asOf]);
   const perf = useMemo(() => (series ? performanceSeries(series.points, overview.performance.flows) : []), [series, overview.performance.flows]);
+  useEffect(() => {
+    if (!onWeek) return;
+    const last = perf[perf.length - 1];
+    const start = new Date(Date.parse(`${asOf}T00:00:00Z`) - 7 * 86_400_000).toISOString().slice(0, 10);
+    let base = -1;
+    for (let i = 0; i < perf.length; i++) if (perf[i].date <= start) base = i;
+    if (!last || base < 0 || base >= perf.length - 1 || !(perf[base].value > 0)) return onWeek(null);
+    const added = perf.slice(base + 1).reduce((n, p) => n + p.flow, 0);
+    const delta = last.value - perf[base].value;
+    onWeek({ delta, added, fromPrices: delta - added, base: perf[base].value });
+  }, [perf, asOf, onWeek]);
   const closes = useMemo(() => (kse ? indexCloses(kse, asOf) : []), [kse, asOf]);
   const range = useMemo(() => periodReturn(perf, period, asOf), [perf, period, asOf]);
   const rows = useMemo(() => (range ? perf.filter((p) => p.date >= range.from) : []), [perf, range]);
   const versus = useMemo(() => (range && closes.length ? versusIndex(perf, closes, range.from) : null), [perf, closes, range]);
   const indexChange = versus ? versus[versus.length - 1].index / 100 - 1 : null;
   const showCompare = compare && versus !== null;
+  const table = useMemo(() => PERIODS.map((k) => ({ key: k, r: periodReturn(perf, k, asOf) })).filter((x) => x.r && !x.r.partial), [perf, asOf]);
+  const risk = useMemo(() => riskStats(perf, closes, asOf), [perf, closes, asOf]);
+  const months = useMemo(() => monthlyReturns(perf).slice(-12), [perf]);
   const rising = (range?.gain ?? 0) >= 0;
 
   if (!tickers.length && !assetIds.size) return <>{fallback ?? null}</>;
@@ -122,7 +141,7 @@ export default function AccountPerformanceCard({
             {showCompare ? 'KSE-100' : 'Money in, net of what came back'}
           </span>
         </div>
-        <div className="sw-seg" role="group" aria-label="Chart range">
+        <div className="sw-seg" aria-label="Chart range" data-group>
           {PERIODS.map((k) => (
             <button key={k} type="button" data-slot="seg" aria-pressed={period === k} onClick={() => setPeriod(k)}>
               {PERIOD_LABELS[k]}
@@ -196,6 +215,43 @@ export default function AccountPerformanceCard({
               })
         }
       />
+      <details className="perf-risk">
+        <summary>Returns by period and risk</summary>
+        {table.length > 0 && (
+          <table className="perf-table">
+            <thead>
+              <tr><th>Period</th><th>Return</th><th>Gain</th></tr>
+            </thead>
+            <tbody>
+              {table.map(({ key, r }) => (
+                <tr key={key}><td>{PERIOD_LABELS[key]}</td><td className="num">{pct(r!.twr)}</td><td className="num">{signedMoney(r!.gain)}</td></tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+        {risk.available ? (
+          <dl className="perf-stats">
+            <div><dt>Ups and downs a year</dt><dd className="num">{(risk.volatility * 100).toFixed(1)}%</dd></div>
+            <div><dt>Worst fall from a peak</dt><dd className="num">−{(Math.abs(risk.maxDrawdown) * 100).toFixed(1)}%</dd></div>
+            <div><dt>Now below peak by</dt><dd className="num">{(Math.abs(risk.currentDrawdown) * 100).toFixed(1)}%</dd></div>
+            {risk.beta !== null && <div><dt>Moves with the KSE-100 (1 = same)</dt><dd className="num">{risk.beta.toFixed(2)}</dd></div>}
+            {risk.sharpe !== null && <div><dt>Return for the risk taken</dt><dd className="num">{risk.sharpe.toFixed(2)}</dd></div>}
+          </dl>
+        ) : (
+          <p className="value-chart-note">Risk figures appear after about 6 months of daily prices ({risk.observations} so far).</p>
+        )}
+        {months.length > 0 && (
+          <ol className="perf-months" aria-label="Return each month">
+            {months.map((m) => (
+              <li key={m.month} data-neg={m.twr < 0 || undefined} title={`${m.month}: ${pct(m.twr)}`}>
+                <span>{m.month.slice(2)}</span>
+                <b className="num">{pct(m.twr)}</b>
+              </li>
+            ))}
+          </ol>
+        )}
+        <p className="value-chart-note">Returns remove the effect of money you added or took out. Past returns do not predict future ones.</p>
+      </details>
       <p className="value-chart-note">
         {series.startsLater ? `Starts ${dateLabel(series.points[0].date, true)}: earlier days could not be priced. ` : ''}
         Counts every holding with a known cost. Gold, silver, funds and currency are valued at the rate of each day.
