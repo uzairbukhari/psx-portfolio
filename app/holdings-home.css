@@ -556,3 +556,8 @@ html:root .glance-list .glance-bars{flex:1;min-height:180px;width:100%}
 html:root .glance-list .gl-name small{flex:none;font-size:11.5px;color:var(--muted-foreground)}
 html:root .add-asset--phone{display:none}
 @media(max-width:760px){html:root .header-right .hdr-btn.hdr-asset{display:none!important}html:root .add-asset--phone{display:flex;margin:0 0 14px}}
+html:root .value-chart .perf-line{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin:0}
+html:root .value-chart .perf-line .value-chart-note{flex:1 1 220px}
+html:root .perf-toggle{margin-left:auto;font-size:12px;padding:3px 10px;border-radius:999px;border:1px solid var(--slab-line);background:transparent;color:var(--slab-mu);cursor:pointer}
+html:root .perf-toggle[aria-pressed="true"]{background:rgb(var(--ch-primary) / .22);color:var(--slab-tx);border-color:rgb(var(--ch-primary) / .5)}
+html:root .perf-toggle:disabled{opacity:.45;cursor:not-allowed}

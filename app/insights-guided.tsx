@@ -34,6 +34,7 @@ import {
 } from '@/lib/insights-guided';
 import { allocationTree, concentration, treeLeaves, type InsightOptions } from '@/lib/insights';
 import { BENCHMARKS_AS_OF, benchmarksStale } from '@/lib/pk-benchmarks';
+import { useKse100 } from './use-performance-data';
 import { rateHistory } from '@/lib/asset-reports';
 import type { FxRatesResponse } from '@/lib/fx-rates';
 import type { MetalRateRow } from '@/lib/metal-rates';
@@ -112,21 +113,6 @@ export function ModeSwitch({ mode, onChange }: { mode: InsightsMode; onChange: (
 async function getJson<T>(url: string): Promise<T | null> {
   const r = await fetch(url);
   return r.ok ? ((await r.json()) as T) : null;
-}
-
-/** KSE-100 daily closes (public data). Null while loading; an empty list when it could not be loaded. */
-export function useKse100(): PricePoint[] | null {
-  const [points, setPoints] = useState<PricePoint[] | null>(null);
-  useEffect(() => {
-    let live = true;
-    getJson<{ eod?: PricePoint[] }>('/api/price-history?ticker=KSE100')
-      .then((body) => live && setPoints(body?.eod ?? []))
-      .catch(() => live && setPoints([]));
-    return () => {
-      live = false;
-    };
-  }, []);
-  return points;
 }
 
 // Whole rupees: nobody needs paise on a figure this size. Small prices (a share at Rs 5.43) keep them.

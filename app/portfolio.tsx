@@ -1,5 +1,6 @@
 'use client';
 import './dashboard-styles';
+import { fxRowsWithHistory } from '@/lib/fx-rates';
 import { ownedKey } from './asset-keys';
 import GlobalSearch from './global-search';
 import type { SearchItem } from '@/lib/global-search';
@@ -105,7 +106,6 @@ import {
 import { addNotifications, dividendNotifications } from '@/lib/notifications';
 import { syncAutoDividends } from '@/lib/dividend-sync';
 import type { PayoutAnnouncement } from '@/lib/psx-payouts';
-import PortfolioValueCard from './portfolio-value-card';
 import HoldingsHome, { MarketGlanceProvider, TodayPill } from './holdings-home';
 import { TickerTile, hueOf } from './ui-kit';
 import { useMetalRates } from './use-metal-rates';
@@ -1595,6 +1595,7 @@ function DashboardContent({
           )
         : p?.assets?.some((a) => a.kind === 'currency')),
   );
+  const fxHistory = useMemo(() => fxRowsWithHistory(fxData.data), [fxData.data]);
   const [holdingsTab, setHoldingsTab] = useState<HoldingsTab | null>(null);
   const [showAllHoldings, setShowAllHoldings] = useState(false);
   const [assetAdd, setAssetAdd] = useState<{
@@ -3546,6 +3547,7 @@ function DashboardContent({
                     asOf={today()}
                     metalRates={metalRates.rates}
                     fxRates={fxData.data.rates}
+                    fxHistory={fxHistory}
                     fundNavs={fundData.navs}
                     planNavs={planNavs}
                     onOpenPortfolio={(id) => workspace?.choose(id)}
@@ -3568,15 +3570,6 @@ function DashboardContent({
                       document
                         .getElementById('holdings-table')
                         ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-                    }
-                    chart={
-                      <PortfolioValueCard
-                        p={p}
-                        value={value}
-                        cost={cost}
-                        gain={gain}
-                        missingCount={missing.length}
-                      />
                     }
                   />
                 )}

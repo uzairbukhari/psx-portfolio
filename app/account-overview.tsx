@@ -9,6 +9,7 @@ import { money, moneyShort, type DisplayPart } from '@/lib/portfolio';
 import {
   accountOverview,
   ASSET_CLASS_LABELS,
+  type AccountOverview as OverviewData,
   type AssetClassKey,
 } from '@/lib/account-overview';
 import { cumulativeByClass } from '@/lib/insights';
@@ -165,7 +166,7 @@ export default function AccountOverview({
   planNavs?: PlanNavRow[];
   fxRates?: FxRateRow[];
   /** The stocks value chart (with the market pulse beside it), rendered by the page because it loads price history itself. Only shown when stocks are held. */
-  chart: ReactNode;
+  chart: ReactNode | ((overview: OverviewData, fallback: ReactNode) => ReactNode);
   onOpenPortfolio: (id: string) => void;
   /** One portfolio: the hero and the three cards only, without the All dashboard's breakdown panels. */
   compact?: boolean;
@@ -228,6 +229,58 @@ export default function AccountOverview({
   const paidIn = o.performance.flows.filter((f) => f.amount > 0).reduce((n, f) => n + f.amount, 0);
   const stockCount = o.classes.find((c) => c.key === 'stocks')?.count ?? 0;
   const soleClass = o.classes.length === 1 ? o.classes[0].key : null;
+  const fallbackChart = (
+    <>
+          {moneyIn && moneyIn.series.length && moneyIn.months.length > 1 ? (
+            <div className="value-chart">
+              <div className="value-chart-head">
+                <span className="lbl">Money in vs worth today</span>
+              </div>
+              <EChart
+                className="value-chart-canvas"
+                label={`Money paid in by asset class over ${moneyIn.months.length} months, worth ${money(total.value)} today.`}
+                build={(t) =>
+                  stackedAreaOption(t, {
+                    dates: moneyIn.dates,
+                    series: moneyIn.series.map((x) => ({
+                      name: x.label,
+                      data: x.data,
+                      color: classColor(t, x.key),
+                    })),
+                    valueFormat: money,
+                    dateLabel: (x, long) => (long ? dateLabel(x) : monthLabel(x.slice(0, 7))),
+                    refLine: { y: total.value, label: `Worth ${moneyShort(total.value)} today`, color: t.success },
+                  })
+                }
+              />
+              <p className="value-chart-note">
+                Money paid in at each month end, by asset class; sales and redemptions take it down. The dashed line is
+                what it is worth today.
+              </p>
+            </div>
+          ) : o.topAssets.length ? (
+            <div className="value-chart">
+              <div className="value-chart-head">
+                <span className="lbl">Where it sits</span>
+              </div>
+              <EChart
+                className="value-chart-canvas"
+                label={`Holdings: ${o.topAssets.map((a) => `${a.name} ${a.share.toFixed(1)}%`).join(', ')}.`}
+                build={(t) =>
+                  donutOption(t, {
+                    centerTitle: 'Worth',
+                    slices: o.topAssets.map((a, i) => ({ name: a.name, value: a.value, color: t.cat[i % t.cat.length] })),
+                    valueFormat: money,
+                    centerFormat: (n) => moneyShort(n),
+                  })
+                }
+              />
+              <p className="value-chart-note">The money-in chart appears once there are two months of history.</p>
+            </div>
+          ) : null}
+    </>
+  );
+  const chartNode = typeof chart === 'function' ? chart(o, fallbackChart) : chart;
   return (
     <div className="overview">
       <section className="slab hero-slab" aria-label="Net worth" data-tour="value">
@@ -338,55 +391,7 @@ export default function AccountOverview({
           </dl>
         </div>
         <div className="hero-right">
-          {hasStocks ? (
-            chart
-          ) : moneyIn && moneyIn.series.length && moneyIn.months.length > 1 ? (
-            <div className="value-chart">
-              <div className="value-chart-head">
-                <span className="lbl">Money in vs worth today</span>
-              </div>
-              <EChart
-                className="value-chart-canvas"
-                label={`Money paid in by asset class over ${moneyIn.months.length} months, worth ${money(total.value)} today.`}
-                build={(t) =>
-                  stackedAreaOption(t, {
-                    dates: moneyIn.dates,
-                    series: moneyIn.series.map((x) => ({
-                      name: x.label,
-                      data: x.data,
-                      color: classColor(t, x.key),
-                    })),
-                    valueFormat: money,
-                    dateLabel: (x, long) => (long ? dateLabel(x) : monthLabel(x.slice(0, 7))),
-                    refLine: { y: total.value, label: `Worth ${moneyShort(total.value)} today`, color: t.success },
-                  })
-                }
-              />
-              <p className="value-chart-note">
-                Money paid in at each month end, by asset class; sales and redemptions take it down. The dashed line is
-                what it is worth today.
-              </p>
-            </div>
-          ) : o.topAssets.length ? (
-            <div className="value-chart">
-              <div className="value-chart-head">
-                <span className="lbl">Where it sits</span>
-              </div>
-              <EChart
-                className="value-chart-canvas"
-                label={`Holdings: ${o.topAssets.map((a) => `${a.name} ${a.share.toFixed(1)}%`).join(', ')}.`}
-                build={(t) =>
-                  donutOption(t, {
-                    centerTitle: 'Worth',
-                    slices: o.topAssets.map((a, i) => ({ name: a.name, value: a.value, color: t.cat[i % t.cat.length] })),
-                    valueFormat: money,
-                    centerFormat: (n) => moneyShort(n),
-                  })
-                }
-              />
-              <p className="value-chart-note">The money-in chart appears once there are two months of history.</p>
-            </div>
-          ) : null}
+          {chartNode}
         </div>
       </section>
 
