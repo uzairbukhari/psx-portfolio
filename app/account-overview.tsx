@@ -28,6 +28,7 @@ const classColor = (t: ChartTokens, k: AssetClassKey) =>
     plans: t.cat[2],
     funds: t.cat[6],
     currency: t.cat[5],
+    cash: t.cat[1],
   })[k];
 
 const CLASS_COLORS: Record<AssetClassKey, string> = {
@@ -37,6 +38,7 @@ const CLASS_COLORS: Record<AssetClassKey, string> = {
   plans: 'var(--cat-3)',
   funds: 'var(--cat-7)',
   currency: 'var(--cat-6)',
+  cash: 'var(--cat-2)',
 };
 const SECTOR_COLORS = [
   'var(--cat-1)',

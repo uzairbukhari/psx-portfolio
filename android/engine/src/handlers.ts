@@ -101,6 +101,7 @@ import {
 } from '../../../lib/sip-scenarios.ts';
 import { describePieces, valueAsset, valueMetal, type Asset, type MetalAsset } from '../../../lib/assets.ts';
 import { valueCurrency, type CurrencyAsset } from '../../../lib/currency.ts';
+import { cashBalance, type CashAsset } from '../../../lib/cash.ts';
 import type { FxRateRow } from '../../../lib/fx-rates.ts';
 import { valueFund, type FundAsset } from '../../../lib/funds.ts';
 import { dueEntries, planValue, type PlanAsset, type PlanNavRow } from '../../../lib/plans.ts';
@@ -277,7 +278,7 @@ function assetsMove(assets: Asset[], asOf: string) {
   let base = 0;
   let counted = 0;
   for (const asset of assets) {
-    if (asset.kind === 'currency') continue;
+    if (asset.kind === 'currency' || asset.kind === 'cash') continue;
     const held = {
       ...asset,
       entries: (asset.entries as { date: string }[]).filter((e) => e.date <= ref),
@@ -448,7 +449,15 @@ const handlers: Record<string, Handler> = {
     const funds = owned.flatMap((o) => (o.asset.kind === 'fund' ? [{ asset: o.asset as FundAsset, portfolio: o.portfolio }] : []));
     const plans = owned.flatMap((o) => (o.asset.kind === 'plan' ? [{ asset: o.asset as PlanAsset, portfolio: o.portfolio }] : []));
     const currencies = owned.flatMap((o) => (o.asset.kind === 'currency' ? [{ asset: o.asset as CurrencyAsset, portfolio: o.portfolio }] : []));
+    const cashAccounts = owned.flatMap((o) => (o.asset.kind === 'cash' ? [{ asset: o.asset as CashAsset, portfolio: o.portfolio }] : []));
     return {
+      cashAccounts: cashAccounts.map(({ asset, portfolio }) => ({
+        id: asset.id,
+        name: asset.name,
+        heldAt: asset.heldAt ?? '',
+        portfolio,
+        balance: cashBalance(asset, asOf),
+      })),
       currencies: currencies.map(({ asset, portfolio }) => {
         const v = valueCurrency(asset, fxRates, asOf);
         return {

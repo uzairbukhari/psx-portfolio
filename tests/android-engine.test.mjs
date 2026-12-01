@@ -495,6 +495,21 @@ test('foreign currency holdings are valued from the public rates and requested o
   assert.equal(run('rates.wanted').value.fx, false);
 });
 
+test('cash accounts show as balances, count in net worth and never as a return', () => {
+  const account = seed();
+  for (const part of account.portfolios) part.portfolio.assets = (part.portfolio.assets ?? []).filter((x) => x.kind !== 'cash');
+  account.portfolios[0].portfolio.assets = [
+    ...(account.portfolios[0].portfolio.assets ?? []),
+    { id: 'c-test', kind: 'cash', name: 'Bank', heldAt: 'bank', note: '', entries: [{ id: 'k1', date: '2026-01-01', type: 'opening', amount: 90000, note: '' }, { id: 'k2', date: '2026-02-01', type: 'withdraw', amount: 10000, note: '' }] },
+  ];
+  run('account.load', { json: JSON.stringify(account) });
+  const view = run('assets.view', { scope: 'all' });
+  assert.equal(view.ok, true, view.error);
+  assert.equal(view.value.cashAccounts.find((c) => c.id === 'c-test').balance, 80000);
+  const overview = run('overview.view', { scope: 'all' });
+  assert.ok(overview.value.classes.some((c) => c.key === 'cash' && c.value >= 80000));
+});
+
 test('the company view adds the weight, realised profit, payments and chart markers the web page shows', async () => {
   const { dividendPayments, realisedProfit, tradeMarkers, weightInStocks } = await import('../lib/company-view.ts');
   const { money } = await import('../lib/portfolio.ts');

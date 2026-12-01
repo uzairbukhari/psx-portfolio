@@ -88,6 +88,8 @@ test('every enum value the app knows about appears in the seed', () => {
   has(metalEntries, (e) => e.form === 'coin', 'coin');
   has(metalEntries, (e) => e.form === 'bar', 'bar');
 
+  for (const where of ['bank', 'wallet', 'home']) assert.ok(assets.some((a) => a.kind === 'cash' && a.heldAt === where), `cash held ${where}`);
+  for (const type of ['opening', 'deposit', 'withdraw']) assert.ok(assets.some((a) => a.kind === 'cash' && a.entries.some((e) => e.type === type)), `cash entry ${type}`);
   const plans = assets.filter((a) => a.kind === 'plan');
   has(plans, (a) => a.provider === 'pak-qatar-mbp' && PAK_QATAR_SUBFUNDS.some((f) => f.id === a.subFund), 'Pak-Qatar plan with sub-fund');
   has(plans, (a) => a.provider === 'other', 'other plan');

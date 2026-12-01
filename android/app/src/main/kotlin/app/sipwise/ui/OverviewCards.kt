@@ -53,6 +53,7 @@ private fun classColor(key: String): Color =
         "silver" -> SipwiseTheme.colors.assetSilver
         "plans" -> SipwiseTheme.colors.assetPlans
         "currency" -> MaterialTheme.colorScheme.tertiary
+        "cash" -> MaterialTheme.colorScheme.secondary
         else -> SipwiseTheme.colors.assetStocks
     }
 

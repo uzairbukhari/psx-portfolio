@@ -136,6 +136,7 @@ private enum class AllTab(val label: Int) {
     FUNDS(R.string.tab_funds),
     FOREX(R.string.tab_forex),
     SAVING(R.string.tab_saving),
+    CASH(R.string.tab_cash),
 }
 
 private fun allTabs(
@@ -148,6 +149,7 @@ private fun allTabs(
         if (assets.funds.isNotEmpty()) add(AllTab.FUNDS)
         if (assets.currencies.isNotEmpty()) add(AllTab.FOREX)
         if (assets.plans.isNotEmpty()) add(AllTab.SAVING)
+        if (assets.cashAccounts.isNotEmpty()) add(AllTab.CASH)
     }
 
 /** The assets of one tab; with no tab (a single portfolio, or nothing to switch between) all of them. */
@@ -159,6 +161,7 @@ private fun AssetsView.only(tab: AllTab?): AssetsView =
         AllTab.FUNDS -> AssetsView(funds = funds)
         AllTab.FOREX -> AssetsView(currencies = currencies)
         AllTab.SAVING -> AssetsView(plans = plans)
+        AllTab.CASH -> AssetsView(cashAccounts = cashAccounts)
     }
 
 @Composable
