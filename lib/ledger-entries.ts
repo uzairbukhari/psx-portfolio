@@ -38,7 +38,7 @@ export type LedgerEntry = {
   /** An announced dividend that is not yet confirmed as received. */
   expected?: boolean;
   /** Set on gold, savings plan and fund entries: the kind of asset, shown as a chip beside its name. */
-  assetKind?: 'Gold' | 'Silver' | 'Plan' | 'Fund' | 'Currency';
+  assetKind?: 'Gold' | 'Silver' | 'Plan' | 'Fund' | 'Currency' | 'Cash';
   /** Gain on this sale worked out with the asset's own rules; undefined means "look it up in the stock ledger". */
   realizedGain?: number | null;
   /** True for money taken out of a savings plan: it is cash back, not a sale with a profit. */
@@ -280,6 +280,25 @@ export function buildAssetEntries(
               toggleVoid: () => page.toggleVoid(asset, x.id),
             });
           }
+      } else if (asset.kind === 'cash') {
+        for (const e of asset.entries) {
+          out.push({
+            key: key(e.id),
+            date: e.date,
+            ticker: asset.name,
+            type: e.type === 'withdraw' ? 'sell' : e.type === 'opening' ? 'opening' : 'buy',
+            label: e.type === 'opening' ? 'Opening' : e.type === 'withdraw' ? 'Withdrawn' : 'Deposited',
+            detail: `${e.type === 'withdraw' ? 'Cash taken out' : 'Cash added'}${where}`,
+            fees: null,
+            amount: e.amount,
+            inflow: e.type === 'withdraw',
+            voided: !!e.voided,
+            assetKind: 'Cash',
+            noGain: true,
+            correct: () => (page ? page.correct(asset, e.id) : onOpenAssets()),
+            toggleVoid: page ? () => page.toggleVoid(asset, e.id) : undefined,
+          });
+        }
       } else if (asset.kind === 'currency') {
         const gains = new Map(
           currencyPosition(asset).history.map((h) => [h.id, h.realizedGain]),

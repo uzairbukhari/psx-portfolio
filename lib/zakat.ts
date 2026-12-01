@@ -389,6 +389,7 @@ function wealth(
       } else if (v.classKey === 'gold') add('gold', 'Gold', 'At the dealer rate for its purity', v.value, v.value);
       else if (v.classKey === 'silver') add('silver', 'Silver', 'At the dealer rate for its purity', v.value, v.value);
       else if (v.classKey === 'currency') add('currency', 'Foreign currency', 'At the open-market buying rate', v.value, v.value);
+      else if (v.classKey === 'cash') add('cash-balances', 'Cash balances', 'Cash you recorded in Sipwise', v.value, v.value);
     }
   for (const [key, g] of groups)
     put({ key, label: g.label, detail: g.detail, value: round(g.value), counted: round(g.counted), kind: 'asset' });

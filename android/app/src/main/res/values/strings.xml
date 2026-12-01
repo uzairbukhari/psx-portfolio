@@ -78,6 +78,7 @@
     <string name="tab_gold">Gold</string>
     <string name="tab_funds">Mutual Fund</string>
     <string name="tab_forex">Forex</string>
+    <string name="tab_cash">Cash</string>
     <string name="tab_saving">Saving fund</string>
     <plurals name="holding_priced">
         <item quantity="one">%1$d share · priced %2$s</item>
@@ -805,6 +806,10 @@
     <string name="assets_plans">Savings plans</string>
     <string name="assets_metals">Gold and silver</string>
     <string name="assets_currencies">Foreign currency</string>
+    <string name="assets_cash">Cash</string>
+    <string name="assets_cash_bank">In the bank</string>
+    <string name="assets_cash_wallet">In a wallet</string>
+    <string name="assets_cash_home">At home</string>
     <string name="assets_fx_open_market">Rs %1$s per unit, open market on %2$s.</string>
     <string name="assets_fx_interbank">Rs %1$s per unit, interbank estimate on %2$s.</string>
     <string name="assets_fund_units">%1$s units</string>

@@ -17,7 +17,7 @@ import {
 import { consolidatedAccount } from './portfolio-account.ts';
 import { round, taxYearOf, type DisplayPart, type Portfolio } from './portfolio.ts';
 
-export type AssetClassKey = 'stocks' | 'gold' | 'silver' | 'plans' | 'funds' | 'currency';
+export type AssetClassKey = 'stocks' | 'gold' | 'silver' | 'plans' | 'funds' | 'currency' | 'cash';
 export const ASSET_CLASS_LABELS: Record<AssetClassKey, string> = {
   stocks: 'Stocks',
   gold: 'Gold',
@@ -25,6 +25,7 @@ export const ASSET_CLASS_LABELS: Record<AssetClassKey, string> = {
   plans: 'Savings plans',
   funds: 'Mutual funds',
   currency: 'Foreign currency',
+  cash: 'Cash',
 };
 
 export type ClassTotal = {
@@ -217,7 +218,7 @@ export function accountOverview(
       incomplete: all.some((m) => m.v.value === null || m.v.cost === null),
     };
   };
-  const otherClasses = (['gold', 'silver', 'plans', 'funds', 'currency'] as const)
+  const otherClasses = (['gold', 'silver', 'plans', 'funds', 'currency', 'cash'] as const)
     .map(assetClass)
     .filter((c): c is ClassTotal => c !== null);
   const total = round(
@@ -434,6 +435,8 @@ export function accountOverview(
       .reduce((n, h) => n + (h.value ?? 0), 0) +
       skippedAssets.reduce((n, m) => n + (m.v.value ?? 0), 0),
   );
+  // Cash earns nothing and its deposits are not investments, so it stays out of every return figure.
+  const cashValue = round(assetValues.filter((m) => m.asset.kind === 'cash').reduce((n, m) => n + (m.v.value ?? 0), 0));
   const skippedCount = skipTickers.size + skippedAssets.length;
   const flows: CashFlow[] = [
     ...consolidated.breakdown.flatMap((entry) => stockFlows(entry.portfolio)),
@@ -451,7 +454,7 @@ export function accountOverview(
       : null;
   const classKeys = ['stocks', 'gold', 'silver', 'plans', 'funds', 'currency'] as const;
   const investedByMonth = new Map(
-    months.map((m) => [m, { stocks: 0, gold: 0, silver: 0, plans: 0, funds: 0, currency: 0 }]),
+    months.map((m) => [m, { stocks: 0, gold: 0, silver: 0, plans: 0, funds: 0, currency: 0, cash: 0 }]),
   );
   const addInvested = (key: AssetClassKey, list: CashFlow[]) => {
     for (const f of list) {
@@ -475,7 +478,7 @@ export function accountOverview(
       amount: round(classKeys.reduce((n, k) => n + row[k], 0)),
     };
   });
-  const mwr = moneyWeightedReturn(flows, round(total - skippedValue), asOf);
+  const mwr = moneyWeightedReturn(flows, round(total - skippedValue - cashValue), asOf);
 
   return {
     asOf,
@@ -517,10 +520,10 @@ export function accountOverview(
     },
     performance: {
       flows,
-      endValue: round(total - skippedValue),
+      endValue: round(total - skippedValue - cashValue),
       skippedTickers: [...skipTickers].sort(),
       includedAssetIds: assetValues
-        .filter((m) => !unpricedFund(m) && !m.v.unknownCost)
+        .filter((m) => !unpricedFund(m) && !m.v.unknownCost && m.asset.kind !== 'cash')
         .map((m) => m.asset.id),
     },
     returns: {

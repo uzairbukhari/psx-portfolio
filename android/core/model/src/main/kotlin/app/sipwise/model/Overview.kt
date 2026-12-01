@@ -2,7 +2,7 @@ package app.sipwise.model
 
 import kotlinx.serialization.Serializable
 
-/** One asset class in the net-worth mix ("stocks", "gold", "silver", "plans", "funds" or "currency"). */
+/** One asset class in the net-worth mix ("stocks", "gold", "silver", "plans", "funds", "currency" or "cash"). */
 @Serializable
 data class ClassTotal(
     val key: String,
@@ -175,6 +175,15 @@ data class CurrencyRow(
 )
 
 @Serializable
+data class CashRow(
+    val id: String,
+    val name: String,
+    val heldAt: String = "",
+    val portfolio: String = "",
+    val balance: Double = 0.0,
+)
+
+@Serializable
 data class PlanAssetRow(
     val id: String,
     val name: String,
@@ -198,8 +207,9 @@ data class AssetsView(
     val funds: List<FundRow> = emptyList(),
     val plans: List<PlanAssetRow> = emptyList(),
     val currencies: List<CurrencyRow> = emptyList(),
+    val cashAccounts: List<CashRow> = emptyList(),
 ) {
-    val isEmpty: Boolean get() = metals.isEmpty() && funds.isEmpty() && plans.isEmpty() && currencies.isEmpty()
+    val isEmpty: Boolean get() = metals.isEmpty() && funds.isEmpty() && plans.isEmpty() && currencies.isEmpty() && cashAccounts.isEmpty()
 }
 
 /** Which public price lists the ledger needs (`rates.wanted`), so a phone without gold or funds never asks for them. */

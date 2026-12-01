@@ -24,6 +24,7 @@ import app.sipwise.designsystem.SipwiseNumbers
 import app.sipwise.designsystem.SipwiseTheme
 import app.sipwise.designsystem.Spacing
 import app.sipwise.model.AssetsView
+import app.sipwise.model.CashRow
 import app.sipwise.model.CurrencyRow
 import app.sipwise.model.FundRow
 import app.sipwise.model.MetalRow
@@ -57,6 +58,11 @@ fun AssetSections(
     if (assets.currencies.isNotEmpty()) {
         Section(R.string.assets_currencies, assets.currencies.size, assets.currencies.takeIf { rows -> rows.none { it.value == null } }?.sumOf { it.value ?: 0.0 }) {
             assets.currencies.forEach { CurrencyItem(it, year) }
+        }
+    }
+    if (assets.cashAccounts.isNotEmpty()) {
+        Section(R.string.assets_cash, assets.cashAccounts.size, assets.cashAccounts.sumOf { it.balance }) {
+            assets.cashAccounts.forEach { CashItem(it) }
         }
     }
     if (assets.metals.isNotEmpty()) {
@@ -204,6 +210,21 @@ private fun CurrencyItem(
     Item("${row.name}, $value") {
         Head(row.name, "${trimmed(row.units)} ${row.currency}", row.portfolio, value, row.gain)
         Text(detail, style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+@Composable
+private fun CashItem(row: CashRow) {
+    val value = moneyShort(row.balance)
+    val where =
+        when (row.heldAt) {
+            "bank" -> stringResource(R.string.assets_cash_bank)
+            "wallet" -> stringResource(R.string.assets_cash_wallet)
+            "home" -> stringResource(R.string.assets_cash_home)
+            else -> stringResource(R.string.assets_cash)
+        }
+    Item("${row.name}, $value") {
+        Head(row.name, where, row.portfolio, value, null)
     }
 }
 

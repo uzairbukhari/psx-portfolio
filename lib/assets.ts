@@ -26,6 +26,7 @@ import {
   valueCurrency,
   type CurrencyAsset,
 } from './currency.ts';
+import { cashBalance, validateCash, type CashAsset } from './cash.ts';
 import type { FxRateRow } from './fx-rates.ts';
 import type { FundNavRow } from './mufap.ts';
 import {
@@ -60,7 +61,7 @@ export type MetalAsset = {
   note: string;
   entries: MetalEntry[];
 };
-export type Asset = MetalAsset | PlanAsset | FundAsset | CurrencyAsset;
+export type Asset = MetalAsset | PlanAsset | FundAsset | CurrencyAsset | CashAsset;
 
 export const MAX_ASSETS = 200;
 export const MAX_ENTRIES = 5000;
@@ -219,7 +220,8 @@ export function validateAssets(
       (a.kind !== 'metal' &&
         a.kind !== 'plan' &&
         a.kind !== 'fund' &&
-        a.kind !== 'currency')
+        a.kind !== 'currency' &&
+        a.kind !== 'cash')
     )
       throw new Error('Unsupported asset type.');
     if (
@@ -243,6 +245,10 @@ export function validateAssets(
     }
     if (a.kind === 'currency') {
       validateCurrency(a, today);
+      continue;
+    }
+    if (a.kind === 'cash') {
+      validateCash(a, today);
       continue;
     }
     if (a.metal !== 'gold' && a.metal !== 'silver')
@@ -306,7 +312,7 @@ export const describePieces = (
   return g(e.grams);
 };
 
-export type AssetClassKey = 'gold' | 'silver' | 'plans' | 'funds' | 'currency';
+export type AssetClassKey = 'gold' | 'silver' | 'plans' | 'funds' | 'currency' | 'cash';
 /** One asset reduced to what the totals need: its class, value, cost and money flows. Null means "not known", never zero. */
 export type AssetValue = {
   classKey: AssetClassKey;
@@ -330,6 +336,15 @@ export function valueAsset(
   planNavs: PlanNavRow[] = [],
   fxRates: FxRateRow[] = [],
 ): AssetValue {
+  if (asset.kind === 'cash') {
+    let balance = 0;
+    try {
+      balance = cashBalance(asset, asOf);
+    } catch {
+      balance = 0;
+    }
+    return { classKey: 'cash', value: balance, cost: balance, gain: 0, open: balance > 0, unknownCost: false, estimated: false, flows: [] };
+  }
   if (asset.kind === 'currency') {
     const v = valueCurrency(asset, fxRates, asOf);
     return {

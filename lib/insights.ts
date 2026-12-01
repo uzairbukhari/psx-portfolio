@@ -26,7 +26,7 @@ export type InsightOptions = {
   fxRates?: FxRateRow[];
 };
 
-const CLASS_ORDER: AssetClassKey[] = ['stocks', 'funds', 'plans', 'gold', 'silver', 'currency'];
+const CLASS_ORDER: AssetClassKey[] = ['stocks', 'funds', 'plans', 'gold', 'silver', 'currency', 'cash'];
 
 // ───────────────────────── which report set a portfolio gets ─────────────────────────
 
