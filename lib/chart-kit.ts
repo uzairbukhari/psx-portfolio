@@ -2,7 +2,7 @@
 // variables), so no hex literals live here and every theme is covered. Type-only import: this file never loads ECharts.
 import type { EChartsOption } from 'echarts';
 
-export type AssetKey = 'stocks' | 'gold' | 'silver' | 'plans' | 'funds' | 'currency';
+export type AssetKey = 'stocks' | 'gold' | 'silver' | 'plans' | 'funds' | 'currency' | 'cash';
 
 export type ChartTokens = {
   text: string;
@@ -62,6 +62,7 @@ export const FALLBACK_TOKENS: ChartTokens = {
     plans: 'teal',
     funds: 'slateblue',
     currency: 'steelblue',
+    cash: 'darkorange',
   },
   rgb: {
     primary: '37 99 235',
@@ -101,6 +102,7 @@ export function readTokens(
       plans: v('--asset-plans', f.asset.plans),
       funds: v('--asset-funds', f.asset.funds),
       currency: v('--asset-fx', f.asset.currency),
+      cash: v('--cat-2', f.asset.cash),
     },
     rgb: {
       primary: v('--ch-primary', f.rgb.primary),

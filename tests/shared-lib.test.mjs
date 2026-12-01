@@ -84,6 +84,7 @@ const SHARED = [
   'micro-insights',
   'fees',
   'bonus-issues',
+  'cash',
 ];
 const FORBIDDEN = /from\s+['"](cloudflare:|next\/|@\/|react-dom|node:)/;
 

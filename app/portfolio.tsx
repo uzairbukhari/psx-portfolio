@@ -127,6 +127,7 @@ import {
   CompanyDetail,
   GoldSilverSection,
   ForeignCurrencySection,
+  CashAccountsSection,
   SavingsPlansSection,
   MutualFundsSection,
   SettingsView,
@@ -142,6 +143,7 @@ import {
 } from './lazy-panels';
 import type { OwnedMetal } from './gold-silver';
 import type { OwnedCurrency } from './foreign-currency';
+import type { OwnedCash } from './cash-accounts';
 import type { OwnedPlan } from './savings-plans';
 import type { OwnedFund } from './mutual-funds';
 import { buildAssetEntries, buildEntries } from '@/lib/ledger-entries';
@@ -392,7 +394,7 @@ function CompanyLookupNote({
     </p>
   );
 }
-type HoldingsTab = 'stocks' | 'funds' | 'metal' | 'currency' | 'plan';
+type HoldingsTab = 'stocks' | 'funds' | 'metal' | 'currency' | 'plan' | 'cash';
 const HOLDINGS_PREVIEW = 7;
 
 type HoldingsSortKey =
@@ -1601,11 +1603,11 @@ function DashboardContent({
   const [holdingsTab, setHoldingsTab] = useState<HoldingsTab | null>(null);
   const [showAllHoldings, setShowAllHoldings] = useState(false);
   const [assetAdd, setAssetAdd] = useState<{
-    kind: 'metal' | 'plan' | 'fund' | 'currency';
+    kind: 'metal' | 'plan' | 'fund' | 'currency' | 'cash';
     n: number;
   }>({ kind: 'metal', n: 0 });
   useEffect(() => {
-    const tab = ({ fund: 'funds', metal: 'metal', currency: 'currency', plan: 'plan' } as Record<string, HoldingsTab>)[assetAdd.kind ?? ''];
+    const tab = ({ fund: 'funds', metal: 'metal', currency: 'currency', plan: 'plan', cash: 'cash' } as Record<string, HoldingsTab>)[assetAdd.kind ?? ''];
     if (tab && assetAdd.n > 0) setHoldingsTab(tab);
   }, [assetAdd]);
   // The Zakat page values the whole account (every portfolio) on past days, whichever portfolio is selected.
@@ -2190,6 +2192,9 @@ function DashboardContent({
   const ownedCurrencies: OwnedCurrency[] = allAssets.flatMap((o) =>
     o.asset.kind === 'currency' ? [{ ...o, asset: o.asset }] : [],
   );
+  const ownedCash: OwnedCash[] = allAssets.flatMap((o) =>
+    o.asset.kind === 'cash' ? [{ ...o, asset: o.asset }] : [],
+  );
   const ownedPlans: OwnedPlan[] = allAssets.flatMap((o) =>
     o.asset.kind === 'plan' ? [{ ...o, asset: o.asset }] : [],
   );
@@ -2269,7 +2274,9 @@ function DashboardContent({
             ? 'currency'
             : ownedPlans.length
               ? 'plan'
-              : 'stocks');
+              : ownedCash.length
+                ? 'cash'
+                : 'stocks');
   function toggleHoldingsSort(key: HoldingsSortKey) {
     setHoldingsSort((prev) =>
       prev && prev.key === key
@@ -2322,6 +2329,23 @@ function DashboardContent({
                 )
               }
             />
+  );
+  const cashSection = (
+    <CashAccountsSection
+      addRequest={assetAdd.kind === 'cash' ? assetAdd.n : 0}
+      owned={ownedCash}
+      canEdit={!isAll && !locked}
+      busy={busy}
+      onChange={(assets, message) =>
+        save(
+          {
+            ...clone(p),
+            assets: [...(p.assets ?? []).filter((a) => a.kind !== 'cash'), ...assets],
+          },
+          message,
+        )
+      }
+    />
   );
   const currencySection = (
             <ForeignCurrencySection
@@ -3590,6 +3614,7 @@ function DashboardContent({
                             ['metal', 'Gold & silver', ownedMetals.length],
                             ['currency', 'Currency', ownedCurrencies.length],
                             ['plan', 'Plans', ownedPlans.length],
+                            ['cash', 'Cash', ownedCash.length],
                           ] as [HoldingsTab, string, number][]
                         ).map(([key, label, count]) => (
                           <button
@@ -3923,6 +3948,9 @@ function DashboardContent({
                     </div>
                     <div hidden={tabNow !== 'plan'}>
                       {plansSection}
+                    </div>
+                    <div hidden={tabNow !== 'cash'}>
+                      {cashSection}
                     </div>
                   </section>
                 )}

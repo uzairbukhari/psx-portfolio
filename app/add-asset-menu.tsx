@@ -1,7 +1,7 @@
 'use client';
 
 import type { ComponentType } from 'react';
-import { Banknote, Coins, Landmark, Layers, PiggyBank, TrendingUp } from 'lucide-react';
+import { Banknote, Coins, Landmark, Layers, PiggyBank, TrendingUp, Wallet } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -9,7 +9,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 
-export type AssetPick = 'stock' | 'metal' | 'plan' | 'fund' | 'currency';
+export type AssetPick = 'stock' | 'metal' | 'plan' | 'fund' | 'currency' | 'cash';
 
 export const ASSET_CHOICES: {
   kind: AssetPick;
@@ -40,6 +40,12 @@ export const ASSET_CHOICES: {
     label: 'Foreign currency',
     hint: 'US dollars, UAE dirhams or Saudi riyals, tracked in rupees.',
     Icon: Banknote,
+  },
+  {
+    kind: 'cash',
+    label: 'Cash',
+    hint: 'Rupees in a bank account, wallet or at home, counted in net worth.',
+    Icon: Wallet,
   },
   {
     kind: 'plan',

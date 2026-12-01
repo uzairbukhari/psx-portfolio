@@ -7,6 +7,7 @@ import type { PortfolioAccount } from '../portfolio-account.ts';
 import type { FundAsset } from '../funds.ts';
 import type { MetalAsset } from '../assets.ts';
 import type { CurrencyAsset } from '../currency.ts';
+import type { CashAsset } from '../cash.ts';
 import type { PlanAsset } from '../plans.ts';
 import { TEST_COMPANIES, TEST_FUNDS, priceOf } from './universe.ts';
 import { closeYear, defaultSettings, type ZakatBook } from '../zakat.ts';
@@ -342,7 +343,21 @@ function savings(today: string, now: Date): Portfolio {
     id: 'aed-bank', kind: 'currency', name: 'Dirhams in the bank', currency: 'AED', heldAt: 'bank', note: '',
     entries: [{ id: 'fx5', date: d(100), type: 'buy', units: 1000, pkr: 76000, note: 'Fictional.' }],
   };
-  return { ...blankPortfolio(), assets: [gold, bar, silver, plan, closedPlan, reinvest, cash, closedFund, dollars, dirhams] };
+  const bankCash: CashAsset = {
+    id: 'pkr-bank', kind: 'cash', name: 'Savings account', heldAt: 'bank', note: 'Fictional.',
+    entries: [
+      { id: 'pc1', date: d(200), type: 'opening', amount: 250000, note: 'Balance when I started tracking.' },
+      { id: 'pc2', date: d(90), type: 'deposit', amount: 80000, note: 'Salary left over.' },
+      { id: 'pc3', date: d(30), type: 'withdraw', amount: 30000, note: 'Moved to a fund.' },
+      { id: 'pc4', date: d(20), type: 'deposit', amount: 5000, note: 'Voided.', voided: true },
+    ],
+  };
+  const walletCash: CashAsset = {
+    id: 'pkr-wallet', kind: 'cash', name: 'Mobile wallet', heldAt: 'wallet', note: '',
+    entries: [{ id: 'pc5', date: d(60), type: 'opening', amount: 12000, note: '' }],
+  };
+  const homeCash: CashAsset = { id: 'pkr-home', kind: 'cash', name: 'Cash at home', heldAt: 'home', note: '', entries: [{ id: 'pc6', date: d(60), type: 'opening', amount: 20000, note: '' }] };
+  return { ...blankPortfolio(), assets: [gold, bar, silver, plan, closedPlan, reinvest, cash, closedFund, dollars, dirhams, bankCash, walletCash, homeCash] };
 }
 
 export function buildTestAccount(today: string, now: Date = new Date()): PortfolioAccount {
