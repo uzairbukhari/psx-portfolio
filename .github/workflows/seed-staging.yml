@@ -34,7 +34,7 @@ jobs:
       TICKERS: ${{ inputs.tickers }}
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
       # The staging database id comes from wrangler.jsonc (env.staging), the same
