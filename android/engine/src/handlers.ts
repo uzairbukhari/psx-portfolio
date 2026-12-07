@@ -29,6 +29,7 @@ import { mutateAccount, mutateBlueprint, mutateZakat } from './mutate.ts';
 import { MANUAL_KINDS, PAYMENT_KINDS, activePayments, hijriLabel, manualLabel, paidSteps, lockPending, shouldRecordTrail, toHijri, upcomingReminders, yearDue, zakatBreakdown, zakatProgress, type ZakatBook } from '../../../lib/zakat.ts';
 import { tradeTotals, filterCompanies } from '../../../mobile/src/data/entry-form.ts';
 import { assetActivity, assetEntryForm } from './assets-activity.ts';
+import { parseStatementText, planStatement, type Decisions, type ParsedStatement } from './import-statement.ts';
 import { estimateFees } from '../../../lib/fees.ts';
 import { buildPlan, currentMonth, monthBuys, unifiedPlanSource } from '../../../mobile/src/data/sip.ts';
 import { parseReview, type ReviewRow } from '../../../mobile/src/data/record-buys.ts';
@@ -587,6 +588,27 @@ const handlers: Record<string, Handler> = {
     if (!owner) return { found: false };
     const form = assetEntryForm(owner.portfolio, text(args, 'assetId'), text(args, 'entryId'));
     return { ...form, portfolioId: owner.id, readOnly: owner.locked ? 'This portfolio is locked. Unlock it in Settings → Portfolios.' : null };
+  },
+
+  // Reads the text of a broker statement PDF. The parsed statement goes back to the app, which hands it to import.plan.
+  'import.parse': (args) => {
+    try {
+      const parsed = parseStatementText(text(args, 'text'));
+      return { ok: true, parsed };
+    } catch (e) {
+      return { ok: false, error: e instanceof Error ? e.message : String(e) };
+    }
+  },
+
+  // What importing the parsed statement into one portfolio would do, given the user's per-row decisions.
+  'import.plan': (args) => {
+    const owner = requireAccount().portfolios.find((x) => x.id === text(args, 'portfolio'));
+    if (!owner) return { ok: false, error: 'Choose a portfolio.' };
+    try {
+      return { ok: true, plan: planStatement(owner.portfolio, args.parsed as ParsedStatement, (args.decisions ?? {}) as Decisions) };
+    } catch (e) {
+      return { ok: false, error: e instanceof Error ? e.message : String(e) };
+    }
   },
 
   // Accounts the add sheet can add to, per writable portfolio, and the lists its pickers need.

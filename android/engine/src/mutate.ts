@@ -9,6 +9,7 @@ import { setBudget } from '../../../mobile/src/data/sip.ts';
 import { withPicksInputs } from '../../../mobile/src/data/picks.ts';
 import { heldValues, recordRun, runLocalPicks } from '../../../lib/picks-local.ts';
 import { assetEntry, assetVoid } from './assets-mutate.ts';
+import { applyStatement, type Decisions, type ParsedStatement } from './import-statement.ts';
 import { parsePublicAnalysis } from '../../../lib/api-validate.ts';
 import { accountSipBlueprint, setAccountSipBlueprint, accountZakat, setAccountZakat } from '../../../lib/portfolio-account.ts';
 import { MANUAL_KINDS, PAYMENT_KINDS, applySchool, newBook, recordTrail, validateZakat, zakatBreakdown, type ZakatBook, type ZakatInputs, type ZakatManualKind, type ZakatPaymentKind, type ZakatSchool } from '../../../lib/zakat.ts';
@@ -116,6 +117,8 @@ function apply(portfolio: Parameters<typeof recordTrade>[0], op: string, p: Para
       return assetEntry(portfolio, p);
     case 'asset.void':
       return assetVoid(portfolio, p);
+    case 'import.apply':
+      return applyStatement(portfolio, p.parsed as ParsedStatement, (p.decisions ?? {}) as Decisions);
     case 'void':
       return voidEntry(portfolio, str(p, 'entryKind') as EntryKind, str(p, 'id'));
     case 'price': {
