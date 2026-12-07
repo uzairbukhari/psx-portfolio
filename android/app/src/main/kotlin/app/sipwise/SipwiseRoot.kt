@@ -78,13 +78,18 @@ import app.sipwise.ledger.Ledger
 import app.sipwise.ledger.LedgerAction
 import app.sipwise.ledger.LedgerNotice
 import app.sipwise.model.ALL_PORTFOLIOS
+import app.sipwise.model.AssetKind
 import app.sipwise.model.DeepLinkTarget
 import app.sipwise.model.EntryKind
+import app.sipwise.model.parseAssetLine
 import app.sipwise.network.Events
 import app.sipwise.network.MeResponse
 import app.sipwise.session.ConflictException
 import app.sipwise.ui.ActivityScreen
 import app.sipwise.ui.ActivityViewModel
+import app.sipwise.ui.AddSheet
+import app.sipwise.ui.AssetEntryScreen
+import app.sipwise.ui.AssetEntryViewModel
 import app.sipwise.ui.BrandSplash
 import app.sipwise.ui.CompanyScreen
 import app.sipwise.ui.CompanyViewModel
@@ -150,6 +155,7 @@ import kotlinx.serialization.Serializable
     val shares: String? = null,
     val price: String? = null,
     val month: String? = null,
+    val kind: String? = null,
 )
 
 @Serializable object Targets
@@ -165,6 +171,14 @@ import kotlinx.serialization.Serializable
 @Serializable data class Picks(val month: String)
 
 @Serializable data class CompanyRoute(val ticker: String)
+
+/** An entry for a cash, currency, gold, fund or savings-plan account; with [entryId] it corrects that entry. */
+@Serializable data class AssetEntryRoute(
+    val kind: String,
+    val portfolioId: String = "",
+    val assetId: String = "",
+    val entryId: String = "",
+)
 
 /** The navigation route for a link target. */
 private fun routeFor(target: DeepLinkTarget): Any =
@@ -333,6 +347,7 @@ private fun LedgerNotices(
                 snackbar.showSnackbar(
                     message =
                         when (notice.action) {
+                            LedgerAction.ASSET -> context.getString(R.string.notice_asset, notice.ticker)
                             LedgerAction.ENTRY -> context.getString(R.string.entry_recorded, kind, notice.ticker)
                             LedgerAction.PRICE -> context.getString(R.string.notice_price, notice.ticker)
                             LedgerAction.RECEIVED -> context.getString(R.string.notice_received, notice.ticker)
@@ -416,8 +431,18 @@ private fun MainShell(
     }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { scope.launch { unlocked.ledger.refreshPublic() } }
     LaunchedEffect(Unit) { (context.applicationContext as SipwiseApp).container.syncPush() }
-    val onAddScreen = entry?.destination?.hasRoute(AddEntry::class) == true || entry?.destination?.hasRoute(Targets::class) == true
+    val onAddScreen = listOf(AddEntry::class, AssetEntryRoute::class, Targets::class).any { entry?.destination?.hasRoute(it) == true }
+    var showAddSheet by remember { mutableStateOf(false) }
     val noAddButton = listOf(CompanyRoute::class, More::class, Portfolios::class, Picks::class, Inbox::class, Insights::class, ZakatRoute::class).any { entry?.destination?.hasRoute(it) == true }
+    if (showAddSheet) {
+        AddSheet(
+            onDismiss = { showAddSheet = false },
+            onPick = { target ->
+                showAddSheet = false
+                nav.navigate(target)
+            },
+        )
+    }
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
@@ -472,7 +497,7 @@ private fun MainShell(
                     left = specs.take(2),
                     right = specs.drop(2),
                     addDescription = stringResource(R.string.entry_title),
-                    onAdd = { nav.navigate(AddEntry()) },
+                    onAdd = { showAddSheet = true },
                     showAdd = !noAddButton,
                 )
             }
@@ -548,7 +573,35 @@ private fun MainShell(
                     viewModel(key = "TargetsViewModel-$gen", factory = viewModelFactory { initializer { TargetsViewModel(unlocked.ledger) } })
                 TargetsScreen(targets, onDone = { nav.popBackStack() })
             }
-            composable<Activity> { ActivityScreen(activity, onOpenEntry = { id -> nav.navigate(AddEntry(entryId = id)) }) }
+            composable<Activity> {
+                ActivityScreen(
+                    activity,
+                    onOpenEntry = { id ->
+                        val line = parseAssetLine(id)
+                        if (line != null) nav.navigate(AssetEntryRoute("cash", line.portfolioId, line.assetId, line.entryId)) else nav.navigate(AddEntry(entryId = id))
+                    },
+                )
+            }
+            composable<AssetEntryRoute> {
+                val route = it.toRoute<AssetEntryRoute>()
+                val form: AssetEntryViewModel =
+                    viewModel(
+                        key = "asset/${route.kind}/${route.portfolioId}/${route.assetId}/${route.entryId}-$gen",
+                        factory =
+                            viewModelFactory {
+                                initializer {
+                                    AssetEntryViewModel(
+                                        unlocked.ledger,
+                                        AssetKind.fromWire(route.kind) ?: AssetKind.CASH,
+                                        route.portfolioId,
+                                        route.assetId,
+                                        route.entryId,
+                                    )
+                                }
+                            },
+                    )
+                AssetEntryScreen(form, onDone = { nav.popBackStack() })
+            }
             composable<More> {
                 val settings: SettingsViewModel =
                     viewModel(key = "SettingsViewModel-$gen", factory = viewModelFactory { initializer { SettingsViewModel(context.applicationContext as Application, unlocked.ledger) } })
@@ -582,12 +635,13 @@ private fun MainShell(
                 val route = it.toRoute<AddEntry>()
                 val form: EntryViewModel =
                     viewModel(
-                        key = "${route.entryId}/${route.ticker}/${route.shares}/${route.price}/${route.month}-$gen",
+                        key = "${route.entryId}/${route.ticker}/${route.shares}/${route.price}/${route.month}/${route.kind}-$gen",
                         factory =
                             viewModelFactory {
                                 initializer {
                                     EntryViewModel(
                                         unlocked.ledger,
+                                        initial = EntryKind.fromWire(route.kind.orEmpty()) ?: EntryKind.BUY,
                                         editId = route.entryId,
                                         initialTicker = route.ticker.orEmpty(),
                                         initialShares = route.shares.orEmpty(),
@@ -633,10 +687,23 @@ private fun subScreenTitle(
         destination.hasRoute(Inbox::class) -> stringResource(R.string.inbox_title)
         destination.hasRoute(Insights::class) -> stringResource(R.string.insights_title)
         destination.hasRoute(Activity::class) -> stringResource(R.string.nav_activity)
+        destination.hasRoute(AssetEntryRoute::class) -> entry?.toRoute<AssetEntryRoute>()?.let { assetTitle(it) }.orEmpty()
         destination.hasRoute(AddEntry::class) ->
             stringResource(if (entry?.toRoute<AddEntry>()?.entryId != null) R.string.entry_edit_title else R.string.entry_title)
         else -> ""
     }
+
+@Composable
+private fun assetTitle(route: AssetEntryRoute): String =
+    stringResource(
+        when (route.kind) {
+            "currency" -> R.string.add_currency
+            "metal" -> R.string.add_metal
+            "fund" -> R.string.add_fund
+            "plan" -> R.string.add_plan
+            else -> R.string.add_cash
+        },
+    )
 
 private val SCOPE_CHIP_MAX = 128.dp
 

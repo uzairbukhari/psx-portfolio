@@ -73,4 +73,19 @@ class EntryViewTest {
         assertEquals(listOf("LUCK", "HUBC"), searchDirectory(list, "luc", limit = 2).map { it.ticker })
         assertTrue(searchDirectory(list, "  ").isEmpty())
     }
+
+    @Test
+    fun anAssetLineIdSplitsIntoPortfolioAccountAndEntry() {
+        assertEquals(AssetLine("p1", "a1", "e1"), parseAssetLine("asset|p1|a1|e1"))
+        assertEquals(null, parseAssetLine("trade-1"))
+        assertEquals(null, parseAssetLine("asset|p1|a1"))
+    }
+
+    @Test
+    fun fundSearchNeedsTwoLettersAndMatchesNameOrManager() {
+        val funds = listOf(CatalogFund("1", "Meezan", "Meezan Islamic Fund"), CatalogFund("2", "ABL", "ABL Cash Fund"))
+        assertEquals(listOf("1"), searchFunds(funds, "islamic").map { it.mufapId })
+        assertEquals(listOf("2"), searchFunds(funds, "abl").map { it.mufapId })
+        assertTrue(searchFunds(funds, "m").isEmpty())
+    }
 }
