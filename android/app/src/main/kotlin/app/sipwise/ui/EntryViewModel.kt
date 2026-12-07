@@ -6,15 +6,14 @@ import app.sipwise.ledger.CompanyNotConfirmedException
 import app.sipwise.ledger.Ledger
 import app.sipwise.ledger.LedgerAction
 import app.sipwise.model.DirectoryCompany
-import app.sipwise.model.EntryDetail
 import app.sipwise.model.EntryCompany
+import app.sipwise.model.EntryDetail
 import app.sipwise.model.EntryForm
 import app.sipwise.model.EntryKind
 import app.sipwise.model.EntryOptions
 import app.sipwise.model.EntryTotals
 import app.sipwise.model.entryOperation
 import app.sipwise.model.isValidSymbol
-import java.time.LocalDate
 import app.sipwise.model.voidKind
 import app.sipwise.network.ApiRequestException
 import app.sipwise.session.ConflictException
@@ -29,6 +28,7 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import java.time.LocalDate
 
 data class EntryUi(
     val options: EntryOptions? = null,
