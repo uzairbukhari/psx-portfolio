@@ -29,4 +29,10 @@ class DeepLinkTest {
         assertNull(pushTarget("other"))
         assertNull(pushTarget(null))
     }
+
+    @Test
+    fun `shortcut links open the add sheet and the statement import`() {
+        assertEquals(DeepLinkTarget.Add, parseDeepLink("add", emptyList()))
+        assertEquals(DeepLinkTarget.Import, parseDeepLink("import", emptyList()))
+    }
 }

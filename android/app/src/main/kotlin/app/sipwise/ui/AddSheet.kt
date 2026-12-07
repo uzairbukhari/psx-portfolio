@@ -10,6 +10,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AccountBalance
 import androidx.compose.material.icons.outlined.AccountBalanceWallet
 import androidx.compose.material.icons.outlined.CurrencyExchange
+import androidx.compose.material.icons.outlined.FileUpload
 import androidx.compose.material.icons.outlined.Paid
 import androidx.compose.material.icons.outlined.Savings
 import androidx.compose.material.icons.outlined.Toll
@@ -27,6 +28,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import app.sipwise.AddEntry
 import app.sipwise.AssetEntryRoute
+import app.sipwise.ImportRoute
 import app.sipwise.R
 import app.sipwise.designsystem.SipwiseCard
 import app.sipwise.designsystem.Spacing
@@ -42,6 +44,7 @@ private val options =
         AddOption(R.string.add_currency, R.string.add_currency_hint, Icons.Outlined.CurrencyExchange, AssetEntryRoute("currency")),
         AddOption(R.string.add_cash, R.string.add_cash_hint, Icons.Outlined.AccountBalanceWallet, AssetEntryRoute("cash")),
         AddOption(R.string.add_plan, R.string.add_plan_hint, Icons.Outlined.Savings, AssetEntryRoute("plan")),
+        AddOption(R.string.add_import, R.string.add_import_hint, Icons.Outlined.FileUpload, ImportRoute),
     )
 
 /** What are you adding? One tap per asset class, plus the statement import. */

@@ -1,6 +1,7 @@
 package app.sipwise
 
 import android.app.Application
+import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -98,6 +99,8 @@ import app.sipwise.ui.EntryViewModel
 import app.sipwise.ui.EraseVaultScreen
 import app.sipwise.ui.HoldingsScreen
 import app.sipwise.ui.HoldingsViewModel
+import app.sipwise.ui.ImportScreen
+import app.sipwise.ui.ImportViewModel
 import app.sipwise.ui.InboxBell
 import app.sipwise.ui.InboxScreen
 import app.sipwise.ui.InboxViewModel
@@ -172,6 +175,9 @@ import kotlinx.serialization.Serializable
 
 @Serializable data class CompanyRoute(val ticker: String)
 
+/** Reads a broker statement PDF and imports its trades. */
+@Serializable data object ImportRoute
+
 /** An entry for a cash, currency, gold, fund or savings-plan account; with [entryId] it corrects that entry. */
 @Serializable data class AssetEntryRoute(
     val kind: String,
@@ -192,6 +198,8 @@ private fun routeFor(target: DeepLinkTarget): Any =
         DeepLinkTarget.Insights -> Insights
         DeepLinkTarget.Targets -> Targets
         DeepLinkTarget.Picks -> Sip
+        DeepLinkTarget.Add -> AddEntry()
+        DeepLinkTarget.Import -> ImportRoute
         is DeepLinkTarget.Company -> CompanyRoute(target.ticker)
     }
 
@@ -419,6 +427,10 @@ private fun MainShell(
         link?.let { nav.navigate(routeFor(it)) { launchSingleTop = true } }
         container.pendingLink.value = null
     }
+    val statement by container.pendingStatement.collectAsStateWithLifecycle()
+    LaunchedEffect(statement) {
+        if (statement != null) nav.navigate(ImportRoute) { launchSingleTop = true }
+    }
     LaunchedEffect(Unit) {
         analytics.track(Events.APP_OPENED)
         container.crashes.reportPending(analytics)
@@ -431,7 +443,7 @@ private fun MainShell(
     }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { scope.launch { unlocked.ledger.refreshPublic() } }
     LaunchedEffect(Unit) { (context.applicationContext as SipwiseApp).container.syncPush() }
-    val onAddScreen = listOf(AddEntry::class, AssetEntryRoute::class, Targets::class).any { entry?.destination?.hasRoute(it) == true }
+    val onAddScreen = listOf(AddEntry::class, AssetEntryRoute::class, ImportRoute::class, Targets::class).any { entry?.destination?.hasRoute(it) == true }
     var showAddSheet by remember { mutableStateOf(false) }
     val noAddButton = listOf(CompanyRoute::class, More::class, Portfolios::class, Picks::class, Inbox::class, Insights::class, ZakatRoute::class).any { entry?.destination?.hasRoute(it) == true }
     if (showAddSheet) {
@@ -582,6 +594,16 @@ private fun MainShell(
                     },
                 )
             }
+            composable<ImportRoute> {
+                val form: ImportViewModel =
+                    viewModel(
+                        key = "ImportViewModel-$gen",
+                        factory = viewModelFactory { initializer { ImportViewModel(context.applicationContext as Application, unlocked.ledger) } },
+                    )
+                val shared = container.pendingStatement.value
+                ImportScreen(form, initialUri = shared?.let(Uri::parse), onDone = { nav.popBackStack() })
+                LaunchedEffect(shared) { if (shared != null) container.pendingStatement.value = null }
+            }
             composable<AssetEntryRoute> {
                 val route = it.toRoute<AssetEntryRoute>()
                 val form: AssetEntryViewModel =
@@ -688,6 +710,7 @@ private fun subScreenTitle(
         destination.hasRoute(Insights::class) -> stringResource(R.string.insights_title)
         destination.hasRoute(Activity::class) -> stringResource(R.string.nav_activity)
         destination.hasRoute(AssetEntryRoute::class) -> entry?.toRoute<AssetEntryRoute>()?.let { assetTitle(it) }.orEmpty()
+        destination.hasRoute(ImportRoute::class) -> stringResource(R.string.add_import)
         destination.hasRoute(AddEntry::class) ->
             stringResource(if (entry?.toRoute<AddEntry>()?.entryId != null) R.string.entry_edit_title else R.string.entry_title)
         else -> ""

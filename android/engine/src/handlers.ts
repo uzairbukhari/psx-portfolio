@@ -174,6 +174,8 @@ const sipRates = () => ({ metalRates, fundNavs, fxRates });
 /** An `asOf` the caller passed, or today when it was left out or is not a date. */
 const isoOr = (value: unknown, fallback: string): string => (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : fallback);
 
+/** An argument that arrives as JSON text (the app passes strings only) or already parsed. */
+const json = (v: unknown): unknown => (typeof v === 'string' ? JSON.parse(v) : v);
 const text = (args: Args, key: string): string => {
   const value = args[key];
   if (typeof value !== 'string') throw new Error(`Missing ${key}.`);
@@ -605,7 +607,7 @@ const handlers: Record<string, Handler> = {
     const owner = requireAccount().portfolios.find((x) => x.id === text(args, 'portfolio'));
     if (!owner) return { ok: false, error: 'Choose a portfolio.' };
     try {
-      return { ok: true, plan: planStatement(owner.portfolio, args.parsed as ParsedStatement, (args.decisions ?? {}) as Decisions) };
+      return { ok: true, plan: planStatement(owner.portfolio, json(args.parsed) as ParsedStatement, (json(args.decisions) ?? {}) as Decisions) };
     } catch (e) {
       return { ok: false, error: e instanceof Error ? e.message : String(e) };
     }

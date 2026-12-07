@@ -43,6 +43,9 @@ class AppContainer(private val app: Application) {
     /** A link or notification tap waiting for the unlocked app to open it. Cleared once handled. */
     val pendingLink = MutableStateFlow<DeepLinkTarget?>(null)
 
+    /** A PDF shared to the app (or opened with it), waiting for the unlocked app to read it. Cleared once handled. */
+    val pendingStatement = MutableStateFlow<String?>(null)
+
     /** Re-registers this phone's push token after sign-in or app start, since Firebase can rotate it. Best effort. */
     suspend fun syncPush() {
         if (!preferences.pushEnabled.value) return

@@ -919,11 +919,11 @@ test('a broker statement PDF is read, planned and applied on the device', async 
   const account = run('account.blank').value;
   run('account.load', { json: JSON.stringify(account) });
   const portfolioId = account.portfolios[0].id;
-  let plan = run('import.plan', { portfolio: portfolioId, parsed: parsed.value.parsed, decisions: {} }).value;
+  let plan = run('import.plan', { portfolio: portfolioId, parsed: JSON.stringify(parsed.value.parsed), decisions: '{}' }).value;
   assert.equal(plan.ok, true, plan.error);
   assert.ok(plan.plan.rows.length >= 3);
   const todo = plan.plan.rows.filter((r) => r.needsDecision).map((r) => [r.key, 'import']);
-  plan = run('import.plan', { portfolio: portfolioId, parsed: parsed.value.parsed, decisions: Object.fromEntries(todo) }).value.plan;
+  plan = run('import.plan', { portfolio: portfolioId, parsed: JSON.stringify(parsed.value.parsed), decisions: JSON.stringify(Object.fromEntries(todo)) }).value.plan;
   assert.equal(plan.ready, true, plan.blockers.join('; '));
 
   const applied = run('mutate', { portfolio: portfolioId, op: 'import.apply', params: JSON.stringify({ parsed: parsed.value.parsed, decisions: Object.fromEntries(todo) }) });
