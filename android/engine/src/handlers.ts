@@ -93,7 +93,7 @@ import {
   type SipClass,
   type SipLevers,
 } from '../../../lib/sip-blueprint.ts';
-import { LONG_RUN_INFLATION, classWeights, rowHint, sipView } from '../../../lib/sip-blueprint-data.ts';
+import { LONG_RUN_INFLATION, classWeights, rowHint, sipMonthState, sipView } from '../../../lib/sip-blueprint-data.ts';
 import {
   MAX_LOOK_AHEAD,
   compareScenarios,
@@ -626,6 +626,21 @@ const handlers: Record<string, Handler> = {
       })),
       subFunds: PAK_QATAR_SUBFUNDS.map((f) => ({ id: f.id, name: f.name })),
     };
+  },
+
+  // The dates the phone should remind about, worked out here and then scheduled as plain local notifications with no
+  // amounts in them: the SIP day (when the plan's reminder switch is on) and the zakat reminders.
+  'reminders.view': (args) => {
+    const account = viewAccount();
+    const asOf = isoOr(args.asOf, today());
+    const b = accountSipBlueprint(account);
+    let sip: { day: number; complete: boolean; month: string } | null = null;
+    if (b && b.notify) {
+      const st = sipMonthState(b, account.portfolios, asOf, sipRates());
+      sip = { day: Math.min(28, Math.max(1, b.day ?? 1)), complete: st.progress.planned > 0 && st.progress.planned - st.progress.done <= 0, month: st.month };
+    }
+    const book = accountZakat(account);
+    return { asOf, sip, zakat: book ? upcomingReminders(book, asOf).map((r) => ({ id: r.id, date: r.date, title: r.title, body: r.body })) : [] };
   },
 
   // One company: position, expected and received dividends, and its ledger lines.

@@ -928,6 +928,14 @@
     <string name="import_done">Done</string>
     <string name="add_import">Import statement</string>
     <string name="add_import_hint">From a broker PDF</string>
+    <string name="reminders_channel_name">Reminders</string>
+    <string name="reminders_channel_description">Your SIP day and zakat dates. They never show amounts.</string>
+    <string name="reminder_sip_title">It is your SIP day</string>
+    <string name="reminder_sip_body">Open Sipwise to see what to invest this month.</string>
+    <string name="reminders_card_title">Reminders</string>
+    <string name="reminders_card_body">Your SIP day and zakat dates arrive as notifications on this phone. Turn the SIP reminder on in the SIP tab, and zakat reminders in Zakat. Notifications never show amounts.</string>
+    <string name="reminders_allow">Allow notifications</string>
+    <string name="reminders_allowed">Notifications are allowed.</string>
     <string name="add_sheet_title">What are you adding?</string>
     <string name="add_stock_trade">Stock trade</string>
     <string name="add_stock_trade_hint">Buy, sell or opening balance</string>

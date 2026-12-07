@@ -936,3 +936,15 @@ test('a broker statement PDF is read, planned and applied on the device', async 
   }
   void deposit; void trade;
 });
+
+test('reminders list the SIP day and zakat reminders without any amounts', () => {
+  run('account.load', { json: JSON.stringify(seed()) });
+  const reply = run('reminders.view', { asOf: '2026-03-10' });
+  assert.equal(reply.ok, true, reply.error);
+  assert.ok(Array.isArray(reply.value.zakat));
+  for (const r of reply.value.zakat) assert.doesNotMatch(`${r.title} ${r.body}`, /Rs|\d{3,}/);
+  if (reply.value.sip) {
+    assert.ok(reply.value.sip.day >= 1 && reply.value.sip.day <= 28);
+    assert.equal(typeof reply.value.sip.complete, 'boolean');
+  }
+});

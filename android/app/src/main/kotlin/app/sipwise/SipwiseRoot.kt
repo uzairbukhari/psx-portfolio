@@ -85,6 +85,7 @@ import app.sipwise.model.EntryKind
 import app.sipwise.model.parseAssetLine
 import app.sipwise.network.Events
 import app.sipwise.network.MeResponse
+import app.sipwise.reminders.ReminderSync
 import app.sipwise.session.ConflictException
 import app.sipwise.ui.ActivityScreen
 import app.sipwise.ui.ActivityViewModel
@@ -200,6 +201,7 @@ private fun routeFor(target: DeepLinkTarget): Any =
         DeepLinkTarget.Picks -> Sip
         DeepLinkTarget.Add -> AddEntry()
         DeepLinkTarget.Import -> ImportRoute
+        DeepLinkTarget.Zakat -> ZakatRoute
         is DeepLinkTarget.Company -> CompanyRoute(target.ticker)
     }
 
@@ -441,6 +443,8 @@ private fun MainShell(
             analytics.track(Events.SCREEN_VIEWED, "screen" to it)
         }
     }
+    val ledgerVersion by unlocked.ledger.version.collectAsStateWithLifecycle()
+    LaunchedEffect(ledgerVersion) { ReminderSync.run(context, unlocked.ledger.engine) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { scope.launch { unlocked.ledger.refreshPublic() } }
     LaunchedEffect(Unit) { (context.applicationContext as SipwiseApp).container.syncPush() }
     val onAddScreen = listOf(AddEntry::class, AssetEntryRoute::class, ImportRoute::class, Targets::class).any { entry?.destination?.hasRoute(it) == true }

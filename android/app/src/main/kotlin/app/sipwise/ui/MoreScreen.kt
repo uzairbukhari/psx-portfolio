@@ -152,6 +152,7 @@ fun MoreScreen(
             SegmentedControl(ChartPalette.entries.toList(), chartPalette, label = { paletteLabels.getValue(it) }, onSelect = settings::setChartPalette)
             Text(stringResource(R.string.settings_chart_palette_note), style = MaterialTheme.typography.bodySmall)
         }
+        RemindersCard()
         NotificationsCard(push)
         AnalyticsCard()
         UsageCard()

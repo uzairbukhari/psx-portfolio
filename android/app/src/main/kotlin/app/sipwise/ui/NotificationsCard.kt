@@ -14,12 +14,16 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import app.sipwise.R
 import app.sipwise.SipwiseApp
+import app.sipwise.reminders.canPostNotifications
 
 @Composable
 fun NotificationsCard(viewModel: PushViewModel) {
@@ -65,6 +69,22 @@ fun AnalyticsCard() {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
             Text(stringResource(R.string.settings_analytics_switch), style = MaterialTheme.typography.bodyLarge)
             Switch(checked = on, onCheckedChange = analytics::setEnabled)
+        }
+    }
+}
+
+/** SIP-day and zakat reminders: scheduled on the phone, so all they need from the app is permission to notify. */
+@Composable
+fun RemindersCard() {
+    val context = LocalContext.current
+    var allowed by remember { mutableStateOf(canPostNotifications(context)) }
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { allowed = it }
+    SectionCard(R.string.reminders_card_title) {
+        Text(stringResource(R.string.reminders_card_body), style = MaterialTheme.typography.bodyMedium)
+        if (allowed) {
+            Text(stringResource(R.string.reminders_allowed), style = MaterialTheme.typography.bodySmall)
+        } else {
+            OutlinedButton(onClick = { permission.launch(Manifest.permission.POST_NOTIFICATIONS) }) { Text(stringResource(R.string.reminders_allow)) }
         }
     }
 }
