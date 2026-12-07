@@ -145,31 +145,39 @@ fun EntryScreen(
         }
         SaveBar(ui.totals?.label, ui.totals?.let { money(it.total) }, ui.busy, onSave = viewModel::submit)
     }
-    if (leave) {
-        AlertDialog(
-            onDismissRequest = { leave = false },
-            title = { Text(stringResource(R.string.entry_discard_title)) },
-            text = { Text(stringResource(R.string.entry_discard_body)) },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        leave = false
-                        onDone()
-                    },
-                ) { Text(stringResource(R.string.entry_discard)) }
-            },
-            dismissButton = { TextButton(onClick = { leave = false }) { Text(stringResource(R.string.entry_keep_editing)) } },
-        )
-    }
-    if (ui.confirmVoid) {
-        AlertDialog(
-            onDismissRequest = { viewModel.askVoid(false) },
-            title = { Text(stringResource(R.string.entry_void_title)) },
-            text = { Text(stringResource(R.string.entry_void_body)) },
-            confirmButton = { Button(onClick = viewModel::confirmVoid) { Text(stringResource(R.string.entry_void_confirm)) } },
-            dismissButton = { TextButton(onClick = { viewModel.askVoid(false) }) { Text(stringResource(R.string.entry_cancel)) } },
-        )
-    }
+    if (leave) DiscardDialog(onKeep = { leave = false }, onDiscard = {
+        leave = false
+        onDone()
+    })
+    if (ui.confirmVoid) VoidDialog(onCancel = { viewModel.askVoid(false) }, onConfirm = viewModel::confirmVoid)
+}
+
+@Composable
+private fun DiscardDialog(
+    onKeep: () -> Unit,
+    onDiscard: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onKeep,
+        title = { Text(stringResource(R.string.entry_discard_title)) },
+        text = { Text(stringResource(R.string.entry_discard_body)) },
+        confirmButton = { Button(onClick = onDiscard) { Text(stringResource(R.string.entry_discard)) } },
+        dismissButton = { TextButton(onClick = onKeep) { Text(stringResource(R.string.entry_keep_editing)) } },
+    )
+}
+
+@Composable
+private fun VoidDialog(
+    onCancel: () -> Unit,
+    onConfirm: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onCancel,
+        title = { Text(stringResource(R.string.entry_void_title)) },
+        text = { Text(stringResource(R.string.entry_void_body)) },
+        confirmButton = { Button(onClick = onConfirm) { Text(stringResource(R.string.entry_void_confirm)) } },
+        dismissButton = { TextButton(onClick = onCancel) { Text(stringResource(R.string.entry_cancel)) } },
+    )
 }
 
 /** Shares, price, fees, month and the total, with what you hold on a sale and an estimate of the broker fees. */

@@ -48,7 +48,6 @@ import app.sipwise.designsystem.DeltaPill
 import app.sipwise.designsystem.ErrorState
 import app.sipwise.designsystem.HabitSquare
 import app.sipwise.designsystem.HabitState
-import app.sipwise.designsystem.HabitStrip as HabitStripChart
 import app.sipwise.designsystem.MixBar
 import app.sipwise.designsystem.MixSegment
 import app.sipwise.designsystem.MoneyText
@@ -69,6 +68,7 @@ import app.sipwise.model.SipView
 import app.sipwise.model.money
 import app.sipwise.model.moneyShort
 import app.sipwise.model.shortDate
+import app.sipwise.designsystem.HabitStrip as HabitStripChart
 
 /**
  * The SIP Blueprint: one plan you follow every month. The hero says where the month stands, each class row says what
