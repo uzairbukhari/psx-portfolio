@@ -3,6 +3,7 @@ package app.sipwise.ui
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.sipwise.ledger.Ledger
+import app.sipwise.model.GuidedView
 import app.sipwise.model.InsightsView
 import app.sipwise.model.TrackRange
 import app.sipwise.model.TrackView
@@ -16,9 +17,11 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.JsonNull
 
 data class InsightsUi(
     val report: InsightsView? = null,
+    val guided: GuidedView? = null,
     val track: TrackView? = null,
     val trackEmpty: Boolean = false,
     val trackLoading: Boolean = false,
@@ -42,7 +45,7 @@ class InsightsViewModel(
     }
 
     /** Try again after a failed load. */
-    fun retry() {
+    fun retryAll() {
         viewModelScope.launch { load() }
     }
 
@@ -50,12 +53,23 @@ class InsightsViewModel(
         try {
             val report = decodeView(InsightsView.serializer(), ledger.view("insights.view"))
             _ui.value = _ui.value.copy(report = report, error = null)
+            loadGuided()
         } catch (e: EngineException) {
             _ui.value = _ui.value.copy(error = e.message)
         } catch (e: SerializationException) {
             _ui.value = _ui.value.copy(error = e.javaClass.simpleName)
         }
         loadTrack()
+    }
+
+    /** The beginner cards are an extra: when they cannot be worked out the rest of Insights still shows. */
+    private suspend fun loadGuided() {
+        try {
+            val reply = ledger.view("guided.view")
+            _ui.value = _ui.value.copy(guided = if (reply is JsonNull) null else decodeView(GuidedView.serializer(), reply))
+        } catch (e: EngineException) {
+            _ui.value = _ui.value.copy(guided = null)
+        }
     }
 
     fun setRange(range: TrackRange) {

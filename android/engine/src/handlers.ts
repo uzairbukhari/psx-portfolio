@@ -31,6 +31,8 @@ import { tradeTotals, filterCompanies } from '../../../mobile/src/data/entry-for
 import { assetActivity, assetEntryForm } from './assets-activity.ts';
 import { parseStatementText, planStatement, type Decisions, type ParsedStatement } from './import-statement.ts';
 import { estimateFees } from '../../../lib/fees.ts';
+import { allocationTree } from '../../../lib/insights.ts';
+import { BUCKET_ROLES, HEDGE_TARGET, allocationBuckets, budgetCompletion, concentrationAction, dropImpact, hedgeStatus, moneyInEvents, monthStrip, nextMoneyStep, sipStreak } from '../../../lib/insights-guided.ts';
 import { buildPlan, currentMonth, monthBuys, unifiedPlanSource } from '../../../mobile/src/data/sip.ts';
 import { parseReview, type ReviewRow } from '../../../mobile/src/data/record-buys.ts';
 import { parseNumber } from '../../../mobile/src/data/mutations.ts';
@@ -1171,6 +1173,41 @@ const handlers: Record<string, Handler> = {
           expected: Boolean(expectedDividendFor(portfolio, n)),
         };
       }),
+    };
+  },
+
+  // The Guided Insights cards: SIP habit, the three buckets, concentration and the hedge share. Every figure is
+  // worked out on the phone from the ledger and the public rates it already holds.
+  'guided.view': (args) => {
+    const parts = scopeParts(args);
+    if (!parts.length) return null;
+    const asOf = today();
+    const opts = { metalRates, fundNavs, fxRates };
+    const flows = moneyInEvents(parts, asOf, opts);
+    const budgets: Record<string, number> = {};
+    for (const part of parts) for (const [month, amount] of Object.entries(part.portfolio.budgets ?? {})) budgets[month] = (budgets[month] ?? 0) + amount;
+    const { buckets, total } = allocationBuckets(parts, asOf, opts);
+    const stockLeaves = allocationTree(parts, asOf, opts)
+      .root.filter((n) => n.classKey === 'stocks')
+      .flatMap((n) => (n.children ?? []).flatMap((s) => s.children ?? []))
+      .map((l) => ({ name: l.name, value: l.value, ticker: l.ticker }));
+    const conc = concentrationAction(stockLeaves);
+    const hedge = buckets.find((b) => b.key === 'hedge');
+    const moneyIn = flows.reduce((n, f) => n + f.amount, 0);
+    const completion = budgetCompletion(budgets, flows, asOf, 6);
+    return {
+      asOf,
+      total,
+      streak: sipStreak(flows, asOf),
+      strip: monthStrip(flows, asOf, 12),
+      completion: { average: completion.average, months: completion.months.length },
+      buckets: buckets.map((b) => ({ key: b.key, label: b.label, role: BUCKET_ROLES[b.key], value: b.value, share: b.share, assumed: b.assumed })),
+      concentration: {
+        over: conc.over.slice(0, 3).map((o) => ({ name: o.name, ticker: o.ticker ?? '', share: o.share, drop: dropImpact(o.share) })),
+        under: conc.under.slice(0, 3).map((u) => ({ name: u.name, ticker: u.ticker ?? '', share: u.share })),
+      },
+      hedge: { share: hedge?.share ?? 0, status: hedgeStatus(hedge?.share ?? 0), min: HEDGE_TARGET.min, max: HEDGE_TARGET.max },
+      step: nextMoneyStep(moneyIn),
     };
   },
 

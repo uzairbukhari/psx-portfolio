@@ -954,3 +954,16 @@ test('reminders list the SIP day and zakat reminders without any amounts', () =>
     assert.equal(typeof reply.value.sip.complete, 'boolean');
   }
 });
+
+test('the guided insights cards come from the shared guided maths', () => {
+  run('account.load', { json: JSON.stringify(seed()) });
+  const reply = run('guided.view', {});
+  assert.equal(reply.ok, true, reply.error);
+  const v = reply.value;
+  assert.equal(v.buckets.length, 3);
+  const shares = v.buckets.reduce((n, b) => n + b.share, 0);
+  assert.ok(Math.abs(shares - 100) < 0.01 || v.total === 0);
+  assert.equal(v.strip.length, 12);
+  assert.ok(['below', 'in', 'above'].includes(v.hedge.status));
+  assert.ok(v.streak.longest >= v.streak.current);
+});

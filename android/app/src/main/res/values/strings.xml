@@ -950,6 +950,24 @@
     <string name="settings_widget">Home screen widget</string>
     <string name="settings_widget_hint">Add the Sipwise widget from your home screen. By default it shows the KSE-100 only. Turn amounts on to also see your net worth and this month\'s SIP; they are kept encrypted on this phone.</string>
     <string name="settings_widget_switch">Show amounts on the widget</string>
+    <string name="guided_habit_title">Your SIP habit</string>
+    <string name="guided_month_done">This month is done. Nice.</string>
+    <string name="guided_month_open">Nothing added yet this month.</string>
+    <string name="guided_budget_average">You reached %1$d%% of your monthly budget on average over the last months.</string>
+    <string name="guided_next_step">Next milestone: %1$s put in.</string>
+    <string name="guided_buckets_title">Growth, stability and hedge</string>
+    <string name="guided_assumed">Some funds were placed by their name, so this split is a guess.</string>
+    <string name="guided_concentration_title">One thing to look at</string>
+    <string name="guided_over">%1$s is %2$d%% of your stocks. If it falls 20%%, your stocks fall about %3$d%%.</string>
+    <string name="guided_under">New money could go to: %1$s.</string>
+    <string name="guided_hedge_title">Protection against a weaker rupee</string>
+    <string name="guided_hedge_below">Gold and foreign currency are %1$d%% of what you hold. Many people aim for %2$d to %3$d%%.</string>
+    <string name="guided_hedge_in">Gold and foreign currency are %1$d%% of what you hold, inside the usual %2$d to %3$d%%.</string>
+    <string name="guided_hedge_above">Gold and foreign currency are %1$d%% of what you hold, above the usual %2$d to %3$d%%.</string>
+    <plurals name="guided_streak">
+        <item quantity="one">%1$d month in a row</item>
+        <item quantity="other">%1$d months in a row</item>
+    </plurals>
     <string name="add_sheet_title">What are you adding?</string>
     <string name="add_stock_trade">Stock trade</string>
     <string name="add_stock_trade_hint">Buy, sell or opening balance</string>

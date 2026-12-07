@@ -59,12 +59,13 @@ fun InsightsScreen(
     val ui by viewModel.ui.collectAsStateWithLifecycle()
     val report = ui.report
     if (report == null) {
-        if (ui.error != null) ErrorState(ui.error.orEmpty(), stringResource(R.string.error_retry), onRetry = viewModel::retry) else ScreenSkeleton()
+        if (ui.error != null) ErrorState(ui.error.orEmpty(), stringResource(R.string.error_retry), onRetry = viewModel::retryAll) else ScreenSkeleton()
         return
     }
     LazyColumn(contentPadding = PaddingValues(horizontal = Spacing.gutter, vertical = Spacing.sm), verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
         item { SummaryHero(report) }
         item { TrackSection(ui, viewModel) }
+        ui.guided?.let { item { GuidedCards(it) } }
         if (report.companyAllocation.isNotEmpty()) {
             item { BarsCard(R.string.insights_allocation, R.string.insights_allocation_note, report.companyAllocation.map { Triple(it.label, it.weight, it.weight) }) }
         }
@@ -90,7 +91,7 @@ private const val PERCENT = 100.0
 private const val MONTH_LABEL = 2
 
 @Composable
-private fun InsightCard(
+internal fun InsightCard(
     title: Int,
     content: @Composable () -> Unit,
 ) {
