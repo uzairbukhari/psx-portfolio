@@ -901,3 +901,38 @@ test('asset entries add a new account and its first entry, correct it, and void 
   const voided = run('mutate', { portfolio: portfolioId, op: 'asset.void', params: JSON.stringify({ assetId: created.id, entryId: entries[1].id }) });
   assert.equal(voided.ok, true, voided.error);
 });
+
+test('a broker statement PDF is read, planned and applied on the device', async () => {
+  const { buildLedgerPdf, entries, extractLikeBrowser, deposit, trade } = await import('./helpers/ahl-ledger-fixture.mjs');
+  const rows = entries().filter((e) => !/IPOX|DDDD|EEEE/.test(e.narration ?? ''));
+  const { text } = await extractLikeBrowser(buildLedgerPdf(rows).bytes);
+
+  const bad = run('import.parse', { text: 'Just a random document' });
+  assert.equal(bad.ok, true);
+  assert.equal(bad.value.ok, false);
+  assert.match(bad.value.error, /not a supported broker statement/);
+
+  const parsed = run('import.parse', { text });
+  assert.equal(parsed.value.ok, true, parsed.value.error);
+  assert.equal(parsed.value.parsed.kind, 'ahl');
+
+  const account = run('account.blank').value;
+  run('account.load', { json: JSON.stringify(account) });
+  const portfolioId = account.portfolios[0].id;
+  let plan = run('import.plan', { portfolio: portfolioId, parsed: parsed.value.parsed, decisions: {} }).value;
+  assert.equal(plan.ok, true, plan.error);
+  assert.ok(plan.plan.rows.length >= 3);
+  const todo = plan.plan.rows.filter((r) => r.needsDecision).map((r) => [r.key, 'import']);
+  plan = run('import.plan', { portfolio: portfolioId, parsed: parsed.value.parsed, decisions: Object.fromEntries(todo) }).value.plan;
+  assert.equal(plan.ready, true, plan.blockers.join('; '));
+
+  const applied = run('mutate', { portfolio: portfolioId, op: 'import.apply', params: JSON.stringify({ parsed: parsed.value.parsed, decisions: Object.fromEntries(todo) }) });
+  if (plan.ready) {
+    assert.equal(applied.ok, true, applied.error);
+    const next = JSON.parse(applied.value.account).portfolios[0].portfolio;
+    assert.ok(next.trades.filter((t) => t.source === 'ahl').length >= 3);
+  } else {
+    assert.equal(applied.ok, false);
+  }
+  void deposit; void trade;
+});

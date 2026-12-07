@@ -9,6 +9,12 @@ export type BrokerImportRow = { key: string; trade: BrokerTrade; status: 'new' |
 export type BrokerAdjustment = { key: string; ticker: string; asOf: string; before: number; reported: number; difference: number; action: 'import' | 'skip' };
 export type BrokerImportPlan = { rows: BrokerImportRow[]; adjustments: BrokerAdjustment[]; blockers: string[]; newCompanies: string[]; accountId: string; assignIds: string[] };
 
+let counter = 0;
+/** A random id; falls back where Web Crypto is missing (the phone's JavaScript sandbox). */
+const uuid = () =>
+  (globalThis.crypto as { randomUUID?: () => string } | undefined)?.randomUUID?.() ??
+  `id-${Date.now().toString(36)}-${(counter++).toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+
 const tickerOK = (x: string) => /^[A-Z0-9]{2,12}$/.test(x);
 const safe = (x: string) => x.trim().toUpperCase();
 const finite = (n: number) => Number.isFinite(n);
@@ -97,8 +103,8 @@ export function applyBrokerImport(p: Portfolio, s: BrokerStatement, plan: Broker
   const next = structuredClone(p);
   for (const t of next.trades) if (plan.assignIds.includes(t.id)) t.accountId = plan.accountId;
   for (const ticker of plan.newCompanies) next.companies.push({ ticker, name: ticker, sector: '', target: 0, approved: false, screenDate: '', note: `Imported from ${s.broker}; review before allocating.` });
-  for (const r of plan.rows.filter((r) => r.action === 'import')) next.trades.push({ id: crypto.randomUUID(), ticker: r.trade.ticker, kind: r.trade.side, date: r.trade.date, shares: r.trade.shares, price: r.trade.price, fees: r.trade.fees, month: r.trade.side === 'buy' ? r.trade.date.slice(0,7) : '', note: `Imported from ${s.broker} statement.`, source: 'broker', accountId: plan.accountId, externalId: r.key });
-  for (const a of plan.adjustments.filter((a) => a.action === 'import')) next.trades.push({ id: crypto.randomUUID(), ticker: a.ticker, kind: 'adjustment', date: a.asOf, shares: a.difference, price: null, fees: 0, month: '', note: `Balance adjustment from ${s.broker} statement; acquisition cost unknown.`, source: 'broker', accountId: plan.accountId, externalId: a.key });
+  for (const r of plan.rows.filter((r) => r.action === 'import')) next.trades.push({ id: uuid(), ticker: r.trade.ticker, kind: r.trade.side, date: r.trade.date, shares: r.trade.shares, price: r.trade.price, fees: r.trade.fees, month: r.trade.side === 'buy' ? r.trade.date.slice(0,7) : '', note: `Imported from ${s.broker} statement.`, source: 'broker', accountId: plan.accountId, externalId: r.key });
+  for (const a of plan.adjustments.filter((a) => a.action === 'import')) next.trades.push({ id: uuid(), ticker: a.ticker, kind: 'adjustment', date: a.asOf, shares: a.difference, price: null, fees: 0, month: '', note: `Balance adjustment from ${s.broker} statement; acquisition cost unknown.`, source: 'broker', accountId: plan.accountId, externalId: a.key });
   validate(next);
   return next;
 }
