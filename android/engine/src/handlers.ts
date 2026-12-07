@@ -28,6 +28,7 @@ import { filterActivity, groupByMonth, type ActivityFilter } from '../../../mobi
 import { mutateAccount, mutateBlueprint, mutateZakat } from './mutate.ts';
 import { MANUAL_KINDS, PAYMENT_KINDS, activePayments, hijriLabel, manualLabel, paidSteps, lockPending, shouldRecordTrail, toHijri, upcomingReminders, yearDue, zakatBreakdown, zakatProgress, type ZakatBook } from '../../../lib/zakat.ts';
 import { tradeTotals, filterCompanies } from '../../../mobile/src/data/entry-form.ts';
+import { assetActivity, assetEntryForm } from './assets-activity.ts';
 import { estimateFees } from '../../../lib/fees.ts';
 import { buildPlan, currentMonth, monthBuys, unifiedPlanSource } from '../../../mobile/src/data/sip.ts';
 import { parseReview, type ReviewRow } from '../../../mobile/src/data/record-buys.ts';
@@ -571,8 +572,36 @@ const handlers: Record<string, Handler> = {
     const scope = typeof args.scope === 'string' ? args.scope : ALL_PORTFOLIOS;
     const filter = (typeof args.filter === 'string' ? args.filter : 'all') as ActivityFilter;
     const query = typeof args.query === 'string' ? args.query : '';
-    const entries = filterActivity(activityEntries(dashboardPortfolio(viewAccount(), scope)), filter, query);
+    const account = viewAccount();
+    const parts = scope === ALL_PORTFOLIOS ? account.portfolios : account.portfolios.filter((x) => x.id === scope);
+    const others = assetActivity(parts, parts.length > 1);
+    const all = [...activityEntries(dashboardPortfolio(account, scope)), ...others].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : a.id < b.id ? 1 : -1));
+    const entries = filterActivity(all, filter, query);
     return { count: entries.length, sections: groupByMonth(entries) };
+  },
+
+  // One entry of a cash, currency, gold, fund or plan account, as the edit form needs it.
+  'asset.entry.get': (args) => {
+    const account = requireAccount();
+    const owner = account.portfolios.find((x) => x.id === text(args, 'portfolio'));
+    if (!owner) return { found: false };
+    const form = assetEntryForm(owner.portfolio, text(args, 'assetId'), text(args, 'entryId'));
+    return { ...form, portfolioId: owner.id, readOnly: owner.locked ? 'This portfolio is locked. Unlock it in Settings → Portfolios.' : null };
+  },
+
+  // Accounts the add sheet can add to, per writable portfolio, and the lists its pickers need.
+  'assets.options': () => {
+    const account = requireAccount();
+    return {
+      today: today(),
+      portfolios: account.portfolios.map((p) => ({
+        id: p.id,
+        name: p.name,
+        locked: Boolean(p.locked),
+        accounts: (p.portfolio.assets ?? []).map((a) => ({ id: a.id, kind: a.kind, name: a.name, currency: a.kind === 'currency' ? a.currency : '', metal: a.kind === 'metal' ? a.metal : '', provider: a.kind === 'plan' ? a.provider : '' })),
+      })),
+      subFunds: PAK_QATAR_SUBFUNDS.map((f) => ({ id: f.id, name: f.name })),
+    };
   },
 
   // One company: position, expected and received dividends, and its ledger lines.

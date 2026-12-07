@@ -31,6 +31,7 @@ fun searchDirectory(
 ): List<DirectoryCompany> {
     val q = query.trim().lowercase()
     if (q.isEmpty()) return emptyList()
+
     fun rank(c: DirectoryCompany): Int =
         when {
             c.ticker.lowercase().startsWith(q) -> 0

@@ -31,7 +31,7 @@ object AmountMask {
     var hidden: Boolean = false
 }
 
-private const val MASKED = "Rs${NBSP}•••••"
+private const val MASKED = "Rs$NBSP•••••"
 
 /** "Rs 1,234.50", same text as `money()` in lib/portfolio.ts (Intl en-PK): no-break space, western grouping. */
 fun money(value: Double?): String {

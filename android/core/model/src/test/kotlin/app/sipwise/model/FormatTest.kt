@@ -65,8 +65,8 @@ class FormatTest {
     fun hiddenAmountsReadAsDots() {
         AmountMask.hidden = true
         try {
-            assertEquals("Rs${NBSP}•••••", money(1234.5))
-            assertEquals("Rs${NBSP}•••••", moneyShort(50_000.0))
+            assertEquals("Rs$NBSP•••••", money(1234.5))
+            assertEquals("Rs$NBSP•••••", moneyShort(50_000.0))
             assertEquals("Unknown", money(null))
         } finally {
             AmountMask.hidden = false

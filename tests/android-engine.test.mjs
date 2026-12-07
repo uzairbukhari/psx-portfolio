@@ -860,3 +860,42 @@ test('zakat.view matches the shared maths, and the zakat ops set up, add an amou
   assert.equal(run('zakat.view', { asOf: '2026-03-01' }).value.lockPending, false);
   assert.equal(run('zakat.view', { asOf: '2027-12-30' }).value.lockPending, true);
 });
+
+test('asset entries add a new account and its first entry, correct it, and void it', () => {
+  const account = seed();
+  run('account.load', { json: JSON.stringify(account) });
+  const portfolioId = account.portfolios[0].id;
+  const entry = (params) => run('mutate', { portfolio: portfolioId, op: 'asset.entry', params: JSON.stringify(params) });
+  const assetsOf = (reply) => JSON.parse(reply.value.account).portfolios[0].portfolio.assets ?? [];
+
+  const bad = entry({ assetKind: 'cash', name: 'Habib Metro', heldAt: 'bank', entryType: 'withdraw', date: '2026-10-01', amount: '100' });
+  assert.equal(bad.ok, false);
+  assert.match(bad.error, /larger than the cash/);
+
+  const cash = entry({ assetKind: 'cash', name: 'Habib Metro', heldAt: 'bank', entryType: 'opening', date: '2026-10-01', amount: '5,000' });
+  assert.equal(cash.ok, true, cash.error);
+  const created = assetsOf(cash).find((a) => a.name === 'Habib Metro');
+  assert.equal(created.entries[0].amount, 5000);
+
+  const usd = entry({ assetKind: 'currency', currency: 'USD', entryType: 'buy', date: '2026-10-02', units: '100', pkr: '28000' });
+  assert.equal(usd.ok, true, usd.error);
+  assert.equal(entry({ assetKind: 'currency', currency: 'USD', entryType: 'buy', date: '2026-10-02', units: '100' }).ok, false);
+
+  const gold = entry({ assetKind: 'metal', metal: 'gold', karat: '24', entryType: 'buy', date: '2026-10-03', grams: '11.664', amount: '400000' });
+  assert.equal(gold.ok, true, gold.error);
+
+  const fund = entry({ assetKind: 'fund', mufapId: '123', fundName: 'Test Fund', amc: 'Test AMC', category: 'Equity', entryType: 'buy', date: '2026-10-04', units: '10', amount: '1000' });
+  assert.equal(fund.ok, true, fund.error);
+  assert.equal(entry({ assetKind: 'fund', mufapId: 'abc', entryType: 'buy', date: '2026-10-04', units: '1', amount: '1' }).ok, false);
+
+  // Correct the cash opening, then void it.
+  run('account.load', { json: cash.value.account });
+  const corrected = entry({ assetKind: 'cash', assetId: created.id, editingId: created.entries[0].id, entryType: 'opening', date: '2026-10-01', amount: '6000' });
+  assert.equal(corrected.ok, true, corrected.error);
+  const entries = assetsOf(corrected).find((a) => a.id === created.id).entries;
+  assert.equal(entries.length, 2);
+  assert.equal(entries[0].voided, true);
+  run('account.load', { json: corrected.value.account });
+  const voided = run('mutate', { portfolio: portfolioId, op: 'asset.void', params: JSON.stringify({ assetId: created.id, entryId: entries[1].id }) });
+  assert.equal(voided.ok, true, voided.error);
+});
