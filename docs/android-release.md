@@ -39,3 +39,19 @@ Never commit the keystores, `google-services.json` or the service account file.
 ## Fonts
 
 Geist (regular, medium, semibold) and Geist Mono (medium, semibold, used for every money figure) are bundled in `android/core/designsystem/src/main/res/font/`. The fonts are licensed under the SIL Open Font License 1.1 (`docs/GEIST-LICENSE.txt`).
+
+
+## App Links (open web links in the app)
+
+The production manifest claims `https://app.sipwise.trade/company/*`, `/plan`, `/insights`, `/activity` and `/zakat` with `autoVerify`. For Android to open them in the app without asking, the site must publish the release signing certificate:
+
+1. Get the SHA-256 fingerprint of the production release keystore (`keytool -list -v -keystore <file>`; with Play App Signing, the one shown in Play Console > App integrity).
+2. Put it in `public/.well-known/assetlinks.json` (currently `[]`):
+   `[{"relation":["delegate_permission/common.handle_all_urls"],"target":{"namespace":"android_app","package_name":"com.uzairbukhari.sipwise","sha256_cert_fingerprints":["AA:BB:..."]}}]`
+3. Deploy, then on a phone run `adb shell pm verify-app-links --re-verify com.uzairbukhari.sipwise` and `adb shell pm get-app-links com.uzairbukhari.sipwise`.
+
+Until then the links open in the browser, which is harmless. Staging does not verify.
+
+## Languages
+
+`app/src/main/res/values-ur/strings.xml` is a first draft of Urdu for the daily screens; every other string falls back to English (lint's MissingTranslation is off for that reason). Have a native speaker review it and fill the rest before advertising Urdu. Android 13+ shows the language in system Settings > Apps > Sipwise > Language.
