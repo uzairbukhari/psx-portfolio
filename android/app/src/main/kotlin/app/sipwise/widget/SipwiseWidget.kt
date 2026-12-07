@@ -1,6 +1,7 @@
 package app.sipwise.widget
 
 import android.content.Context
+import android.content.Intent
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -40,7 +41,7 @@ private fun WidgetContent(
 ) {
     val colors = GlanceTheme.colors
     Column(
-        GlanceModifier.fillMaxSize().background(colors.background).padding(12.dp).clickable(actionStartActivity<MainActivity>()),
+        GlanceModifier.fillMaxSize().background(colors.background).padding(12.dp).clickable(actionStartActivity(Intent(context, MainActivity::class.java))),
     ) {
         Text(context.getString(R.string.widget_title), style = TextStyle(color = colors.primary, fontSize = 12.sp, fontWeight = FontWeight.Medium))
         if (snapshot.worth != null) {
