@@ -25,13 +25,19 @@ fun reconstructPageText(items: List<PdfItem>): String {
         var cursor: Float? = null
         for (part in row.parts.sortedBy { it.x }) {
             val before = cursor
-            if (before != null && part.x - before > GAP && line.isNotEmpty() && !line.last().isWhitespace()) line.append(' ')
+            if (needsSpace(line, before, part.x)) line.append(' ')
             line.append(part.text)
             cursor = part.end
         }
         line.toString()
     }
 }
+
+private fun needsSpace(
+    line: CharSequence,
+    cursor: Float?,
+    x: Float,
+): Boolean = cursor != null && x - cursor > GAP && line.isNotEmpty() && !line.last().isWhitespace()
 
 /** Pages joined with the `--- PDF PAGE n ---` markers the statement parsers split on. */
 fun markPages(pages: List<String>): String = pages.mapIndexed { i, text -> "\n--- PDF PAGE ${i + 1} ---\n${text.trim()}\n" }.joinToString("")

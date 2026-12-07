@@ -52,6 +52,7 @@ import app.sipwise.designsystem.TickerTile
 import app.sipwise.model.EntryCompany
 import app.sipwise.model.EntryForm
 import app.sipwise.model.EntryKind
+import app.sipwise.model.EntryPortfolio
 import app.sipwise.model.money
 import app.sipwise.model.searchDirectory
 import java.time.Instant
@@ -90,46 +91,13 @@ fun EntryScreen(
             verticalArrangement = Arrangement.spacedBy(Spacing.md),
         ) {
             if (ui.editing) Text(stringResource(R.string.entry_edit_title), style = MaterialTheme.typography.titleLarge)
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                items(EntryKind.entries) { kind ->
-                    FilterChip(
-                        selected = kind == form.kind,
-                        enabled = !ui.editing,
-                        onClick = { viewModel.update(form.copy(kind = kind)) },
-                        label = { Text(stringResource(kindLabel(kind))) },
-                    )
-                }
-            }
-            val writable = options.portfolios.filter { !it.locked }
-            if (writable.size > 1 && !ui.editing) {
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                    items(writable) { p ->
-                        FilterChip(
-                            selected = p.id == form.portfolioId,
-                            onClick = { viewModel.update(form.copy(portfolioId = p.id, ticker = "", newCompany = false)) },
-                            label = { Text(p.name) },
-                        )
-                    }
-                }
-            }
+            KindChips(ui, viewModel)
+            PortfolioChips(ui, options.portfolios.filter { !it.locked }, viewModel)
             CompanyPicker(ui, portfolio?.companies.orEmpty(), heldCompany, viewModel)
             if (form.newCompany) NewCompanyFields(form, options.sectors, viewModel::update)
             DateField(stringResource(R.string.entry_date), form.date) { viewModel.update(form.copy(date = it)) }
-            if (!ui.editing) {
-                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                    AssistChip(onClick = { viewModel.setDaysAgo(0) }, label = { Text(stringResource(R.string.entry_today)) })
-                    AssistChip(onClick = { viewModel.setDaysAgo(1) }, label = { Text(stringResource(R.string.entry_yesterday)) })
-                }
-            }
-            when (form.kind) {
-                EntryKind.DIVIDEND ->
-                    NumberField(R.string.entry_per_share, form.perShare) { viewModel.update(form.copy(perShare = it)) }
-                EntryKind.SPLIT -> {
-                    NumberField(R.string.entry_old_shares, form.oldShares) { viewModel.update(form.copy(oldShares = it)) }
-                    NumberField(R.string.entry_new_shares, form.newShares) { viewModel.update(form.copy(newShares = it)) }
-                }
-                else -> TradeFields(ui, heldCompany, viewModel)
-            }
+            if (!ui.editing) DayChips(viewModel)
+            KindFields(ui, heldCompany, viewModel)
             OutlinedTextField(
                 value = form.note,
                 onValueChange = { viewModel.update(form.copy(note = it)) },
@@ -145,11 +113,76 @@ fun EntryScreen(
         }
         SaveBar(ui.totals?.label, ui.totals?.let { money(it.total) }, ui.busy, onSave = viewModel::submit)
     }
-    if (leave) DiscardDialog(onKeep = { leave = false }, onDiscard = {
-        leave = false
-        onDone()
-    })
+    if (leave) {
+        DiscardDialog(
+            onKeep = { leave = false },
+            onDiscard = {
+                leave = false
+                onDone()
+            },
+        )
+    }
     if (ui.confirmVoid) VoidDialog(onCancel = { viewModel.askVoid(false) }, onConfirm = viewModel::confirmVoid)
+}
+
+@Composable
+private fun KindChips(
+    ui: EntryUi,
+    viewModel: EntryViewModel,
+) {
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+        items(EntryKind.entries) { kind ->
+            FilterChip(
+                selected = kind == ui.form.kind,
+                enabled = !ui.editing,
+                onClick = { viewModel.update(ui.form.copy(kind = kind)) },
+                label = { Text(stringResource(kindLabel(kind))) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun PortfolioChips(
+    ui: EntryUi,
+    writable: List<EntryPortfolio>,
+    viewModel: EntryViewModel,
+) {
+    if (writable.size < 2 || ui.editing) return
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+        items(writable) { p ->
+            FilterChip(
+                selected = p.id == ui.form.portfolioId,
+                onClick = { viewModel.update(ui.form.copy(portfolioId = p.id, ticker = "", newCompany = false)) },
+                label = { Text(p.name) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun DayChips(viewModel: EntryViewModel) {
+    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+        AssistChip(onClick = { viewModel.setDaysAgo(0) }, label = { Text(stringResource(R.string.entry_today)) })
+        AssistChip(onClick = { viewModel.setDaysAgo(1) }, label = { Text(stringResource(R.string.entry_yesterday)) })
+    }
+}
+
+@Composable
+private fun KindFields(
+    ui: EntryUi,
+    held: EntryCompany?,
+    viewModel: EntryViewModel,
+) {
+    val form = ui.form
+    when (form.kind) {
+        EntryKind.DIVIDEND -> NumberField(R.string.entry_per_share, form.perShare) { viewModel.update(form.copy(perShare = it)) }
+        EntryKind.SPLIT -> {
+            NumberField(R.string.entry_old_shares, form.oldShares) { viewModel.update(form.copy(oldShares = it)) }
+            NumberField(R.string.entry_new_shares, form.newShares) { viewModel.update(form.copy(newShares = it)) }
+        }
+        else -> TradeFields(ui, held, viewModel)
+    }
 }
 
 @Composable

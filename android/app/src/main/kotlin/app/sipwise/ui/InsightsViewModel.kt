@@ -67,7 +67,7 @@ class InsightsViewModel(
         try {
             val reply = ledger.view("guided.view")
             _ui.value = _ui.value.copy(guided = if (reply is JsonNull) null else decodeView(GuidedView.serializer(), reply))
-        } catch (e: EngineException) {
+        } catch (ignored: EngineException) {
             _ui.value = _ui.value.copy(guided = null)
         }
     }

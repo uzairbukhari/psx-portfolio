@@ -13,6 +13,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 import java.io.IOException
+import java.io.InputStream
 
 class PdfReadException(
     message: String,
@@ -43,21 +44,22 @@ object PdfText {
     private fun load(
         context: Context,
         uri: Uri,
-    ): ByteArray {
-        val out = ByteArrayOutputStream()
-        val buffer = ByteArray(BUFFER)
+    ): ByteArray =
         try {
             val stream = context.contentResolver.openInputStream(uri) ?: throw PdfReadException("The file could not be opened.")
-            stream.use {
-                while (true) {
-                    val n = it.read(buffer)
-                    if (n < 0) break
-                    if (out.size() + n > MAX_BYTES) throw PdfReadException("This PDF is larger than 30 MB, which is more than a statement should be.")
-                    out.write(buffer, 0, n)
-                }
-            }
+            stream.use { copyLimited(it) }
         } catch (e: IOException) {
             throw PdfReadException(UNREADABLE, e)
+        }
+
+    private fun copyLimited(stream: InputStream): ByteArray {
+        val out = ByteArrayOutputStream()
+        val buffer = ByteArray(BUFFER)
+        while (true) {
+            val n = stream.read(buffer)
+            if (n < 0) break
+            if (out.size() + n > MAX_BYTES) throw PdfReadException("This PDF is larger than 30 MB, which is more than a statement should be.")
+            out.write(buffer, 0, n)
         }
         return out.toByteArray()
     }

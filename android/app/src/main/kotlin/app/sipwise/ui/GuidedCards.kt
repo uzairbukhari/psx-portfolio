@@ -16,6 +16,7 @@ import app.sipwise.designsystem.HabitStrip
 import app.sipwise.designsystem.MixBar
 import app.sipwise.designsystem.MixSegment
 import app.sipwise.designsystem.Spacing
+import app.sipwise.model.GuidedMonth
 import app.sipwise.model.GuidedView
 import app.sipwise.model.moneyShort
 import kotlin.math.roundToInt
@@ -39,9 +40,7 @@ private fun HabitCard(guided: GuidedView) {
             pluralStringResource(R.plurals.guided_streak, streak.current, streak.current),
             style = MaterialTheme.typography.titleMedium,
         )
-        HabitStrip(
-            guided.strip.map { HabitSquare(it.label, if (it.current && !it.done) HabitState.CURRENT else if (it.done) HabitState.MET else HabitState.MISSED, it.month) },
-        )
+        HabitStrip(guided.strip.map { HabitSquare(it.label, habitState(it), it.month) })
         Text(
             if (streak.thisMonthDone) stringResource(R.string.guided_month_done) else stringResource(R.string.guided_month_open),
             style = MaterialTheme.typography.bodySmall,
@@ -55,6 +54,13 @@ private fun HabitCard(guided: GuidedView) {
         }
     }
 }
+
+private fun habitState(month: GuidedMonth): HabitState =
+    when {
+        month.done -> HabitState.MET
+        month.current -> HabitState.CURRENT
+        else -> HabitState.MISSED
+    }
 
 @Composable
 private fun BucketsCard(guided: GuidedView) {
