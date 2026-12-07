@@ -57,7 +57,7 @@ class MainActivity : FragmentActivity() {
         }
         val data = intent?.data
         val target =
-            if (data != null) parseDeepLink(data.host, data.pathSegments.orEmpty()) else pushTarget(intent?.getStringExtra("kind"))
+            if (data != null) parseDeepLink(data.host.takeUnless { data.scheme == "https" }, data.pathSegments.orEmpty()) else pushTarget(intent?.getStringExtra("kind"))
         if (target != null) (application as SipwiseApp).container.pendingLink.value = target
     }
 

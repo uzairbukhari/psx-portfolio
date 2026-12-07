@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Urdu, first draft: the screens people use every day. Anything not translated here falls back to English.
+  A native speaker should review these before release (see docs/android-release.md).
+-->
+<resources>
+    <string name="nav_today">آج</string>
+    <string name="nav_holdings">پورٹ فولیو</string>
+    <string name="nav_sip">ایس آئی پی</string>
+    <string name="insights_title">تجزیہ</string>
+    <string name="nav_more">مزید</string>
+    <string name="nav_activity">سرگرمی</string>
+    <string name="nav_back">واپس</string>
+    <string name="error_retry">دوبارہ کوشش کریں</string>
+    <string name="retry">دوبارہ کوشش کریں</string>
+    <string name="entry_save">محفوظ کریں</string>
+    <string name="entry_saving">محفوظ ہو رہا ہے…</string>
+    <string name="entry_cancel">منسوخ کریں</string>
+    <string name="entry_date">تاریخ (YYYY-MM-DD)</string>
+    <string name="entry_note">نوٹ (اختیاری)</string>
+    <string name="entry_today">آج</string>
+    <string name="entry_yesterday">کل</string>
+    <string name="entry_title">اندراج شامل کریں</string>
+    <string name="add_sheet_title">آپ کیا شامل کر رہے ہیں؟</string>
+    <string name="add_stock_trade">اسٹاک کا سودا</string>
+    <string name="add_dividend">ڈیویڈنڈ</string>
+    <string name="add_fund">میوچل فنڈ</string>
+    <string name="add_metal">سونا یا چاندی</string>
+    <string name="add_currency">غیر ملکی کرنسی</string>
+    <string name="add_cash">نقد اکاؤنٹ</string>
+    <string name="add_plan">بچت اسکیم</string>
+    <string name="add_import">اسٹیٹمنٹ درآمد کریں</string>
+    <string name="lock_now">ابھی لاک کریں</string>
+    <string name="sign_out">سائن آؤٹ</string>
+    <string name="settings_group_money">رقم</string>
+    <string name="settings_group_security">سیکیورٹی اور رازداری</string>
+    <string name="settings_group_app">ایپ</string>
+    <string name="settings_group_help">مدد</string>
+    <string name="settings_hide_amounts">رقوم چھپائیں</string>
+    <string name="settings_hide_amounts_switch">رقوم چھپائیں</string>
+    <string name="actions_title">آپ کی توجہ درکار ہے</string>
+    <string name="import_title">بروکر اسٹیٹمنٹ درآمد کریں</string>
+    <string name="import_choose">PDF منتخب کریں</string>
+    <string name="widget_open">Sipwise کھولیں</string>
+    <string name="reminders_card_title">یاد دہانیاں</string>
+</resources>

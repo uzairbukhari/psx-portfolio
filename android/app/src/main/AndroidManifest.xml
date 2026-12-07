@@ -12,6 +12,7 @@
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
         android:enableOnBackInvokedCallback="true"
+        android:localeConfig="@xml/locales_config"
         tools:ignore="UnusedAttribute"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
@@ -33,6 +34,17 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="${deepLinkScheme}" />
+            </intent-filter>
+            <intent-filter android:autoVerify="${appLinkVerify}">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="${appLinkHost}" />
+                <data android:pathPrefix="/company/" />
+                <data android:path="/plan" />
+                <data android:path="/insights" />
+                <data android:path="/activity" />
+                <data android:path="/zakat" />
             </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />

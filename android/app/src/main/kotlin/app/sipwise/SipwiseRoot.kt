@@ -6,6 +6,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -47,6 +49,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
@@ -74,6 +77,7 @@ import app.sipwise.auth.AuthViewModel
 import app.sipwise.designsystem.BrandColors
 import app.sipwise.designsystem.FloatingNavBar
 import app.sipwise.designsystem.NavItemSpec
+import app.sipwise.designsystem.SipwiseNavRail
 import app.sipwise.designsystem.Spacing
 import app.sipwise.ledger.Ledger
 import app.sipwise.ledger.LedgerAction
@@ -463,225 +467,240 @@ private fun MainShell(
             },
         )
     }
-    Scaffold(
-        snackbarHost = { SnackbarHost(snackbar) },
-        topBar = {
-            val destination = entry?.destination
-            val top = topLevel.firstOrNull { destination?.hasRoute(it.route::class) == true }
-            when {
-                top != null ->
-                    TopAppBar(
-                        title = { Text(stringResource(top.label), style = MaterialTheme.typography.headlineSmall, maxLines = 1, softWrap = false) },
-                        colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
-                        actions = {
-                            if (top.route != More && top.route != Sip) ScopeChooser(scopes)
-                            if (top.route == Portfolio || top.route == Today) {
-                                IconButton(onClick = { nav.navigate(Activity) { launchSingleTop = true } }) {
-                                    Icon(Icons.Outlined.History, contentDescription = stringResource(R.string.nav_activity))
-                                }
-                            }
-                            InboxBell(inboxUi.counts.unread) { nav.navigate(Inbox) }
-                            if (top.route != More) AvatarButton(user) { nav.navigate(More) { launchSingleTop = true } }
-                        },
-                    )
-                destination != null ->
-                    TopAppBar(
-                        title = { Text(subScreenTitle(destination, entry)) },
-                        colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
-                        navigationIcon = {
-                            IconButton(onClick = { nav.popBackStack() }) {
-                                Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.nav_back))
-                            }
-                        },
-                    )
-            }
-        },
-        bottomBar = {
-            if (!onAddScreen) {
-                val specs =
-                    barItems.map { item ->
-                        NavItemSpec(
-                            label = stringResource(item.label),
-                            icon = item.icon,
-                            selected = entry?.destination?.hasRoute(item.route::class) == true,
-                            onClick = {
-                                nav.navigate(item.route) {
-                                    popUpTo(nav.graph.findStartDestination().id) { saveState = true }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
-                            },
-                        )
+    val wide = LocalConfiguration.current.screenWidthDp >= WIDE_DP
+    val navSpecs =
+        barItems.map { item ->
+            NavItemSpec(
+                label = stringResource(item.label),
+                icon = item.icon,
+                selected = entry?.destination?.hasRoute(item.route::class) == true,
+                onClick = {
+                    nav.navigate(item.route) {
+                        popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+                        launchSingleTop = true
+                        restoreState = true
                     }
-                FloatingNavBar(
-                    left = specs.take(2),
-                    right = specs.drop(2),
-                    addDescription = stringResource(R.string.entry_title),
-                    onAdd = { showAddSheet = true },
-                    showAdd = !noAddButton,
-                )
-            }
-        },
-    ) { padding ->
-        NavHost(nav, startDestination = Today, modifier = Modifier.padding(padding)) {
-            composable<Today> {
-                TodayScreen(
-                    today,
-                    onOpenCompany = { nav.navigate(CompanyRoute(it)) },
-                    onOpenTargets = { nav.navigate(Targets) },
-                    onAddEntry = { nav.navigate(AddEntry()) },
-                    onOpenPortfolio = {
-                        nav.navigate(Portfolio) {
-                            popUpTo(nav.graph.findStartDestination().id) { saveState = true }
-                            launchSingleTop = true
-                            restoreState = true
+                },
+            )
+        }
+    Row(Modifier.fillMaxSize()) {
+        if (wide && !onAddScreen) {
+            SipwiseNavRail(
+                items = navSpecs,
+                addDescription = stringResource(R.string.entry_title),
+                onAdd = { showAddSheet = true },
+                showAdd = !noAddButton,
+            )
+        }
+        Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.TopCenter) {
+            Box(Modifier.widthIn(max = CONTENT_MAX_DP.dp).fillMaxHeight()) {
+                Scaffold(
+                    snackbarHost = { SnackbarHost(snackbar) },
+                    topBar = {
+                        val destination = entry?.destination
+                        val top = topLevel.firstOrNull { destination?.hasRoute(it.route::class) == true }
+                        when {
+                            top != null ->
+                                TopAppBar(
+                                    title = { Text(stringResource(top.label), style = MaterialTheme.typography.headlineSmall, maxLines = 1, softWrap = false) },
+                                    colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
+                                    actions = {
+                                        if (top.route != More && top.route != Sip) ScopeChooser(scopes)
+                                        if (top.route == Portfolio || top.route == Today) {
+                                            IconButton(onClick = { nav.navigate(Activity) { launchSingleTop = true } }) {
+                                                Icon(Icons.Outlined.History, contentDescription = stringResource(R.string.nav_activity))
+                                            }
+                                        }
+                                        InboxBell(inboxUi.counts.unread) { nav.navigate(Inbox) }
+                                        if (top.route != More) AvatarButton(user) { nav.navigate(More) { launchSingleTop = true } }
+                                    },
+                                )
+                            destination != null ->
+                                TopAppBar(
+                                    title = { Text(subScreenTitle(destination, entry)) },
+                                    colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
+                                    navigationIcon = {
+                                        IconButton(onClick = { nav.popBackStack() }) {
+                                            Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.nav_back))
+                                        }
+                                    },
+                                )
                         }
                     },
-                    onOpenPlan = {
-                        nav.navigate(Sip) {
-                            popUpTo(nav.graph.findStartDestination().id) { saveState = true }
-                            launchSingleTop = true
-                            restoreState = true
+                    bottomBar = {
+                        if (!onAddScreen && !wide) {
+                            FloatingNavBar(
+                                left = navSpecs.take(2),
+                                right = navSpecs.drop(2),
+                                addDescription = stringResource(R.string.entry_title),
+                                onAdd = { showAddSheet = true },
+                                showAdd = !noAddButton,
+                            )
                         }
                     },
-                )
-            }
-            composable<Portfolio> { HoldingsScreen(holdings, onOpenCompany = { nav.navigate(CompanyRoute(it)) }) }
-            composable<Sip> {
-                val sip: SipViewModel =
-                    viewModel(key = "SipViewModel-$gen", factory = viewModelFactory { initializer { SipViewModel(unlocked.ledger) } })
-                SipScreen(
-                    sip,
-                    onOpenPicks = { nav.navigate(Picks(it)) },
-                    onOpenHoldings = {
-                        nav.navigate(Portfolio) {
-                            popUpTo(nav.graph.findStartDestination().id) { saveState = true }
-                            launchSingleTop = true
-                            restoreState = true
+                ) { padding ->
+                    NavHost(nav, startDestination = Today, modifier = Modifier.padding(padding)) {
+                        composable<Today> {
+                            TodayScreen(
+                                today,
+                                onOpenCompany = { nav.navigate(CompanyRoute(it)) },
+                                onOpenTargets = { nav.navigate(Targets) },
+                                onAddEntry = { nav.navigate(AddEntry()) },
+                                onOpenPortfolio = {
+                                    nav.navigate(Portfolio) {
+                                        popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+                                        launchSingleTop = true
+                                        restoreState = true
+                                    }
+                                },
+                                onOpenPlan = {
+                                    nav.navigate(Sip) {
+                                        popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+                                        launchSingleTop = true
+                                        restoreState = true
+                                    }
+                                },
+                            )
                         }
-                    },
-                )
-            }
-            composable<TargetPlan> { PlanScreen(plan, onEditTargets = { nav.navigate(Targets) }, onOpenPicks = { nav.navigate(Picks(it)) }) }
-            composable<Insights> {
-                val insights: InsightsViewModel =
-                    viewModel(key = "InsightsViewModel-$gen", factory = viewModelFactory { initializer { InsightsViewModel(unlocked.ledger, api) } })
-                InsightsScreen(insights, onOpenCompany = { nav.navigate(CompanyRoute(it)) })
-            }
-            composable<Inbox> { InboxScreen(inbox, onOpenCompany = { nav.navigate(CompanyRoute(it)) }) }
-            composable<Picks> { backStack ->
-                val month = backStack.toRoute<Picks>().month
-                val picks: PicksViewModel =
-                    viewModel(key = "picks-$month-$gen", factory = viewModelFactory { initializer { PicksViewModel(unlocked.ledger, api, month) } })
-                PicksScreen(
-                    picks,
-                    onRecordOne = { ticker, shares, price -> nav.navigate(AddEntry(ticker = ticker, shares = shares, price = price, month = month)) },
-                )
-            }
-            composable<Portfolios> {
-                val portfolios: PortfoliosViewModel =
-                    viewModel(key = "PortfoliosViewModel-$gen", factory = viewModelFactory { initializer { PortfoliosViewModel(unlocked.ledger) } })
-                PortfoliosScreen(portfolios)
-            }
-            composable<ZakatRoute> {
-                val zakat: ZakatViewModel =
-                    viewModel(key = "ZakatViewModel-$gen", factory = viewModelFactory { initializer { ZakatViewModel(unlocked.ledger) } })
-                ZakatScreen(zakat)
-            }
-            composable<Targets> {
-                val targets: TargetsViewModel =
-                    viewModel(key = "TargetsViewModel-$gen", factory = viewModelFactory { initializer { TargetsViewModel(unlocked.ledger) } })
-                TargetsScreen(targets, onDone = { nav.popBackStack() })
-            }
-            composable<Activity> {
-                ActivityScreen(
-                    activity,
-                    onOpenEntry = { id ->
-                        val line = parseAssetLine(id)
-                        if (line != null) nav.navigate(AssetEntryRoute("cash", line.portfolioId, line.assetId, line.entryId)) else nav.navigate(AddEntry(entryId = id))
-                    },
-                )
-            }
-            composable<ImportRoute> {
-                val form: ImportViewModel =
-                    viewModel(
-                        key = "ImportViewModel-$gen",
-                        factory = viewModelFactory { initializer { ImportViewModel(context.applicationContext as Application, unlocked.ledger) } },
-                    )
-                val shared = container.pendingStatement.value
-                ImportScreen(form, initialUri = shared?.let(Uri::parse), onDone = { nav.popBackStack() })
-                LaunchedEffect(shared) { if (shared != null) container.pendingStatement.value = null }
-            }
-            composable<AssetEntryRoute> {
-                val route = it.toRoute<AssetEntryRoute>()
-                val form: AssetEntryViewModel =
-                    viewModel(
-                        key = "asset/${route.kind}/${route.portfolioId}/${route.assetId}/${route.entryId}-$gen",
-                        factory =
-                            viewModelFactory {
-                                initializer {
-                                    AssetEntryViewModel(
-                                        unlocked.ledger,
-                                        AssetKind.fromWire(route.kind) ?: AssetKind.CASH,
-                                        route.portfolioId,
-                                        route.assetId,
-                                        route.entryId,
-                                    )
-                                }
-                            },
-                    )
-                AssetEntryScreen(form, onDone = { nav.popBackStack() })
-            }
-            composable<More> {
-                val settings: SettingsViewModel =
-                    viewModel(key = "SettingsViewModel-$gen", factory = viewModelFactory { initializer { SettingsViewModel(context.applicationContext as Application, unlocked.ledger) } })
-                val push: PushViewModel = viewModel()
-                MoreScreen(
-                    settings,
-                    push,
-                    vault,
-                    unlocked.session,
-                    user,
-                    onLock,
-                    onSignOut,
-                    onAccountDeleted,
-                    onManagePortfolios = { nav.navigate(Portfolios) },
-                    onOpenTargetPlan = { nav.navigate(TargetPlan) },
-                    onEditTargets = { nav.navigate(Targets) },
-                    onOpenZakat = { nav.navigate(ZakatRoute) },
-                    updates = updates,
-                )
-            }
-            composable<CompanyRoute> { backStack ->
-                val ticker = backStack.toRoute<CompanyRoute>().ticker
-                val company: CompanyViewModel =
-                    viewModel(
-                        key = "$ticker-$gen",
-                        factory = viewModelFactory { initializer { CompanyViewModel(unlocked.ledger, api, ticker) } },
-                    )
-                CompanyScreen(company, onOpenEntry = { id -> nav.navigate(AddEntry(entryId = id)) }, onAdd = { nav.navigate(AddEntry(ticker = ticker)) })
-            }
-            composable<AddEntry> {
-                val route = it.toRoute<AddEntry>()
-                val form: EntryViewModel =
-                    viewModel(
-                        key = "${route.entryId}/${route.ticker}/${route.shares}/${route.price}/${route.month}/${route.kind}-$gen",
-                        factory =
-                            viewModelFactory {
-                                initializer {
-                                    EntryViewModel(
-                                        unlocked.ledger,
-                                        initial = EntryKind.fromWire(route.kind.orEmpty()) ?: EntryKind.BUY,
-                                        editId = route.entryId,
-                                        initialTicker = route.ticker.orEmpty(),
-                                        initialShares = route.shares.orEmpty(),
-                                        initialPrice = route.price.orEmpty(),
-                                        initialMonth = route.month.orEmpty(),
-                                    )
-                                }
-                            },
-                    )
-                EntryScreen(form, onDone = { nav.popBackStack() })
+                        composable<Portfolio> { HoldingsScreen(holdings, onOpenCompany = { nav.navigate(CompanyRoute(it)) }) }
+                        composable<Sip> {
+                            val sip: SipViewModel =
+                                viewModel(key = "SipViewModel-$gen", factory = viewModelFactory { initializer { SipViewModel(unlocked.ledger) } })
+                            SipScreen(
+                                sip,
+                                onOpenPicks = { nav.navigate(Picks(it)) },
+                                onOpenHoldings = {
+                                    nav.navigate(Portfolio) {
+                                        popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+                                        launchSingleTop = true
+                                        restoreState = true
+                                    }
+                                },
+                            )
+                        }
+                        composable<TargetPlan> { PlanScreen(plan, onEditTargets = { nav.navigate(Targets) }, onOpenPicks = { nav.navigate(Picks(it)) }) }
+                        composable<Insights> {
+                            val insights: InsightsViewModel =
+                                viewModel(key = "InsightsViewModel-$gen", factory = viewModelFactory { initializer { InsightsViewModel(unlocked.ledger, api) } })
+                            InsightsScreen(insights, onOpenCompany = { nav.navigate(CompanyRoute(it)) })
+                        }
+                        composable<Inbox> { InboxScreen(inbox, onOpenCompany = { nav.navigate(CompanyRoute(it)) }) }
+                        composable<Picks> { backStack ->
+                            val month = backStack.toRoute<Picks>().month
+                            val picks: PicksViewModel =
+                                viewModel(key = "picks-$month-$gen", factory = viewModelFactory { initializer { PicksViewModel(unlocked.ledger, api, month) } })
+                            PicksScreen(
+                                picks,
+                                onRecordOne = { ticker, shares, price -> nav.navigate(AddEntry(ticker = ticker, shares = shares, price = price, month = month)) },
+                            )
+                        }
+                        composable<Portfolios> {
+                            val portfolios: PortfoliosViewModel =
+                                viewModel(key = "PortfoliosViewModel-$gen", factory = viewModelFactory { initializer { PortfoliosViewModel(unlocked.ledger) } })
+                            PortfoliosScreen(portfolios)
+                        }
+                        composable<ZakatRoute> {
+                            val zakat: ZakatViewModel =
+                                viewModel(key = "ZakatViewModel-$gen", factory = viewModelFactory { initializer { ZakatViewModel(unlocked.ledger) } })
+                            ZakatScreen(zakat)
+                        }
+                        composable<Targets> {
+                            val targets: TargetsViewModel =
+                                viewModel(key = "TargetsViewModel-$gen", factory = viewModelFactory { initializer { TargetsViewModel(unlocked.ledger) } })
+                            TargetsScreen(targets, onDone = { nav.popBackStack() })
+                        }
+                        composable<Activity> {
+                            ActivityScreen(
+                                activity,
+                                onOpenEntry = { id ->
+                                    val line = parseAssetLine(id)
+                                    if (line != null) nav.navigate(AssetEntryRoute("cash", line.portfolioId, line.assetId, line.entryId)) else nav.navigate(AddEntry(entryId = id))
+                                },
+                            )
+                        }
+                        composable<ImportRoute> {
+                            val form: ImportViewModel =
+                                viewModel(
+                                    key = "ImportViewModel-$gen",
+                                    factory = viewModelFactory { initializer { ImportViewModel(context.applicationContext as Application, unlocked.ledger) } },
+                                )
+                            val shared = container.pendingStatement.value
+                            ImportScreen(form, initialUri = shared?.let(Uri::parse), onDone = { nav.popBackStack() })
+                            LaunchedEffect(shared) { if (shared != null) container.pendingStatement.value = null }
+                        }
+                        composable<AssetEntryRoute> {
+                            val route = it.toRoute<AssetEntryRoute>()
+                            val form: AssetEntryViewModel =
+                                viewModel(
+                                    key = "asset/${route.kind}/${route.portfolioId}/${route.assetId}/${route.entryId}-$gen",
+                                    factory =
+                                        viewModelFactory {
+                                            initializer {
+                                                AssetEntryViewModel(
+                                                    unlocked.ledger,
+                                                    AssetKind.fromWire(route.kind) ?: AssetKind.CASH,
+                                                    route.portfolioId,
+                                                    route.assetId,
+                                                    route.entryId,
+                                                )
+                                            }
+                                        },
+                                )
+                            AssetEntryScreen(form, onDone = { nav.popBackStack() })
+                        }
+                        composable<More> {
+                            val settings: SettingsViewModel =
+                                viewModel(key = "SettingsViewModel-$gen", factory = viewModelFactory { initializer { SettingsViewModel(context.applicationContext as Application, unlocked.ledger) } })
+                            val push: PushViewModel = viewModel()
+                            MoreScreen(
+                                settings,
+                                push,
+                                vault,
+                                unlocked.session,
+                                user,
+                                onLock,
+                                onSignOut,
+                                onAccountDeleted,
+                                onManagePortfolios = { nav.navigate(Portfolios) },
+                                onOpenTargetPlan = { nav.navigate(TargetPlan) },
+                                onEditTargets = { nav.navigate(Targets) },
+                                onOpenZakat = { nav.navigate(ZakatRoute) },
+                                updates = updates,
+                            )
+                        }
+                        composable<CompanyRoute> { backStack ->
+                            val ticker = backStack.toRoute<CompanyRoute>().ticker
+                            val company: CompanyViewModel =
+                                viewModel(
+                                    key = "$ticker-$gen",
+                                    factory = viewModelFactory { initializer { CompanyViewModel(unlocked.ledger, api, ticker) } },
+                                )
+                            CompanyScreen(company, onOpenEntry = { id -> nav.navigate(AddEntry(entryId = id)) }, onAdd = { nav.navigate(AddEntry(ticker = ticker)) })
+                        }
+                        composable<AddEntry> {
+                            val route = it.toRoute<AddEntry>()
+                            val form: EntryViewModel =
+                                viewModel(
+                                    key = "${route.entryId}/${route.ticker}/${route.shares}/${route.price}/${route.month}/${route.kind}-$gen",
+                                    factory =
+                                        viewModelFactory {
+                                            initializer {
+                                                EntryViewModel(
+                                                    unlocked.ledger,
+                                                    initial = EntryKind.fromWire(route.kind.orEmpty()) ?: EntryKind.BUY,
+                                                    editId = route.entryId,
+                                                    initialTicker = route.ticker.orEmpty(),
+                                                    initialShares = route.shares.orEmpty(),
+                                                    initialPrice = route.price.orEmpty(),
+                                                    initialMonth = route.month.orEmpty(),
+                                                )
+                                            }
+                                        },
+                                )
+                            EntryScreen(form, onDone = { nav.popBackStack() })
+                        }
+                    }
+                }
             }
         }
     }
@@ -737,6 +756,8 @@ private fun assetTitle(route: AssetEntryRoute): String =
     )
 
 private val SCOPE_CHIP_MAX = 128.dp
+private const val WIDE_DP = 600
+private const val CONTENT_MAX_DP = 840
 
 @Composable
 private fun ScopeChooser(scopes: ScopeViewModel) {

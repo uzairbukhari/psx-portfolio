@@ -64,6 +64,8 @@ android {
             dimension = "env"
             applicationIdSuffix = ".staging"
             manifestPlaceholders["deepLinkScheme"] = "sipwise-staging"
+            manifestPlaceholders["appLinkHost"] = "psx-portfolio-sip-staging.uahmed.workers.dev"
+            manifestPlaceholders["appLinkVerify"] = "false"
             buildConfigField("String", "DEEP_LINK_SCHEME", "\"sipwise-staging\"")
             resValue("string", "app_name", "Sipwise Staging")
             buildConfigField("String", "API_BASE_URL", "\"https://psx-portfolio-sip-staging.uahmed.workers.dev\"")
@@ -73,6 +75,8 @@ android {
         create("production") {
             dimension = "env"
             manifestPlaceholders["deepLinkScheme"] = "sipwise"
+            manifestPlaceholders["appLinkHost"] = "app.sipwise.trade"
+            manifestPlaceholders["appLinkVerify"] = "true"
             buildConfigField("String", "DEEP_LINK_SCHEME", "\"sipwise\"")
             resValue("string", "app_name", "Sipwise")
             val api = providers.gradleProperty("apiBaseUrl").orElse("").get()
@@ -116,7 +120,7 @@ android {
     lint {
         warningsAsErrors = true
         abortOnError = true
-        disable += setOf("AndroidGradlePluginVersion", "GradleDependency", "NewerVersionAvailable", "UseTomlInstead")
+        disable += setOf("MissingTranslation", "AndroidGradlePluginVersion", "GradleDependency", "NewerVersionAvailable", "UseTomlInstead")
     }
     packaging { resources.excludes += setOf("/META-INF/{AL2.0,LGPL2.1}", "/META-INF/versions/**/OSGI-INF/MANIFEST.MF") }
 }
