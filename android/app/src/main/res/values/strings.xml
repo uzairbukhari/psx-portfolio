@@ -926,8 +926,6 @@
     <string name="import_done_title">Imported</string>
     <string name="import_done_body">%1$d rows from %2$s were added. Undo is available from the banner.</string>
     <string name="import_done">Done</string>
-    <string name="add_import">Import statement</string>
-    <string name="add_import_hint">From a broker PDF</string>
     <string name="reminders_channel_name">Reminders</string>
     <string name="reminders_channel_description">Your SIP day and zakat dates. They never show amounts.</string>
     <string name="reminder_sip_title">It is your SIP day</string>
