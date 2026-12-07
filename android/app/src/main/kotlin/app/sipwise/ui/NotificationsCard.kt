@@ -84,7 +84,9 @@ fun RemindersCard() {
         if (allowed) {
             Text(stringResource(R.string.reminders_allowed), style = MaterialTheme.typography.bodySmall)
         } else {
-            OutlinedButton(onClick = { permission.launch(Manifest.permission.POST_NOTIFICATIONS) }) { Text(stringResource(R.string.reminders_allow)) }
+            OutlinedButton(
+                onClick = { if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) permission.launch(Manifest.permission.POST_NOTIFICATIONS) },
+            ) { Text(stringResource(R.string.reminders_allow)) }
         }
     }
 }
