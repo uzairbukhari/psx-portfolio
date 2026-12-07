@@ -98,7 +98,9 @@ test('the today and activity views match the Expo view-models', async () => {
       for (const query of ['', 'a']) {
         const act = run('activity.view', { scope, filter, query });
         const expected = groupByMonth(filterActivity(activityEntries(portfolio), filter, query));
-        assert.deepEqual(act.value.sections, roundTrip(expected));
+        // Gold, fund, cash and plan lines ride along in the phone's Activity; the stock lines stay identical.
+        const stockOnly = act.value.sections.map((sec) => ({ ...sec, data: sec.data.filter((e) => e.kind !== 'asset') })).filter((sec) => sec.data.length);
+        assert.deepEqual(stockOnly, roundTrip(expected));
       }
     }
   }

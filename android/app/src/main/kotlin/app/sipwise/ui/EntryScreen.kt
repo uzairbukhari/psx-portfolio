@@ -143,7 +143,7 @@ fun EntryScreen(
                 }
             }
         }
-        SaveBar(ui, onSave = viewModel::submit)
+        SaveBar(ui.totals?.label, ui.totals?.let { money(it.total) }, ui.busy, onSave = viewModel::submit)
     }
     if (leave) {
         AlertDialog(
@@ -208,8 +208,10 @@ private fun trimmedShares(value: Double): String = java.math.BigDecimal.valueOf(
 
 /** The total and Save, pinned above the keyboard so Save is never out of reach. */
 @Composable
-private fun SaveBar(
-    ui: EntryUi,
+internal fun SaveBar(
+    totalLabel: String?,
+    total: String?,
+    busy: Boolean,
     onSave: () -> Unit,
 ) {
     Surface(tonalElevation = 3.dp, modifier = Modifier.fillMaxWidth()) {
@@ -219,14 +221,13 @@ private fun SaveBar(
             horizontalArrangement = Arrangement.spacedBy(Spacing.md),
         ) {
             Column(Modifier.weight(1f)) {
-                val totals = ui.totals
-                if (totals != null) {
-                    Text(totals.label, style = MaterialTheme.typography.labelMedium, maxLines = 1)
-                    Text(money(totals.total), style = MaterialTheme.typography.titleLarge, maxLines = 1)
+                if (totalLabel != null && total != null) {
+                    Text(totalLabel, style = MaterialTheme.typography.labelMedium, maxLines = 1)
+                    Text(total, style = MaterialTheme.typography.titleLarge, maxLines = 1)
                 }
             }
-            Button(onClick = onSave, enabled = !ui.busy) {
-                Text(stringResource(if (ui.busy) R.string.entry_saving else R.string.entry_save))
+            Button(onClick = onSave, enabled = !busy) {
+                Text(stringResource(if (busy) R.string.entry_saving else R.string.entry_save))
             }
         }
     }
@@ -331,7 +332,7 @@ private fun NewCompanyFields(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun DateField(
+internal fun DateField(
     label: String,
     value: String,
     onChange: (String) -> Unit,
@@ -364,7 +365,7 @@ private fun DateField(
 }
 
 @Composable
-private fun NumberField(
+internal fun NumberField(
     label: Int,
     value: String,
     onChange: (String) -> Unit,

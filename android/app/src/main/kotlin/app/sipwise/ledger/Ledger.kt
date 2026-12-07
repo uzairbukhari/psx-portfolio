@@ -1,10 +1,12 @@
 package app.sipwise.ledger
 
 import app.sipwise.model.ALL_PORTFOLIOS
+import app.sipwise.model.CatalogFund
 import app.sipwise.model.DirectoryCompany
 import app.sipwise.model.DirectoryResponse
 import app.sipwise.model.DividendSync
 import app.sipwise.model.EntryKind
+import app.sipwise.model.FundCatalogResponse
 import app.sipwise.model.MarketSummaryResponse
 import app.sipwise.model.PublicWanted
 import app.sipwise.model.RatesWanted
@@ -38,7 +40,7 @@ import java.net.URLEncoder
 import java.time.LocalDate
 
 /** What kind of change was saved, so the notice can say it in words. */
-enum class LedgerAction { ENTRY, PRICE, RECEIVED, VOID, BUYS, BUDGET, TARGETS, CORRECTION, TAX, PORTFOLIOS, PICKS }
+enum class LedgerAction { ASSET, ENTRY, PRICE, RECEIVED, VOID, BUYS, BUDGET, TARGETS, CORRECTION, TAX, PORTFOLIOS, PICKS }
 
 /** Something the person just recorded, so the shell can say so and offer Undo. */
 data class LedgerNotice(val kind: EntryKind?, val ticker: String, val change: SavedChange, val action: LedgerAction = LedgerAction.ENTRY)
@@ -120,6 +122,19 @@ class Ledger(
         val client = api ?: return emptyList()
         return try {
             client.get("/api/public-data/companies", DirectoryResponse.serializer()).companies.also { directory = it }
+        } catch (ignored: ApiRequestException) {
+            emptyList()
+        }
+    }
+
+    private var fundCatalog: List<CatalogFund>? = null
+
+    /** The MUFAP fund list for the fund picker, kept for this unlock; empty while offline. Public: names only. */
+    suspend fun fundCatalog(): List<CatalogFund> {
+        fundCatalog?.let { return it }
+        val client = api ?: return emptyList()
+        return try {
+            client.get("/api/public-data/funds", FundCatalogResponse.serializer()).funds.also { fundCatalog = it }
         } catch (ignored: ApiRequestException) {
             emptyList()
         }
