@@ -79,6 +79,11 @@ class CompanyViewModel(
         loadStats()
     }
 
+    /** Try again after a failed load. */
+    fun retry() {
+        viewModelScope.launch { load() }
+    }
+
     private suspend fun load() {
         try {
             val reply = ledger.view("company.view", mapOf("ticker" to ticker))

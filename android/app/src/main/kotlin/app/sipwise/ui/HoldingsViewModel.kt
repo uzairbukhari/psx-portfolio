@@ -84,6 +84,9 @@ class HoldingsViewModel(private val ledger: Ledger) : ViewModel() {
         _ui.value = _ui.value.copy(showSold = show)
     }
 
+    /** Try again after a failed load. */
+    fun retry() = load()
+
     private fun load() {
         viewModelScope.launch {
             val current = _ui.value

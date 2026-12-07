@@ -40,6 +40,9 @@ class ActivityViewModel(private val ledger: Ledger) : ViewModel() {
         load()
     }
 
+    /** Try again after a failed load. */
+    fun retry() = load()
+
     private fun load() {
         job?.cancel()
         job =

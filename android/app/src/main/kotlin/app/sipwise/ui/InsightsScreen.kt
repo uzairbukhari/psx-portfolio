@@ -29,6 +29,7 @@ import app.sipwise.designsystem.BarRow
 import app.sipwise.designsystem.ChartSeries
 import app.sipwise.designsystem.DeltaPill
 import app.sipwise.designsystem.DivergingBars
+import app.sipwise.designsystem.ErrorState
 import app.sipwise.designsystem.MoneyText
 import app.sipwise.designsystem.MonthBar
 import app.sipwise.designsystem.MonthBars
@@ -58,7 +59,7 @@ fun InsightsScreen(
     val ui by viewModel.ui.collectAsStateWithLifecycle()
     val report = ui.report
     if (report == null) {
-        if (ui.error != null) Text(ui.error.orEmpty(), modifier = Modifier.padding(Spacing.gutter)) else ScreenSkeleton()
+        if (ui.error != null) ErrorState(ui.error.orEmpty(), stringResource(R.string.error_retry), onRetry = viewModel::retry) else ScreenSkeleton()
         return
     }
     LazyColumn(contentPadding = PaddingValues(horizontal = Spacing.gutter, vertical = Spacing.sm), verticalArrangement = Arrangement.spacedBy(Spacing.md)) {

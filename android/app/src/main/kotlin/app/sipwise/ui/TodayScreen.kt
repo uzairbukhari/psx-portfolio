@@ -40,6 +40,7 @@ import app.sipwise.designsystem.ChartLegend
 import app.sipwise.designsystem.ChartSeries
 import app.sipwise.designsystem.DeltaPill
 import app.sipwise.designsystem.EmptyState
+import app.sipwise.designsystem.ErrorState
 import app.sipwise.designsystem.IconTile
 import app.sipwise.designsystem.ListRow
 import app.sipwise.designsystem.MixBar
@@ -48,6 +49,7 @@ import app.sipwise.designsystem.MoneyText
 import app.sipwise.designsystem.NightSlab
 import app.sipwise.designsystem.Overline
 import app.sipwise.designsystem.ProgressRing
+import app.sipwise.designsystem.Refreshable
 import app.sipwise.designsystem.ScreenSkeleton
 import app.sipwise.designsystem.SegmentedControl
 import app.sipwise.designsystem.SipwiseCard
@@ -100,7 +102,7 @@ fun TodayScreen(
     val ui by viewModel.ui.collectAsStateWithLifecycle()
     val view = ui.view
     if (view == null) {
-        if (ui.error != null) Text(ui.error.orEmpty(), modifier = Modifier.padding(Spacing.gutter)) else ScreenSkeleton()
+        if (ui.error != null) ErrorState(ui.error.orEmpty(), stringResource(R.string.error_retry), onRetry = viewModel::retry) else ScreenSkeleton()
         return
     }
     if (view.firstUse && !ui.skippedWelcome) {
@@ -111,43 +113,45 @@ fun TodayScreen(
         AssetsToday(view, ui, onOpenPlan, onOpenPortfolio) { action -> if (action.key == "prices") viewModel.refreshPrices() else onOpenPlan() }
         return
     }
-    LazyColumn(
-        contentPadding = PaddingValues(horizontal = Spacing.gutter, vertical = Spacing.sm),
-        verticalArrangement = Arrangement.spacedBy(Spacing.md),
-    ) {
-        if (view.firstUse) {
-            item { Text(stringResource(R.string.today_first_use), style = MaterialTheme.typography.bodyLarge) }
-            return@LazyColumn
-        }
-        view.error?.let { item { Text(it, color = MaterialTheme.colorScheme.error) } }
-        val overview = ui.overview
-        ui.market?.takeIf { it.index != null }?.let { market -> item { MarketCard(market, ui.marketOpen) } }
-        if (overview != null && overview.portfolios.size > 1) {
-            item { PortfolioShares(overview, ui.moves, onOpenPortfolio) }
-        } else if (overview == null || overview.classes.size <= 1) {
-            item { HeroCard(view.summary, view.openCount, view.breakdown, ui.showReturn, viewModel::toggleReturn) }
-        }
-        ui.move?.takeIf { it.available }?.let { move -> item { MoveCard(move, onOpenCompany) } }
-        ui.sip?.let { sip -> item { SipTodayCard(sip, onOpenPlan) } }
-        if (ui.sip == null) item { MonthCard(view.progress) }
-        if (view.upcoming.isNotEmpty()) {
-            item { Text(stringResource(R.string.today_upcoming_title), style = MaterialTheme.typography.titleMedium) }
-            item { UpcomingCard(view.upcoming, onOpenCompany) }
-        }
-        if (view.actions.isNotEmpty()) {
-            item { Text(stringResource(R.string.actions_title), style = MaterialTheme.typography.titleMedium) }
-            item {
-                ActionsCard(view.actions, ui.pricing) { action ->
-                    when (action.key) {
-                        "dividend" -> action.ticker?.let(onOpenCompany)
-                        "prices" -> viewModel.refreshPrices()
-                        "targets" -> onOpenTargets()
-                        else -> onOpenPlan()
+    Refreshable(refreshing = ui.pricing, onRefresh = viewModel::refreshPrices) {
+        LazyColumn(
+            contentPadding = PaddingValues(horizontal = Spacing.gutter, vertical = Spacing.sm),
+            verticalArrangement = Arrangement.spacedBy(Spacing.md),
+        ) {
+            if (view.firstUse) {
+                item { Text(stringResource(R.string.today_first_use), style = MaterialTheme.typography.bodyLarge) }
+                return@LazyColumn
+            }
+            view.error?.let { item { Text(it, color = MaterialTheme.colorScheme.error) } }
+            val overview = ui.overview
+            ui.market?.takeIf { it.index != null }?.let { market -> item { MarketCard(market, ui.marketOpen) } }
+            if (overview != null && overview.portfolios.size > 1) {
+                item { PortfolioShares(overview, ui.moves, onOpenPortfolio) }
+            } else if (overview == null || overview.classes.size <= 1) {
+                item { HeroCard(view.summary, view.openCount, view.breakdown, ui.showReturn, viewModel::toggleReturn) }
+            }
+            ui.move?.takeIf { it.available }?.let { move -> item { MoveCard(move, onOpenCompany) } }
+            ui.sip?.let { sip -> item { SipTodayCard(sip, onOpenPlan) } }
+            if (ui.sip == null) item { MonthCard(view.progress) }
+            if (view.upcoming.isNotEmpty()) {
+                item { Text(stringResource(R.string.today_upcoming_title), style = MaterialTheme.typography.titleMedium) }
+                item { UpcomingCard(view.upcoming, onOpenCompany) }
+            }
+            if (view.actions.isNotEmpty()) {
+                item { Text(stringResource(R.string.actions_title), style = MaterialTheme.typography.titleMedium) }
+                item {
+                    ActionsCard(view.actions, ui.pricing) { action ->
+                        when (action.key) {
+                            "dividend" -> action.ticker?.let(onOpenCompany)
+                            "prices" -> viewModel.refreshPrices()
+                            "targets" -> onOpenTargets()
+                            else -> onOpenPlan()
+                        }
                     }
                 }
             }
+            if (ui.track?.value?.isChart == true || (ui.track == null && !ui.historyFailed)) item { ValueCard(ui, viewModel) }
         }
-        if (ui.track?.value?.isChart == true || (ui.track == null && !ui.historyFailed)) item { ValueCard(ui, viewModel) }
     }
 }
 

@@ -28,6 +28,7 @@ import { filterActivity, groupByMonth, type ActivityFilter } from '../../../mobi
 import { mutateAccount, mutateBlueprint, mutateZakat } from './mutate.ts';
 import { MANUAL_KINDS, PAYMENT_KINDS, activePayments, hijriLabel, manualLabel, paidSteps, lockPending, shouldRecordTrail, toHijri, upcomingReminders, yearDue, zakatBreakdown, zakatProgress, type ZakatBook } from '../../../lib/zakat.ts';
 import { tradeTotals, filterCompanies } from '../../../mobile/src/data/entry-form.ts';
+import { estimateFees } from '../../../lib/fees.ts';
 import { buildPlan, currentMonth, monthBuys, unifiedPlanSource } from '../../../mobile/src/data/sip.ts';
 import { parseReview, type ReviewRow } from '../../../mobile/src/data/record-buys.ts';
 import { parseNumber } from '../../../mobile/src/data/mutations.ts';
@@ -1215,19 +1216,34 @@ const handlers: Record<string, Handler> = {
       today: today(),
       month: currentMonth(),
       sectors: SECTORS,
-      portfolios: account.portfolios.map((p) => ({
-        id: p.id,
-        name: p.name,
-        locked: Boolean(p.locked),
-        companies: filterCompanies(p.portfolio.companies, query).map((c) => ({ ticker: c.ticker, name: c.name, sector: c.sector })),
-      })),
+      portfolios: account.portfolios.map((p) => {
+        const held = new Map(safeHoldings(p.portfolio).held.map((h) => [h.ticker, h.shares] as const));
+        return {
+          id: p.id,
+          name: p.name,
+          locked: Boolean(p.locked),
+          companies: filterCompanies(p.portfolio.companies, query).map((c) => ({
+            ticker: c.ticker,
+            name: c.name,
+            sector: c.sector,
+            // Last saved price (a string, ready for the price box) and shares held now, for the pick list and the Sell check.
+            price: p.portfolio.quotes[c.ticker]?.price ? String(p.portfolio.quotes[c.ticker].price) : '',
+            held: held.get(c.ticker) ?? 0,
+          })),
+        };
+      }),
     };
   },
 
   // Live totals under the form: "Total cost including fees" and so on.
   'entry.totals': (args) => {
     const n = (key: string) => (typeof args[key] === 'string' && args[key] !== '' ? Number(args[key]) : null);
-    return tradeTotals(text(args, 'kind') as 'buy' | 'sell' | 'opening', n('shares'), n('price'), n('fees'));
+    const kind = text(args, 'kind') as 'buy' | 'sell' | 'opening';
+    const totals = tradeTotals(kind, n('shares'), n('price'), n('fees'));
+    if (!totals) return null;
+    // A broker-rate estimate (editable default rates, never a rule) the form offers when the fee box is empty.
+    const estimate = kind === 'opening' ? null : estimateFees(n('shares') ?? 0, n('price') ?? 0);
+    return { ...totals, estimatedFees: estimate ? estimate.total : null };
   },
 };
 

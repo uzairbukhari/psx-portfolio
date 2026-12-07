@@ -41,6 +41,11 @@ class InsightsViewModel(
         viewModelScope.launch { ledger.version.collect { load() } }
     }
 
+    /** Try again after a failed load. */
+    fun retry() {
+        viewModelScope.launch { load() }
+    }
+
     private suspend fun load() {
         try {
             val report = decodeView(InsightsView.serializer(), ledger.view("insights.view"))

@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.BarChart
+import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.List
 import androidx.compose.material.icons.outlined.MoreHoriz
@@ -202,17 +204,17 @@ private data class TopLevel(val route: Any, val label: Int, val icon: ImageVecto
 private val barItems =
     listOf(
         TopLevel(Today, R.string.nav_today, Icons.Outlined.Home),
-        TopLevel(Portfolio, R.string.nav_portfolio, Icons.Outlined.PieChart),
+        TopLevel(Portfolio, R.string.nav_holdings, Icons.Outlined.PieChart),
         TopLevel(Sip, R.string.nav_sip, Icons.Outlined.Timeline),
-        TopLevel(Activity, R.string.nav_activity, Icons.Outlined.List),
+        TopLevel(Insights, R.string.insights_title, Icons.Outlined.BarChart),
     )
 
 private val topLevel =
     listOf(
         TopLevel(Today, R.string.nav_today, Icons.Outlined.Home),
-        TopLevel(Portfolio, R.string.nav_portfolio, Icons.Outlined.PieChart),
+        TopLevel(Portfolio, R.string.nav_holdings, Icons.Outlined.PieChart),
         TopLevel(Sip, R.string.nav_sip, Icons.Outlined.Timeline),
-        TopLevel(Activity, R.string.nav_activity, Icons.Outlined.List),
+        TopLevel(Insights, R.string.insights_title, Icons.Outlined.BarChart),
         TopLevel(More, R.string.nav_more, Icons.Outlined.MoreHoriz),
     )
 
@@ -429,6 +431,11 @@ private fun MainShell(
                         colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
                         actions = {
                             if (top.route != More && top.route != Sip) ScopeChooser(scopes)
+                            if (top.route == Portfolio || top.route == Today) {
+                                IconButton(onClick = { nav.navigate(Activity) { launchSingleTop = true } }) {
+                                    Icon(Icons.Outlined.History, contentDescription = stringResource(R.string.nav_activity))
+                                }
+                            }
                             InboxBell(inboxUi.counts.unread) { nav.navigate(Inbox) }
                             if (top.route != More) AvatarButton(user) { nav.navigate(More) { launchSingleTop = true } }
                         },
@@ -495,7 +502,7 @@ private fun MainShell(
                     },
                 )
             }
-            composable<Portfolio> { HoldingsScreen(holdings, onOpenCompany = { nav.navigate(CompanyRoute(it)) }, onOpenInsights = { nav.navigate(Insights) }) }
+            composable<Portfolio> { HoldingsScreen(holdings, onOpenCompany = { nav.navigate(CompanyRoute(it)) }) }
             composable<Sip> {
                 val sip: SipViewModel =
                     viewModel(key = "SipViewModel-$gen", factory = viewModelFactory { initializer { SipViewModel(unlocked.ledger) } })
@@ -626,6 +633,7 @@ private fun subScreenTitle(
         destination.hasRoute(Picks::class) -> stringResource(R.string.picks_title)
         destination.hasRoute(Inbox::class) -> stringResource(R.string.inbox_title)
         destination.hasRoute(Insights::class) -> stringResource(R.string.insights_title)
+        destination.hasRoute(Activity::class) -> stringResource(R.string.nav_activity)
         destination.hasRoute(AddEntry::class) ->
             stringResource(if (entry?.toRoute<AddEntry>()?.entryId != null) R.string.entry_edit_title else R.string.entry_title)
         else -> ""

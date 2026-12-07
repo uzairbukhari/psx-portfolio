@@ -54,6 +54,9 @@ class PlanViewModel(private val ledger: Ledger) : ViewModel() {
         viewModelScope.launch { ledger.version.collect { load() } }
     }
 
+    /** Try again after a failed load. */
+    fun retry() = load()
+
     private fun load() {
         loadJob?.cancel()
         loadJob =

@@ -102,6 +102,11 @@ class SipViewModel(private val ledger: Ledger) : ViewModel() {
         viewModelScope.launch { ledger.version.collect { load() } }
     }
 
+    /** Try again after a failed load. */
+    fun retry() {
+        viewModelScope.launch { load() }
+    }
+
     private suspend fun load() {
         try {
             findWritable()

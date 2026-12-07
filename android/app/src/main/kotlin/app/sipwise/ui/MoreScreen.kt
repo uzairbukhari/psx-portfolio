@@ -23,6 +23,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -39,6 +40,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.sipwise.BuildConfig
@@ -83,22 +86,14 @@ fun MoreScreen(
     DisposableEffect(Unit) { onDispose { ShareFiles.clear(context) } }
     val appearance by settings.appearance.collectAsStateWithLifecycle()
     val chartPalette by settings.chartPalette.collectAsStateWithLifecycle()
+    val hideAmounts by settings.hideAmounts.collectAsStateWithLifecycle()
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Spacing.gutter),
         verticalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
         AccountCard(user)
-        CrashCard()
         ui.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-        SectionCard(R.string.settings_appearance) {
-            val labels = Appearance.entries.associateWith { stringResource(appearanceLabel(it)) }
-            SegmentedControl(Appearance.entries.toList(), appearance, label = { labels.getValue(it) }, onSelect = settings::setAppearance)
-            Text(stringResource(R.string.settings_appearance_note), style = MaterialTheme.typography.bodySmall)
-            val paletteLabels = ChartPalette.entries.associateWith { stringResource(chartPaletteLabel(it)) }
-            Text(stringResource(R.string.settings_chart_palette), style = MaterialTheme.typography.labelLarge)
-            SegmentedControl(ChartPalette.entries.toList(), chartPalette, label = { paletteLabels.getValue(it) }, onSelect = settings::setChartPalette)
-            Text(stringResource(R.string.settings_chart_palette_note), style = MaterialTheme.typography.bodySmall)
-        }
+        GroupLabel(R.string.settings_group_money)
         SectionCard(R.string.settings_tax) {
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                 FilterChip(
@@ -114,11 +109,15 @@ fun MoreScreen(
                     label = { Text(stringResource(R.string.settings_tax_non_filer)) },
                 )
             }
-            Text(stringResource(R.string.settings_tax_note), style = MaterialTheme.typography.bodySmall)
+            Text(stringResource(R.string.settings_tax_note), style = MaterialTheme.typography.bodyMedium)
         }
         SectionCard(R.string.portfolios_title) {
             Text(stringResource(R.string.portfolios_hint), style = MaterialTheme.typography.bodyMedium)
             OutlinedButton(onClick = onManagePortfolios) { Text(stringResource(R.string.portfolios_manage)) }
+        }
+        SectionCard(R.string.zakat_title) {
+            Text(stringResource(R.string.zakat_hint), style = MaterialTheme.typography.bodyMedium)
+            OutlinedButton(onClick = onOpenZakat) { Text(stringResource(R.string.zakat_open)) }
         }
         // The old per-company monthly plan, kept for anyone who sets target weights by hand; the SIP Blueprint tab
         // is the plan most people follow now.
@@ -127,18 +126,41 @@ fun MoreScreen(
             OutlinedButton(onClick = onOpenTargetPlan) { Text(stringResource(R.string.settings_targets_plan)) }
             OutlinedButton(onClick = onEditTargets) { Text(stringResource(R.string.settings_targets_edit)) }
         }
-        SectionCard(R.string.zakat_title) {
-            Text(stringResource(R.string.zakat_hint), style = MaterialTheme.typography.bodyMedium)
-            OutlinedButton(onClick = onOpenZakat) { Text(stringResource(R.string.zakat_open)) }
-        }
+        GroupLabel(R.string.settings_group_security)
         SecurityCard(vault, session)
-        if (user.role == "super_admin") AdminCard()
+        SectionCard(R.string.settings_hide_amounts) {
+            Text(stringResource(R.string.settings_hide_amounts_hint), style = MaterialTheme.typography.bodyMedium)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(stringResource(R.string.settings_hide_amounts_switch), style = MaterialTheme.typography.bodyLarge)
+                Switch(
+                    checked = hideAmounts,
+                    onCheckedChange = {
+                        settings.setHideAmounts(it)
+                        context.findFragmentActivity()?.recreate()
+                    },
+                )
+            }
+        }
+        DevicesCard(ui, settings)
+        GroupLabel(R.string.settings_group_app)
+        SectionCard(R.string.settings_appearance) {
+            val labels = Appearance.entries.associateWith { stringResource(appearanceLabel(it)) }
+            SegmentedControl(Appearance.entries.toList(), appearance, label = { labels.getValue(it) }, onSelect = settings::setAppearance)
+            Text(stringResource(R.string.settings_appearance_note), style = MaterialTheme.typography.bodySmall)
+            val paletteLabels = ChartPalette.entries.associateWith { stringResource(chartPaletteLabel(it)) }
+            Text(stringResource(R.string.settings_chart_palette), style = MaterialTheme.typography.labelLarge)
+            SegmentedControl(ChartPalette.entries.toList(), chartPalette, label = { paletteLabels.getValue(it) }, onSelect = settings::setChartPalette)
+            Text(stringResource(R.string.settings_chart_palette_note), style = MaterialTheme.typography.bodySmall)
+        }
         NotificationsCard(push)
         AnalyticsCard()
         UsageCard()
-        DevicesCard(ui, settings)
-        DeleteCard(user, ui, settings, onAccountDeleted)
         UpdateCard(updates, includePrereleases = user.role == "super_admin")
+        GroupLabel(R.string.settings_group_help)
+        FeedbackCard()
+        CrashCard()
+        if (user.role == "super_admin") AdminCard()
+        DeleteCard(user, ui, settings, onAccountDeleted)
         Button(onClick = onLock, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.lock_now)) }
         OutlinedButton(onClick = onSignOut, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.sign_out)) }
     }
@@ -366,6 +388,27 @@ private fun AdminCard() {
         Text(stringResource(R.string.admin_hint), style = MaterialTheme.typography.bodyMedium)
         OutlinedButton(onClick = { links.openUri(BuildConfig.API_BASE_URL.trimEnd('/') + "/research-desk") }) {
             Text(stringResource(R.string.admin_open))
+        }
+    }
+}
+
+@Composable
+private fun GroupLabel(title: Int) {
+    Text(
+        stringResource(title),
+        style = MaterialTheme.typography.titleMedium,
+        modifier = Modifier.padding(top = Spacing.md).semantics { heading() },
+    )
+}
+
+/** Contact us, Report an issue and Suggest a feature live on the web page the account already uses. */
+@Composable
+private fun FeedbackCard() {
+    val links = LocalUriHandler.current
+    SectionCard(R.string.settings_feedback) {
+        Text(stringResource(R.string.settings_feedback_hint), style = MaterialTheme.typography.bodyMedium)
+        OutlinedButton(onClick = { links.openUri(BuildConfig.API_BASE_URL.trimEnd('/') + "/feedback") }) {
+            Text(stringResource(R.string.settings_feedback_open))
         }
     }
 }

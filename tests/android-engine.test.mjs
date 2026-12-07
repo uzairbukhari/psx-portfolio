@@ -306,7 +306,9 @@ test('ledger changes validate like the Expo screens and return the next account 
 
   const options = run('entry.options', { query: '' });
   assert.equal(options.value.portfolios.length, account.portfolios.length);
-  assert.deepEqual(run('entry.totals', { kind: 'buy', shares: '10', price: '100', fees: '5' }).value, { gross: 1000, fees: 5, total: 1005, label: 'Total cost including fees' });
+  assert.deepEqual(run('entry.totals', { kind: 'buy', shares: '10', price: '100', fees: '5' }).value, { gross: 1000, fees: 5, total: 1005, label: 'Total cost including fees', estimatedFees: 2.08 });
+  const priced = run('entry.options', {}).value.portfolios[0].companies;
+  assert.ok(priced.every((c) => typeof c.price === 'string' && typeof c.held === 'number'));
   assert.equal(run('entry.totals', { kind: 'buy', shares: '', price: '100' }).value, null);
 });
 

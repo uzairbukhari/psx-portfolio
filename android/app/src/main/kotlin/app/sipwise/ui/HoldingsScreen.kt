@@ -18,7 +18,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -40,11 +39,13 @@ import app.sipwise.designsystem.ChartBar
 import app.sipwise.designsystem.ComboChart
 import app.sipwise.designsystem.DeltaPill
 import app.sipwise.designsystem.EmptyState
+import app.sipwise.designsystem.ErrorState
 import app.sipwise.designsystem.MixBar
 import app.sipwise.designsystem.MixSegment
 import app.sipwise.designsystem.MoneyText
 import app.sipwise.designsystem.NightSlab
 import app.sipwise.designsystem.Overline
+import app.sipwise.designsystem.Refreshable
 import app.sipwise.designsystem.ScreenSkeleton
 import app.sipwise.designsystem.SegmentedControl
 import app.sipwise.designsystem.SipwiseCard
@@ -77,13 +78,12 @@ import app.sipwise.model.signedPercent
 fun HoldingsScreen(
     viewModel: HoldingsViewModel,
     onOpenCompany: (String) -> Unit,
-    onOpenInsights: () -> Unit,
 ) {
     val ui by viewModel.ui.collectAsStateWithLifecycle()
     val view = ui.view
     val isAll = viewModel.scope.collectAsStateWithLifecycle().value == ALL_PORTFOLIOS
     if (view == null) {
-        if (ui.error != null) Text(ui.error.orEmpty(), modifier = Modifier.padding(Spacing.gutter)) else ScreenSkeleton()
+        if (ui.error != null) ErrorState(ui.error.orEmpty(), stringResource(R.string.error_retry), onRetry = viewModel::retry) else ScreenSkeleton()
         return
     }
     val hasStocks = view.rows.isNotEmpty() || view.soldOut.isNotEmpty()
@@ -92,40 +92,39 @@ fun HoldingsScreen(
     var picked by rememberSaveable { mutableStateOf(AllTab.HOLDING) }
     val tab = if (isAll && tabs.size > 1) picked.takeIf { it in tabs } ?: tabs.first() else null
     val showStocks = tab == null || tab == AllTab.HOLDING
-    LazyColumn(
-        contentPadding = PaddingValues(horizontal = Spacing.gutter, vertical = Spacing.sm),
-        verticalArrangement = Arrangement.spacedBy(Spacing.md),
-    ) {
-        val overview = ui.overview
-        if (overview == null) {
-            item { SummaryCard(view.summary) }
-        } else {
-            item { NetWorthCard(overview, if (isAll) null else overview.portfolios.firstOrNull()?.name) }
-            if (overview.total.incomplete.isNotEmpty()) {
-                item { Text(overview.total.incomplete.joinToString(" "), color = SipwiseTheme.colors.warn, style = MaterialTheme.typography.bodyMedium) }
+    Refreshable(refreshing = ui.pricing, onRefresh = viewModel::refreshPrices) {
+        LazyColumn(
+            contentPadding = PaddingValues(horizontal = Spacing.gutter, vertical = Spacing.sm),
+            verticalArrangement = Arrangement.spacedBy(Spacing.md),
+        ) {
+            val overview = ui.overview
+            if (overview == null) {
+                item { SummaryCard(view.summary) }
+            } else {
+                item { NetWorthCard(overview, if (isAll) null else overview.portfolios.firstOrNull()?.name) }
+                if (overview.total.incomplete.isNotEmpty()) {
+                    item { Text(overview.total.incomplete.joinToString(" "), color = SipwiseTheme.colors.warn, style = MaterialTheme.typography.bodyMedium) }
+                }
+                if (isAll) item { PortfolioBreakdown(overview, viewModel::openPortfolio) }
+                if (!isAll && overview.sectors.size > 1 && hasStocks) item { SectorsCard(overview.sectors) }
+                if (!hasStocks && overview.topAssets.isNotEmpty()) item { LargestAssetsCard(overview.topAssets) }
+                if (!hasStocks && overview.invested.months.size > 1) item { MoneyInCard(overview.invested.months) }
             }
-            if (isAll) item { PortfolioBreakdown(overview, viewModel::openPortfolio) }
-            if (!isAll && overview.sectors.size > 1 && hasStocks) item { SectorsCard(overview.sectors) }
-            if (!hasStocks && overview.topAssets.isNotEmpty()) item { LargestAssetsCard(overview.topAssets) }
-            if (!hasStocks && overview.invested.months.size > 1) item { MoneyInCard(overview.invested.months) }
-        }
-        if (view.rows.isEmpty() && ui.assets.isEmpty) item { EmptyState(stringResource(R.string.nav_portfolio), stringResource(R.string.holdings_empty)) }
-        if (!isAll && view.rows.size >= MIN_TREEMAP) item { AllocationCard(view.rows, onOpenCompany) }
-        if (tabs.size > 1 && isAll) item { AllTabRow(tabs, tab, onPick = { picked = it }) }
-        if (hasStocks && showStocks) {
-            if (!isAll) {
-                item { OutlinedButton(onClick = onOpenInsights, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.insights_open)) } }
+            if (view.rows.isEmpty() && ui.assets.isEmpty) item { EmptyState(stringResource(R.string.nav_portfolio), stringResource(R.string.holdings_empty)) }
+            if (!isAll && view.rows.size >= MIN_TREEMAP) item { AllocationCard(view.rows, onOpenCompany) }
+            if (tabs.size > 1 && isAll) item { AllTabRow(tabs, tab, onPick = { picked = it }) }
+            if (hasStocks && showStocks) {
                 item { SortRow(ui.sort, viewModel::setSort) }
+                if (view.sectors.size > 1) item { SectorRow(view.sectors, ui.sector, viewModel::setSector) }
             }
-            if (view.sectors.size > 1) item { SectorRow(view.sectors, ui.sector, viewModel::setSector) }
-        }
-        if (showStocks) items(view.rows, key = { it.ticker }) { HoldingItem(it, onOpenCompany) }
-        if (!ui.assets.isEmpty) {
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(Spacing.lg)) { AssetSections(ui.assets.only(tab), java.time.LocalDate.now().year) }
+            if (showStocks) items(view.rows, key = { it.ticker }) { HoldingItem(it, onOpenCompany) }
+            if (!ui.assets.isEmpty) {
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(Spacing.lg)) { AssetSections(ui.assets.only(tab), java.time.LocalDate.now().year) }
+                }
             }
+            if (showStocks) soldOutItems(view, ui, viewModel::setShowSold, onOpenCompany)
         }
-        if (showStocks) soldOutItems(view, ui, viewModel::setShowSold, onOpenCompany)
     }
 }
 

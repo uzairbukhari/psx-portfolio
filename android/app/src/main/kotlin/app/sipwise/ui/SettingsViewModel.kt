@@ -46,6 +46,9 @@ class SettingsViewModel(
     val ui: StateFlow<SettingsUi> = _ui.asStateFlow()
     val appearance: StateFlow<Appearance> = container.preferences.appearance
     val chartPalette: StateFlow<ChartPalette> = container.preferences.chartPalette
+    val hideAmounts: StateFlow<Boolean> = container.preferences.hideAmounts
+
+    fun setHideAmounts(value: Boolean) = container.preferences.setHideAmounts(value)
 
     init {
         viewModelScope.launch { ledger.version.collect { loadSettings() } }

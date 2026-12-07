@@ -28,6 +28,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.sipwise.R
+import app.sipwise.designsystem.ErrorState
 import app.sipwise.designsystem.ScreenSkeleton
 import app.sipwise.designsystem.SipwiseCard
 import app.sipwise.designsystem.Spacing
@@ -42,7 +43,7 @@ fun TargetsScreen(
     LaunchedEffect(ui.saved) { if (ui.saved) onDone() }
     val view = ui.view
     if (view == null) {
-        if (ui.error != null) Text(ui.error.orEmpty(), modifier = Modifier.padding(Spacing.gutter)) else ScreenSkeleton()
+        if (ui.error != null) ErrorState(ui.error.orEmpty(), stringResource(R.string.error_retry), onRetry = onDone) else ScreenSkeleton()
         return
     }
     val totals = ui.eval?.totals
