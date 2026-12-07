@@ -61,4 +61,16 @@ class EntryViewTest {
         assertFalse(isValidSymbol("TOOLONGSYMBOL1"))
         assertFalse(isValidSymbol("ME BL"))
     }
+
+    @Test
+    fun directorySearchRanksTickerPrefixFirst() {
+        val list =
+            listOf(
+                DirectoryCompany("LCI", "Lucky Core Industries", "Chemical"),
+                DirectoryCompany("LUCK", "Lucky Cement", "Cement"),
+                DirectoryCompany("HUBC", "Hub Power, lucky name", "Power"),
+            )
+        assertEquals(listOf("LUCK", "HUBC"), searchDirectory(list, "luc", limit = 2).map { it.ticker })
+        assertTrue(searchDirectory(list, "  ").isEmpty())
+    }
 }

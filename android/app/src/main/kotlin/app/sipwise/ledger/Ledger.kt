@@ -1,6 +1,8 @@
 package app.sipwise.ledger
 
 import app.sipwise.model.ALL_PORTFOLIOS
+import app.sipwise.model.DirectoryCompany
+import app.sipwise.model.DirectoryResponse
 import app.sipwise.model.DividendSync
 import app.sipwise.model.EntryKind
 import app.sipwise.model.MarketSummaryResponse
@@ -19,6 +21,8 @@ import app.sipwise.session.EngineClient
 import app.sipwise.session.EngineException
 import app.sipwise.session.LedgerWriter
 import app.sipwise.session.SavedChange
+import java.net.URLEncoder
+import java.time.LocalDate
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -32,8 +36,6 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.jsonPrimitive
-import java.net.URLEncoder
-import java.time.LocalDate
 
 /** What kind of change was saved, so the notice can say it in words. */
 enum class LedgerAction { ENTRY, PRICE, RECEIVED, VOID, BUYS, BUDGET, TARGETS, CORRECTION, TAX, PORTFOLIOS, PICKS }
@@ -107,6 +109,19 @@ class Ledger(
             client.get("/api/market-summary", MarketSummaryResponse.serializer())
         } catch (ignored: ApiRequestException) {
             null
+        }
+    }
+
+    private var directory: List<DirectoryCompany>? = null
+
+    /** The shared company directory for the entry form's search, kept for this unlock; empty while offline. */
+    suspend fun companyDirectory(): List<DirectoryCompany> {
+        directory?.let { return it }
+        val client = api ?: return emptyList()
+        return try {
+            client.get("/api/public-data/companies", DirectoryResponse.serializer()).companies.also { directory = it }
+        } catch (ignored: ApiRequestException) {
+            emptyList()
         }
     }
 

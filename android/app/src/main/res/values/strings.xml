@@ -2,6 +2,7 @@
 <resources>
     <string name="nav_today">Today</string>
     <string name="nav_portfolio">Portfolio</string>
+    <string name="nav_holdings">Holdings</string>
     <string name="nav_activity">Activity</string>
 
     <string name="working">Working…</string>
@@ -132,7 +133,7 @@
         <item quantity="one">%1$d buy suggested</item>
         <item quantity="other">%1$d buys suggested</item>
     </plurals>
-    <string name="actions_title">Next actions</string>
+    <string name="actions_title">Needs you</string>
     <string name="erase_link">Lost both? Erase the vault</string>
     <string name="erase_title">Erase this vault</string>
     <string name="erase_body">If you have lost both your vault password and your recovery key, the data cannot be recovered. You can erase it and start with an empty portfolio. This permanently deletes everything saved for %1$s.</string>
@@ -713,6 +714,8 @@
     <string name="entry_void_body">It stays in your history as voided but no longer counts.</string>
     <string name="entry_void_confirm">Void</string>
     <string name="nav_back">Back</string>
+    <string name="error_retry">Try again</string>
+    <string name="offline_prices">You are offline. Showing the last saved prices.</string>
     <string name="scope_all">All portfolios</string>
     <string name="targets_title">Targets</string>
     <string name="settings_appearance">Appearance</string>
@@ -855,4 +858,26 @@
     <string name="holdings_money_in">Money in per month</string>
     <string name="holdings_money_in_total">Total so far</string>
     <string name="holdings_money_in_description">What you paid in each month over the last year, with the running total.</string>
+    <string name="settings_group_money">Money</string>
+    <string name="settings_group_security">Security and privacy</string>
+    <string name="settings_group_app">App</string>
+    <string name="settings_group_help">Help</string>
+    <string name="settings_hide_amounts">Hide amounts</string>
+    <string name="settings_hide_amounts_hint">Show rupee figures as dots, for when others can see your screen. Percentages stay visible. This setting is for this phone only.</string>
+    <string name="settings_hide_amounts_switch">Hide amounts</string>
+    <string name="settings_feedback">Feedback</string>
+    <string name="settings_feedback_hint">Contact us, report an issue or suggest a feature. Opens the Sipwise website.</string>
+    <string name="settings_feedback_open">Open feedback page</string>
+    <string name="entry_search_company">Search company or symbol</string>
+    <string name="entry_no_company">Nothing matches. Check the symbol, or add it as a new company.</string>
+    <string name="entry_today">Today</string>
+    <string name="entry_yesterday">Yesterday</string>
+    <string name="entry_you_hold">You hold %1$s shares</string>
+    <string name="entry_sell_over">More than you hold (%1$s shares)</string>
+    <string name="entry_use_estimate">Use estimated fees %1$s</string>
+    <string name="entry_change_company">Change company</string>
+    <string name="entry_discard_title">Discard this entry?</string>
+    <string name="entry_discard_body">What you typed has not been saved.</string>
+    <string name="entry_discard">Discard</string>
+    <string name="entry_keep_editing">Keep editing</string>
 </resources>

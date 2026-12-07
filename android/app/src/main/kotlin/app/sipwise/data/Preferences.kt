@@ -3,6 +3,7 @@ package app.sipwise.data
 import android.content.Context
 import androidx.core.content.edit
 import app.sipwise.designsystem.ChartPalette
+import app.sipwise.model.AmountMask
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -23,6 +24,7 @@ private const val PREFS = "sipwise_prefs"
 private const val KEY_APPEARANCE = "appearance"
 private const val KEY_CHART_PALETTE = "chartPalette"
 private const val KEY_PUSH = "pushEnabled"
+private const val KEY_HIDE_AMOUNTS = "hideAmounts"
 private const val KEY_ANALYTICS = "analyticsEnabled"
 
 /** Device preferences (not account data), so they survive sign-out like the Expo app's. */
@@ -39,6 +41,21 @@ class Preferences(context: Context) {
     fun setChartPalette(value: ChartPalette) {
         prefs.edit { putString(KEY_CHART_PALETTE, value.wire) }
         _chartPalette.value = value
+    }
+
+    private val _hideAmounts = MutableStateFlow(prefs.getBoolean(KEY_HIDE_AMOUNTS, false))
+
+    /** Privacy mode: rupee figures show as dots. Per device. */
+    val hideAmounts: StateFlow<Boolean> = _hideAmounts.asStateFlow()
+
+    init {
+        AmountMask.hidden = _hideAmounts.value
+    }
+
+    fun setHideAmounts(value: Boolean) {
+        prefs.edit { putBoolean(KEY_HIDE_AMOUNTS, value) }
+        _hideAmounts.value = value
+        AmountMask.hidden = value
     }
 
     private val _pushEnabled = MutableStateFlow(prefs.getBoolean(KEY_PUSH, false))

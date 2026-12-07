@@ -82,6 +82,8 @@ class TodayViewModel(
         }
     }
 
+    fun retry() = load()
+
     fun load() {
         viewModelScope.launch {
             try {

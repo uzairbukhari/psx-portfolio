@@ -50,6 +50,7 @@ import app.sipwise.designsystem.ChartSeries
 import app.sipwise.designsystem.ChartTable
 import app.sipwise.designsystem.ComboChart
 import app.sipwise.designsystem.DeltaPill
+import app.sipwise.designsystem.ErrorState
 import app.sipwise.designsystem.LabelledMarker
 import app.sipwise.designsystem.ListRow
 import app.sipwise.designsystem.MoneyText
@@ -87,7 +88,7 @@ fun CompanyScreen(
     val ui by viewModel.ui.collectAsStateWithLifecycle()
     val view = ui.view
     if (view == null) {
-        if (ui.error != null) Text(ui.error.orEmpty(), modifier = Modifier.padding(Spacing.gutter)) else ScreenSkeleton()
+        if (ui.error != null) ErrorState(ui.error.orEmpty(), stringResource(R.string.error_retry), onRetry = viewModel::retry) else ScreenSkeleton()
         return
     }
     if (!view.found) {
