@@ -902,7 +902,13 @@ test('asset entries add a new account and its first entry, correct it, and void 
   assert.equal(voided.ok, true, voided.error);
 });
 
-test('a broker statement PDF is read, planned and applied on the device', async () => {
+import { createRequire } from 'node:module';
+const hasPdfjs = (() => {
+  try { createRequire(import.meta.url).resolve('pdfjs-dist/package.json'); return true; } catch { return false; }
+})();
+
+// Needs pdfjs-dist (a root dependency) to build the sample statement text; the Android workflow installs no packages.
+test('a broker statement PDF is read, planned and applied on the device', { skip: !hasPdfjs && 'pdfjs-dist is not installed' }, async () => {
   const { buildLedgerPdf, entries, extractLikeBrowser, deposit, trade } = await import('./helpers/ahl-ledger-fixture.mjs');
   const rows = entries().filter((e) => !/IPOX|DDDD|EEEE/.test(e.narration ?? ''));
   const { text } = await extractLikeBrowser(buildLedgerPdf(rows).bytes);
