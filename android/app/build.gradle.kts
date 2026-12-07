@@ -64,6 +64,7 @@ android {
             dimension = "env"
             applicationIdSuffix = ".staging"
             manifestPlaceholders["deepLinkScheme"] = "sipwise-staging"
+            buildConfigField("String", "DEEP_LINK_SCHEME", "\"sipwise-staging\"")
             resValue("string", "app_name", "Sipwise Staging")
             buildConfigField("String", "API_BASE_URL", "\"https://psx-portfolio-sip-staging.uahmed.workers.dev\"")
             buildConfigField("boolean", "INCLUDE_PRERELEASES", "true")
@@ -72,6 +73,7 @@ android {
         create("production") {
             dimension = "env"
             manifestPlaceholders["deepLinkScheme"] = "sipwise"
+            buildConfigField("String", "DEEP_LINK_SCHEME", "\"sipwise\"")
             resValue("string", "app_name", "Sipwise")
             val api = providers.gradleProperty("apiBaseUrl").orElse("").get()
             buildConfigField("String", "API_BASE_URL", "\"$api\"")
@@ -149,6 +151,8 @@ dependencies {
     implementation(libs.androidx.biometric)
     implementation(libs.androidx.work.runtime)
     implementation(libs.pdfbox.android)
+    implementation(libs.androidx.glance.appwidget)
+    implementation(libs.androidx.glance.material3)
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.messaging)
     testImplementation(kotlin("test"))

@@ -87,6 +87,7 @@ fun MoreScreen(
     val appearance by settings.appearance.collectAsStateWithLifecycle()
     val chartPalette by settings.chartPalette.collectAsStateWithLifecycle()
     val hideAmounts by settings.hideAmounts.collectAsStateWithLifecycle()
+    val widgetAmounts by settings.widgetAmounts.collectAsStateWithLifecycle()
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Spacing.gutter),
         verticalArrangement = Arrangement.spacedBy(Spacing.md),
@@ -139,6 +140,13 @@ fun MoreScreen(
                         context.findFragmentActivity()?.recreate()
                     },
                 )
+            }
+        }
+        SectionCard(R.string.settings_widget) {
+            Text(stringResource(R.string.settings_widget_hint), style = MaterialTheme.typography.bodyMedium)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(stringResource(R.string.settings_widget_switch), style = MaterialTheme.typography.bodyLarge)
+                Switch(checked = widgetAmounts, onCheckedChange = settings::setWidgetAmounts)
             }
         }
         DevicesCard(ui, settings)

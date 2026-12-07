@@ -18,6 +18,7 @@ import app.sipwise.session.ConflictException
 import app.sipwise.session.EngineException
 import app.sipwise.session.VaultLockedException
 import app.sipwise.session.decodeView
+import app.sipwise.widget.WidgetUpdater
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -49,6 +50,13 @@ class SettingsViewModel(
     val hideAmounts: StateFlow<Boolean> = container.preferences.hideAmounts
 
     fun setHideAmounts(value: Boolean) = container.preferences.setHideAmounts(value)
+
+    val widgetAmounts: StateFlow<Boolean> = container.preferences.widgetAmounts
+
+    fun setWidgetAmounts(value: Boolean) {
+        container.preferences.setWidgetAmounts(value)
+        if (!value) viewModelScope.launch { WidgetUpdater.clear(getApplication<Application>()) }
+    }
 
     init {
         viewModelScope.launch { ledger.version.collect { loadSettings() } }

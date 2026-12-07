@@ -73,5 +73,6 @@ class SipwiseApp : Application() {
         container = AppContainer(this)
         container.crashes.install()
         ensureNotificationChannel(this)
+        publishShortcuts(this)
     }
 }

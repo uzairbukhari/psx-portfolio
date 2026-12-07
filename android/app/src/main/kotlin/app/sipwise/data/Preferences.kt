@@ -26,6 +26,7 @@ private const val KEY_CHART_PALETTE = "chartPalette"
 private const val KEY_PUSH = "pushEnabled"
 private const val KEY_HIDE_AMOUNTS = "hideAmounts"
 private const val KEY_ANALYTICS = "analyticsEnabled"
+private const val KEY_WIDGET_AMOUNTS = "widgetAmounts"
 
 /** Device preferences (not account data), so they survive sign-out like the Expo app's. */
 class Preferences(context: Context) {
@@ -56,6 +57,16 @@ class Preferences(context: Context) {
         prefs.edit { putBoolean(KEY_HIDE_AMOUNTS, value) }
         _hideAmounts.value = value
         AmountMask.hidden = value
+    }
+
+    private val _widgetAmounts = MutableStateFlow(prefs.getBoolean(KEY_WIDGET_AMOUNTS, false))
+
+    /** Whether the home-screen widget may show net worth and SIP progress. Off by default: it then shows public market data only. */
+    val widgetAmounts: StateFlow<Boolean> = _widgetAmounts.asStateFlow()
+
+    fun setWidgetAmounts(value: Boolean) {
+        prefs.edit { putBoolean(KEY_WIDGET_AMOUNTS, value) }
+        _widgetAmounts.value = value
     }
 
     private val _pushEnabled = MutableStateFlow(prefs.getBoolean(KEY_PUSH, false))

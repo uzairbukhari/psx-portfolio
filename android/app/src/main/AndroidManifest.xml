@@ -68,6 +68,16 @@
             android:name="com.google.firebase.messaging.default_notification_icon"
             android:resource="@drawable/ic_launcher_monochrome" />
         <receiver
+            android:name=".widget.SipwiseWidgetReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/sipwise_widget_info" />
+        </receiver>
+        <receiver
             android:name=".update.InstallResultReceiver"
             android:exported="false" />
     </application>

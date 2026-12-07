@@ -136,6 +136,7 @@ import app.sipwise.ui.findFragmentActivity
 import app.sipwise.update.UpdateViewModel
 import app.sipwise.vault.VaultUi
 import app.sipwise.vault.VaultViewModel
+import app.sipwise.widget.WidgetUpdater
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 
@@ -443,6 +444,9 @@ private fun MainShell(
             analytics.track(Events.SCREEN_VIEWED, "screen" to it)
         }
     }
+    val todayUi by today.ui.collectAsStateWithLifecycle()
+    val widgetAmounts by container.preferences.widgetAmounts.collectAsStateWithLifecycle()
+    LaunchedEffect(todayUi.market, todayUi.overview, todayUi.sip, widgetAmounts) { WidgetUpdater.publish(context, todayUi, widgetAmounts) }
     val ledgerVersion by unlocked.ledger.version.collectAsStateWithLifecycle()
     LaunchedEffect(ledgerVersion) { ReminderSync.run(context, unlocked.ledger.engine) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { scope.launch { unlocked.ledger.refreshPublic() } }
