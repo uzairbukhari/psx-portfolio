@@ -29,7 +29,6 @@ import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardColors
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -495,12 +494,15 @@ fun SipwiseNavRail(
 ) {
     NavigationRail(modifier, containerColor = MaterialTheme.colorScheme.background) {
         if (showAdd) {
-            FloatingActionButton(
-                onClick = onAdd,
-                containerColor = BrandColors.button,
-                contentColor = Color.White,
-                modifier = Modifier.padding(vertical = Spacing.md),
-            ) { Icon(Icons.Outlined.Add, contentDescription = addDescription) }
+            Box(
+                Modifier
+                    .padding(vertical = Spacing.md)
+                    .size(52.dp)
+                    .clip(RoundedCornerShape(ADD_RADIUS.dp))
+                    .background(BrandColors.button)
+                    .clickable(onClickLabel = addDescription, onClick = onAdd),
+                contentAlignment = Alignment.Center,
+            ) { Icon(Icons.Outlined.Add, contentDescription = addDescription, tint = Color.White) }
         }
         for (item in items) {
             NavigationRailItem(
