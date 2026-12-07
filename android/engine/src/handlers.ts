@@ -575,7 +575,7 @@ const handlers: Record<string, Handler> = {
     const account = viewAccount();
     const parts = scope === ALL_PORTFOLIOS ? account.portfolios : account.portfolios.filter((x) => x.id === scope);
     const others = assetActivity(parts, parts.length > 1);
-    const all = [...activityEntries(dashboardPortfolio(account, scope)), ...others].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : a.id < b.id ? 1 : -1));
+    const all = [...activityEntries(dashboardPortfolio(account, scope)), ...others].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
     const entries = filterActivity(all, filter, query);
     return { count: entries.length, sections: groupByMonth(entries) };
   },
