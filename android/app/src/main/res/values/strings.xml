@@ -170,8 +170,6 @@
     <string name="entry_kind_opening">Opening balance</string>
     <string name="entry_kind_dividend">Dividend</string>
     <string name="entry_kind_split">Split</string>
-    <string name="entry_company">Company</string>
-    <string name="entry_new_company">New company</string>
     <string name="entry_new_company_option">+ New company</string>
     <string name="entry_symbol">PSX symbol</string>
     <string name="entry_company_name">Company name</string>
@@ -604,7 +602,6 @@
     <string name="inbox_delete">Delete</string>
     <string name="inbox_keep">Keep them</string>
     <string name="insights_title">Insights</string>
-    <string name="insights_open">Insights</string>
     <string name="insights_summary">Summary</string>
     <string name="insights_priced_value">Market value of priced holdings</string>
     <string name="insights_gain_unknown">Unrealised gain not yet known</string>
@@ -715,7 +712,6 @@
     <string name="entry_void_confirm">Void</string>
     <string name="nav_back">Back</string>
     <string name="error_retry">Try again</string>
-    <string name="offline_prices">You are offline. Showing the last saved prices.</string>
     <string name="scope_all">All portfolios</string>
     <string name="targets_title">Targets</string>
     <string name="settings_appearance">Appearance</string>
@@ -908,7 +904,7 @@
     <string name="import_choose">Choose a PDF</string>
     <string name="import_reading">Reading the statement…</string>
     <string name="import_review_title">Check before importing</string>
-    <string name="import_summary">%1$s: %2$d new trades, %3$d already in your portfolio.</string>
+    <string name="import_summary">%1$s · New: %2$d · Already added: %3$d</string>
     <string name="import_nothing_new">Everything in this statement is already in your portfolio.</string>
     <string name="import_new_companies">New companies will be added: %1$s</string>
     <string name="import_all_remaining">Import all unclear rows</string>
@@ -924,7 +920,7 @@
     <string name="import_status_removed">you removed this before</string>
     <string name="import_status_adjustment">balance differs</string>
     <string name="import_done_title">Imported</string>
-    <string name="import_done_body">%1$d rows from %2$s were added. Undo is available from the banner.</string>
+    <string name="import_done_body">Rows added from %2$s: %1$d. Undo is available from the banner.</string>
     <string name="import_done">Done</string>
     <string name="reminders_channel_name">Reminders</string>
     <string name="reminders_channel_description">Your SIP day and zakat dates. They never show amounts.</string>

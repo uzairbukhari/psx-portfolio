@@ -154,7 +154,10 @@ dependencies {
     implementation(libs.androidx.lifecycle.process)
     implementation(libs.androidx.biometric)
     implementation(libs.androidx.work.runtime)
-    implementation(libs.pdfbox.android)
+    // Its own Bouncy Castle copies clash with the one :core:vault uses and are only needed for public-key encrypted PDFs.
+    implementation(libs.pdfbox.android) {
+        exclude(group = "org.bouncycastle")
+    }
     implementation(libs.androidx.glance.appwidget)
     implementation(libs.androidx.glance.material3)
     implementation(platform(libs.firebase.bom))

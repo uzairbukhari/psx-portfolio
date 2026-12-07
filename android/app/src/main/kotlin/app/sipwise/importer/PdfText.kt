@@ -38,6 +38,9 @@ object PdfText {
                 PDDocument.load(bytes).use { doc -> extract(doc) }
             } catch (e: IOException) {
                 throw PdfReadException(UNREADABLE, e)
+            } catch (e: LinkageError) {
+                // An encrypted PDF needs the Bouncy Castle parts left out of this build.
+                throw PdfReadException(UNREADABLE, e)
             }
         }
 
