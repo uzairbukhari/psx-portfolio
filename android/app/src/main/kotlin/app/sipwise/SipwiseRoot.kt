@@ -66,6 +66,7 @@ import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -394,6 +395,46 @@ private fun LedgerNotices(
     }
 }
 
+/** Everything the shell does in the background while unlocked: open links, track screens, refresh the widget and reminders. */
+@Composable
+private fun ShellEffects(
+    nav: NavHostController,
+    entry: NavBackStackEntry?,
+    unlocked: VaultUi.Unlocked,
+    today: TodayViewModel,
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val container = (context.applicationContext as SipwiseApp).container
+    val analytics = container.analytics
+    val link by container.pendingLink.collectAsStateWithLifecycle()
+    LaunchedEffect(link) {
+        link?.let { nav.navigate(routeFor(it)) { launchSingleTop = true } }
+        container.pendingLink.value = null
+    }
+    val statement by container.pendingStatement.collectAsStateWithLifecycle()
+    LaunchedEffect(statement) {
+        if (statement != null) nav.navigate(ImportRoute) { launchSingleTop = true }
+    }
+    LaunchedEffect(Unit) {
+        analytics.track(Events.APP_OPENED)
+        container.crashes.reportPending(analytics)
+    }
+    LaunchedEffect(entry?.destination?.route) {
+        screenName(entry?.destination)?.let {
+            container.crashes.screen = it
+            analytics.track(Events.SCREEN_VIEWED, "screen" to it)
+        }
+    }
+    val todayUi by today.ui.collectAsStateWithLifecycle()
+    val widgetAmounts by container.preferences.widgetAmounts.collectAsStateWithLifecycle()
+    LaunchedEffect(todayUi.market, todayUi.overview, todayUi.sip, widgetAmounts) { WidgetUpdater.publish(context, todayUi, widgetAmounts) }
+    val ledgerVersion by unlocked.ledger.version.collectAsStateWithLifecycle()
+    LaunchedEffect(ledgerVersion) { ReminderSync.run(context, unlocked.ledger.engine) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { scope.launch { unlocked.ledger.refreshPublic() } }
+    LaunchedEffect(Unit) { container.syncPush() }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun MainShell(
@@ -422,39 +463,12 @@ private fun MainShell(
     val scopes: ScopeViewModel =
         viewModel(key = "ScopeViewModel-$gen", factory = viewModelFactory { initializer { ScopeViewModel(unlocked.ledger) } })
     val snackbar = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
     val context = LocalContext.current
     LedgerNotices(unlocked.ledger, snackbar)
     val updates: UpdateViewModel = viewModel()
     UpdatePrompt(updates, includePrereleases = user.role == "super_admin")
     val container = (context.applicationContext as SipwiseApp).container
-    val analytics = container.analytics
-    val link by container.pendingLink.collectAsStateWithLifecycle()
-    LaunchedEffect(link) {
-        link?.let { nav.navigate(routeFor(it)) { launchSingleTop = true } }
-        container.pendingLink.value = null
-    }
-    val statement by container.pendingStatement.collectAsStateWithLifecycle()
-    LaunchedEffect(statement) {
-        if (statement != null) nav.navigate(ImportRoute) { launchSingleTop = true }
-    }
-    LaunchedEffect(Unit) {
-        analytics.track(Events.APP_OPENED)
-        container.crashes.reportPending(analytics)
-    }
-    LaunchedEffect(entry?.destination?.route) {
-        screenName(entry?.destination)?.let {
-            container.crashes.screen = it
-            analytics.track(Events.SCREEN_VIEWED, "screen" to it)
-        }
-    }
-    val todayUi by today.ui.collectAsStateWithLifecycle()
-    val widgetAmounts by container.preferences.widgetAmounts.collectAsStateWithLifecycle()
-    LaunchedEffect(todayUi.market, todayUi.overview, todayUi.sip, widgetAmounts) { WidgetUpdater.publish(context, todayUi, widgetAmounts) }
-    val ledgerVersion by unlocked.ledger.version.collectAsStateWithLifecycle()
-    LaunchedEffect(ledgerVersion) { ReminderSync.run(context, unlocked.ledger.engine) }
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { scope.launch { unlocked.ledger.refreshPublic() } }
-    LaunchedEffect(Unit) { (context.applicationContext as SipwiseApp).container.syncPush() }
+    ShellEffects(nav, entry, unlocked, today)
     val onAddScreen = listOf(AddEntry::class, AssetEntryRoute::class, ImportRoute::class, Targets::class).any { entry?.destination?.hasRoute(it) == true }
     var showAddSheet by remember { mutableStateOf(false) }
     val noAddButton = listOf(CompanyRoute::class, More::class, Portfolios::class, Picks::class, Inbox::class, Insights::class, ZakatRoute::class).any { entry?.destination?.hasRoute(it) == true }
