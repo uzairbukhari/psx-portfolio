@@ -51,7 +51,7 @@ export function assetActivity(parts: Part[], labelled: boolean): ActivityEntry[]
       lines(asset).map((l) => ({
         id: assetLineId(part.id, asset.id, l.id),
         date: l.date,
-        kind: 'asset',
+        kind: 'asset' as unknown as ActivityEntry['kind'], // not in the phone's union; the Activity filters read it as a string
         ticker: l.ticker,
         title: l.title,
         detail: labelled ? `${part.name} · ${l.detail}` : l.detail,
