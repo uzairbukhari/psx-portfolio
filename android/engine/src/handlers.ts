@@ -109,7 +109,7 @@ import { valueCurrency, type CurrencyAsset } from '../../../lib/currency.ts';
 import { cashBalance, type CashAsset } from '../../../lib/cash.ts';
 import type { FxRateRow } from '../../../lib/fx-rates.ts';
 import { valueFund, type FundAsset } from '../../../lib/funds.ts';
-import { dueEntries, planValue, type PlanAsset, type PlanNavRow } from '../../../lib/plans.ts';
+import { dueEntries, PAK_QATAR_SUBFUNDS, planValue, type PlanAsset, type PlanNavRow } from '../../../lib/plans.ts';
 import { tolaFromGrams, type MetalRateRow } from '../../../lib/metal-rates.ts';
 import type { FundNavRow } from '../../../lib/mufap.ts';
 
@@ -626,7 +626,7 @@ const handlers: Record<string, Handler> = {
         locked: Boolean(p.locked),
         accounts: (p.portfolio.assets ?? []).map((a) => ({ id: a.id, kind: a.kind, name: a.name, currency: a.kind === 'currency' ? a.currency : '', metal: a.kind === 'metal' ? a.metal : '', provider: a.kind === 'plan' ? a.provider : '' })),
       })),
-      subFunds: PAK_QATAR_SUBFUNDS.map((f) => ({ id: f.id, name: f.name })),
+      subFunds: PAK_QATAR_SUBFUNDS.map((f: { id: string; name: string }) => ({ id: f.id, name: f.name })),
     };
   },
 
