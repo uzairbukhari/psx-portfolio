@@ -43,7 +43,7 @@ export function soldOutPositions(p: Portfolio, held: Holding[]): Holding[] {
 export type ActivityEntry = {
   id: string;
   date: string;
-  kind: 'opening' | 'buy' | 'sell' | 'adjustment' | 'dividend' | 'split' | 'asset';
+  kind: 'opening' | 'buy' | 'sell' | 'adjustment' | 'dividend' | 'split';
   ticker: string;
   title: string;
   detail: string;

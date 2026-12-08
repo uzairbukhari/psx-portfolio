@@ -51,7 +51,7 @@ export function assetActivity(parts: Part[], labelled: boolean): ActivityEntry[]
       lines(asset).map((l) => ({
         id: assetLineId(part.id, asset.id, l.id),
         date: l.date,
-        kind: 'asset',
+        kind: 'asset' as ActivityEntry['kind'],
         ticker: l.ticker,
         title: l.title,
         detail: labelled ? `${part.name} · ${l.detail}` : l.detail,
