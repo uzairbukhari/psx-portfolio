@@ -3,3 +3,7 @@
 -keep class org.bouncycastle.crypto.generators.Argon2BytesGenerator { *; }
 -keep class org.bouncycastle.crypto.params.Argon2Parameters { *; }
 -dontwarn org.bouncycastle.**
+# pdfbox-android reads statement PDFs on the phone; its optional JPEG 2000 decoder is not shipped.
+-dontwarn com.gemalto.jp2.**
+-dontwarn com.tom_roush.pdfbox.**
+-keep class com.tom_roush.pdfbox.** { *; }

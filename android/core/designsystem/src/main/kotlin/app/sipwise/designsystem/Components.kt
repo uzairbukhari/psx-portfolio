@@ -32,6 +32,8 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -478,6 +480,38 @@ fun FloatingNavBar(
             }
         }
         for (item in right) NavItem(item, Modifier.weight(1f))
+    }
+}
+
+/** The same four destinations as a rail down the side, for tablets, foldables and landscape (width 600dp and up). */
+@Composable
+fun SipwiseNavRail(
+    items: List<NavItemSpec>,
+    addDescription: String,
+    onAdd: () -> Unit,
+    modifier: Modifier = Modifier,
+    showAdd: Boolean = true,
+) {
+    NavigationRail(modifier, containerColor = MaterialTheme.colorScheme.background) {
+        if (showAdd) {
+            Box(
+                Modifier
+                    .padding(vertical = Spacing.md)
+                    .size(52.dp)
+                    .clip(RoundedCornerShape(ADD_RADIUS.dp))
+                    .background(BrandColors.button)
+                    .clickable(onClickLabel = addDescription, onClick = onAdd),
+                contentAlignment = Alignment.Center,
+            ) { Icon(Icons.Outlined.Add, contentDescription = addDescription, tint = Color.White) }
+        }
+        for (item in items) {
+            NavigationRailItem(
+                selected = item.selected,
+                onClick = item.onClick,
+                icon = { Icon(item.icon, contentDescription = null) },
+                label = { Text(item.label) },
+            )
+        }
     }
 }
 

@@ -6,7 +6,41 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
 @Serializable
-data class EntryCompany(val ticker: String, val name: String, val sector: String = "")
+data class EntryCompany(
+    val ticker: String,
+    val name: String,
+    val sector: String = "",
+    /** The last saved price as typed text, ready for the price box; empty when none is known. */
+    val price: String = "",
+    /** Shares held now, for the Sell check. */
+    val held: Double = 0.0,
+)
+
+/** One company of the shared PSX directory (`/api/public-data/companies`). */
+@Serializable
+data class DirectoryCompany(val ticker: String, val name: String, val sector: String = "")
+
+@Serializable
+data class DirectoryResponse(val companies: List<DirectoryCompany> = emptyList())
+
+/** Pick-list matches for [query]: ticker prefix first, then ticker or name contains; at most [limit]. */
+fun searchDirectory(
+    companies: List<DirectoryCompany>,
+    query: String,
+    limit: Int = 8,
+): List<DirectoryCompany> {
+    val q = query.trim().lowercase()
+    if (q.isEmpty()) return emptyList()
+
+    fun rank(c: DirectoryCompany): Int =
+        when {
+            c.ticker.lowercase().startsWith(q) -> 0
+            c.ticker.lowercase().contains(q) -> 1
+            c.name.lowercase().contains(q) -> 2
+            else -> 3
+        }
+    return companies.filter { rank(it) < 3 }.sortedWith(compareBy({ rank(it) }, { it.ticker })).take(limit)
+}
 
 @Serializable
 data class EntryPortfolio(
@@ -22,7 +56,14 @@ data class EntryOptions(val today: String, val month: String, val portfolios: Li
 
 /** Live totals under the form, e.g. "Total cost including fees". */
 @Serializable
-data class EntryTotals(val gross: Double, val fees: Double, val total: Double, val label: String)
+data class EntryTotals(
+    val gross: Double,
+    val fees: Double,
+    val total: Double,
+    val label: String,
+    /** A broker-rate estimate of the fees, offered when the fee box is empty. */
+    val estimatedFees: Double? = null,
+)
 
 enum class EntryKind(val wire: String) {
     BUY("buy"),

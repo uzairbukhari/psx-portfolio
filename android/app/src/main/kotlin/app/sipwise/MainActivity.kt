@@ -1,6 +1,7 @@
 package app.sipwise
 
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.compose.setContent
@@ -50,9 +51,30 @@ class MainActivity : FragmentActivity() {
 
     /** A `sipwise://` link or a tapped notification waits in the container until the unlocked app can open it. */
     private fun handleLink(intent: Intent?) {
+        sharedPdf(intent)?.let {
+            (application as SipwiseApp).container.pendingStatement.value = it.toString()
+            return
+        }
         val data = intent?.data
         val target =
-            if (data != null) parseDeepLink(data.host, data.pathSegments.orEmpty()) else pushTarget(intent?.getStringExtra("kind"))
+            if (data != null) parseDeepLink(data.host.takeUnless { data.scheme == "https" }, data.pathSegments.orEmpty()) else pushTarget(intent?.getStringExtra("kind"))
         if (target != null) (application as SipwiseApp).container.pendingLink.value = target
+    }
+
+    /** A PDF sent to the app from a share sheet, or opened with it from a file manager or a mail app. */
+    @Suppress("DEPRECATION")
+    private fun sharedPdf(intent: Intent?): Uri? {
+        if (intent == null) return null
+        val isPdf = intent.type == "application/pdf"
+        return when {
+            intent.action == Intent.ACTION_SEND && isPdf ->
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
+                } else {
+                    intent.getParcelableExtra(Intent.EXTRA_STREAM)
+                }
+            intent.action == Intent.ACTION_VIEW && isPdf -> intent.data
+            else -> null
+        }
     }
 }

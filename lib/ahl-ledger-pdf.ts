@@ -12,6 +12,7 @@
 //  - the unit rate printed on a row is fee-inclusive, so gross cash is rebuilt from net cash and the
 //    disclosed components, and the unit price is snapped to a PSX tick only when that reproduces the
 //    reported cash within currency rounding.
+import { sha256 } from './sha256.ts';
 import { executionDateFromSettlement, SETTLEMENT_T1_FROM } from './psx-calendar.ts';
 
 const MONTHS: Record<string, string> = {
@@ -89,11 +90,18 @@ function isoDate(text: string): string | null {
   return new Date(`${iso}T00:00:00Z`).toISOString().slice(0, 10) === iso ? iso : null;
 }
 
+const fingerprintBytes = (accountCode: string) => new TextEncoder().encode(`psx-portfolio:ahl-ledger:${accountCode.trim().toUpperCase()}`);
+const shortHex = (digest: Uint8Array) => [...digest].slice(0, 6).map((b) => b.toString(16).padStart(2, '0')).join('');
+
 async function fingerprint(accountCode: string) {
-  const bytes = new TextEncoder().encode(`psx-portfolio:ahl-ledger:${accountCode.trim().toUpperCase()}`);
-  const digest = await crypto.subtle.digest('SHA-256', bytes);
-  return [...new Uint8Array(digest)].slice(0, 6).map((b) => b.toString(16).padStart(2, '0')).join('');
+  return shortHex(new Uint8Array(await crypto.subtle.digest('SHA-256', fingerprintBytes(accountCode))));
 }
+
+/** The same fingerprint without Web Crypto, for the phone's JavaScript sandbox. */
+const fingerprintSync = (accountCode: string) => shortHex(sha256(fingerprintBytes(accountCode)));
+
+/** The account code of page 1's heading, found the same way the parser does, so its fingerprint can be made first. */
+const firstAccountCode = (text: string) => /\b([A-Z]{2}\d{3,})\s+Date\s*:\s*\d{1,2}-[A-Za-z]{3}-\d{4}/.exec(text)?.[1];
 
 const ROW_START = /^([A-Z]{2}) ?(\d{3,}) (\d{1,2}-[A-Za-z]{3}-\d{2}) (.+)$/;
 const MONEY = String.raw`-?\d{1,3}(?:,\d{3})*\.\d{2}|-?\d+\.\d{2}`;
@@ -116,6 +124,17 @@ function classify(voucher: string, narration: string, debit: number, credit: num
 type Draft = { page: number; voucher: string; vch: string; first: string; tail: string[] };
 
 export async function parseAhlLedgerText(text: string, expectedPages?: number): Promise<AhlLedgerStatement> {
+  const code = firstAccountCode(text);
+  const print = code ? await fingerprint(code) : '';
+  return parseAhlLedgerCore(text, expectedPages, () => print);
+}
+
+/** The same parse for a place with no Web Crypto (the phone). */
+export function parseAhlLedgerTextSync(text: string, expectedPages?: number): AhlLedgerStatement {
+  return parseAhlLedgerCore(text, expectedPages, fingerprintSync);
+}
+
+function parseAhlLedgerCore(text: string, expectedPages: number | undefined, fingerprintFor: (accountCode: string) => string): AhlLedgerStatement {
   if (!/Arif\s+Habib\s+Limited/i.test(text) || !/Client\s+Ledger/i.test(text))
     throw Error('This is not an Arif Habib Limited Client Ledger PDF.');
   const parts = text.split(/\n?--- PDF PAGE (\d+) ---\n/);
@@ -184,7 +203,7 @@ export async function parseAhlLedgerText(text: string, expectedPages?: number): 
   if (!totals) throw Error('The ledger is incomplete: the closing totals line is missing (a page may be cut off).');
   if (totalsPage !== pageTexts.length) throw Error('The closing totals are not on the last page.');
 
-  const fingerprintValue = await fingerprint(accountCode);
+  const fingerprintValue = fingerprintFor(accountCode);
   const rows: LedgerRow[] = [];
   const trades: StatementTrade[] = [];
   const warnings: string[] = [];

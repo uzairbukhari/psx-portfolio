@@ -28,6 +28,11 @@ import { filterActivity, groupByMonth, type ActivityFilter } from '../../../mobi
 import { mutateAccount, mutateBlueprint, mutateZakat } from './mutate.ts';
 import { MANUAL_KINDS, PAYMENT_KINDS, activePayments, hijriLabel, manualLabel, paidSteps, lockPending, shouldRecordTrail, toHijri, upcomingReminders, yearDue, zakatBreakdown, zakatProgress, type ZakatBook } from '../../../lib/zakat.ts';
 import { tradeTotals, filterCompanies } from '../../../mobile/src/data/entry-form.ts';
+import { assetActivity, assetEntryForm } from './assets-activity.ts';
+import { parseStatementText, planStatement, type Decisions, type ParsedStatement } from './import-statement.ts';
+import { estimateFees } from '../../../lib/fees.ts';
+import { allocationTree } from '../../../lib/insights.ts';
+import { BUCKET_ROLES, HEDGE_TARGET, allocationBuckets, budgetCompletion, concentrationAction, dropImpact, hedgeStatus, moneyInEvents, monthStrip, nextMoneyStep, sipStreak } from '../../../lib/insights-guided.ts';
 import { buildPlan, currentMonth, monthBuys, unifiedPlanSource } from '../../../mobile/src/data/sip.ts';
 import { parseReview, type ReviewRow } from '../../../mobile/src/data/record-buys.ts';
 import { parseNumber } from '../../../mobile/src/data/mutations.ts';
@@ -90,7 +95,7 @@ import {
   type SipClass,
   type SipLevers,
 } from '../../../lib/sip-blueprint.ts';
-import { LONG_RUN_INFLATION, classWeights, rowHint, sipView } from '../../../lib/sip-blueprint-data.ts';
+import { LONG_RUN_INFLATION, classWeights, rowHint, sipMonthState, sipView } from '../../../lib/sip-blueprint-data.ts';
 import {
   MAX_LOOK_AHEAD,
   compareScenarios,
@@ -171,6 +176,8 @@ const sipRates = () => ({ metalRates, fundNavs, fxRates });
 /** An `asOf` the caller passed, or today when it was left out or is not a date. */
 const isoOr = (value: unknown, fallback: string): string => (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : fallback);
 
+/** An argument that arrives as JSON text (the app passes strings only) or already parsed. */
+const json = (v: unknown): unknown => (typeof v === 'string' ? JSON.parse(v) : v);
 const text = (args: Args, key: string): string => {
   const value = args[key];
   if (typeof value !== 'string') throw new Error(`Missing ${key}.`);
@@ -570,8 +577,72 @@ const handlers: Record<string, Handler> = {
     const scope = typeof args.scope === 'string' ? args.scope : ALL_PORTFOLIOS;
     const filter = (typeof args.filter === 'string' ? args.filter : 'all') as ActivityFilter;
     const query = typeof args.query === 'string' ? args.query : '';
-    const entries = filterActivity(activityEntries(dashboardPortfolio(viewAccount(), scope)), filter, query);
+    const account = viewAccount();
+    const parts = scope === ALL_PORTFOLIOS ? account.portfolios : account.portfolios.filter((x) => x.id === scope);
+    const others = assetActivity(parts, parts.length > 1);
+    const all = [...activityEntries(dashboardPortfolio(account, scope)), ...others].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+    const entries = filterActivity(all, filter, query);
     return { count: entries.length, sections: groupByMonth(entries) };
+  },
+
+  // One entry of a cash, currency, gold, fund or plan account, as the edit form needs it.
+  'asset.entry.get': (args) => {
+    const account = requireAccount();
+    const owner = account.portfolios.find((x) => x.id === text(args, 'portfolio'));
+    if (!owner) return { found: false };
+    const form = assetEntryForm(owner.portfolio, text(args, 'assetId'), text(args, 'entryId'));
+    return { ...form, portfolioId: owner.id, readOnly: owner.locked ? 'This portfolio is locked. Unlock it in Settings → Portfolios.' : null };
+  },
+
+  // Reads the text of a broker statement PDF. The parsed statement goes back to the app, which hands it to import.plan.
+  'import.parse': (args) => {
+    try {
+      const parsed = parseStatementText(text(args, 'text'));
+      return { ok: true, parsed };
+    } catch (e) {
+      return { ok: false, error: e instanceof Error ? e.message : String(e) };
+    }
+  },
+
+  // What importing the parsed statement into one portfolio would do, given the user's per-row decisions.
+  'import.plan': (args) => {
+    const owner = requireAccount().portfolios.find((x) => x.id === text(args, 'portfolio'));
+    if (!owner) return { ok: false, error: 'Choose a portfolio.' };
+    try {
+      return { ok: true, plan: planStatement(owner.portfolio, json(args.parsed) as ParsedStatement, (json(args.decisions) ?? {}) as Decisions) };
+    } catch (e) {
+      return { ok: false, error: e instanceof Error ? e.message : String(e) };
+    }
+  },
+
+  // Accounts the add sheet can add to, per writable portfolio, and the lists its pickers need.
+  'assets.options': () => {
+    const account = requireAccount();
+    return {
+      today: today(),
+      portfolios: account.portfolios.map((p) => ({
+        id: p.id,
+        name: p.name,
+        locked: Boolean(p.locked),
+        accounts: (p.portfolio.assets ?? []).map((a) => ({ id: a.id, kind: a.kind, name: a.name, currency: a.kind === 'currency' ? a.currency : '', metal: a.kind === 'metal' ? a.metal : '', provider: a.kind === 'plan' ? a.provider : '' })),
+      })),
+      subFunds: PAK_QATAR_SUBFUNDS.map((f) => ({ id: f.id, name: f.name })),
+    };
+  },
+
+  // The dates the phone should remind about, worked out here and then scheduled as plain local notifications with no
+  // amounts in them: the SIP day (when the plan's reminder switch is on) and the zakat reminders.
+  'reminders.view': (args) => {
+    const account = viewAccount();
+    const asOf = isoOr(args.asOf, today());
+    const b = accountSipBlueprint(account);
+    let sip: { day: number; complete: boolean; month: string } | null = null;
+    if (b && b.notify) {
+      const st = sipMonthState(b, account.portfolios, asOf, sipRates());
+      sip = { day: Math.min(28, Math.max(1, b.day ?? 1)), complete: st.progress.planned > 0 && st.progress.planned - st.progress.done <= 0, month: st.month };
+    }
+    const book = accountZakat(account);
+    return { asOf, sip, zakat: book ? upcomingReminders(book, asOf).map((r) => ({ id: r.id, date: r.date, title: r.title, body: r.body })) : [] };
   },
 
   // One company: position, expected and received dividends, and its ledger lines.
@@ -1105,6 +1176,41 @@ const handlers: Record<string, Handler> = {
     };
   },
 
+  // The Guided Insights cards: SIP habit, the three buckets, concentration and the hedge share. Every figure is
+  // worked out on the phone from the ledger and the public rates it already holds.
+  'guided.view': (args) => {
+    const parts = scopeParts(args);
+    if (!parts.length) return null;
+    const asOf = today();
+    const opts = { metalRates, fundNavs, fxRates };
+    const flows = moneyInEvents(parts, asOf, opts);
+    const budgets: Record<string, number> = {};
+    for (const part of parts) for (const [month, amount] of Object.entries(part.portfolio.budgets ?? {})) budgets[month] = (budgets[month] ?? 0) + amount;
+    const { buckets, total } = allocationBuckets(parts, asOf, opts);
+    const stockLeaves = allocationTree(parts, asOf, opts)
+      .root.filter((n) => n.classKey === 'stocks')
+      .flatMap((n) => (n.children ?? []).flatMap((s) => s.children ?? []))
+      .map((l) => ({ name: l.name, value: l.value, ticker: l.ticker }));
+    const conc = concentrationAction(stockLeaves);
+    const hedge = buckets.find((b) => b.key === 'hedge');
+    const moneyIn = flows.reduce((n, f) => n + f.amount, 0);
+    const completion = budgetCompletion(budgets, flows, asOf, 6);
+    return {
+      asOf,
+      total,
+      streak: sipStreak(flows, asOf),
+      strip: monthStrip(flows, asOf, 12),
+      completion: { average: completion.average, months: completion.months.length },
+      buckets: buckets.map((b) => ({ key: b.key, label: b.label, role: BUCKET_ROLES[b.key], value: b.value, share: b.share, assumed: b.assumed })),
+      concentration: {
+        over: conc.over.slice(0, 3).map((o) => ({ name: o.name, ticker: o.ticker ?? '', share: o.share, drop: dropImpact(o.share) })),
+        under: conc.under.slice(0, 3).map((u) => ({ name: u.name, ticker: u.ticker ?? '', share: u.share })),
+      },
+      hedge: { share: hedge?.share ?? 0, status: hedgeStatus(hedge?.share ?? 0), min: HEDGE_TARGET.min, max: HEDGE_TARGET.max },
+      step: nextMoneyStep(moneyIn),
+    };
+  },
+
   // Insights: the report sections (allocation, sectors, targets, gain by company, buying by month, income).
   'insights.view': (args) => {
     const portfolio = dashboardPortfolio(viewAccount(), typeof args.scope === 'string' ? args.scope : ALL_PORTFOLIOS);
@@ -1215,19 +1321,34 @@ const handlers: Record<string, Handler> = {
       today: today(),
       month: currentMonth(),
       sectors: SECTORS,
-      portfolios: account.portfolios.map((p) => ({
-        id: p.id,
-        name: p.name,
-        locked: Boolean(p.locked),
-        companies: filterCompanies(p.portfolio.companies, query).map((c) => ({ ticker: c.ticker, name: c.name, sector: c.sector })),
-      })),
+      portfolios: account.portfolios.map((p) => {
+        const held = new Map(safeHoldings(p.portfolio).held.map((h) => [h.ticker, h.shares] as const));
+        return {
+          id: p.id,
+          name: p.name,
+          locked: Boolean(p.locked),
+          companies: filterCompanies(p.portfolio.companies, query).map((c) => ({
+            ticker: c.ticker,
+            name: c.name,
+            sector: c.sector,
+            // Last saved price (a string, ready for the price box) and shares held now, for the pick list and the Sell check.
+            price: p.portfolio.quotes[c.ticker]?.price ? String(p.portfolio.quotes[c.ticker].price) : '',
+            held: held.get(c.ticker) ?? 0,
+          })),
+        };
+      }),
     };
   },
 
   // Live totals under the form: "Total cost including fees" and so on.
   'entry.totals': (args) => {
     const n = (key: string) => (typeof args[key] === 'string' && args[key] !== '' ? Number(args[key]) : null);
-    return tradeTotals(text(args, 'kind') as 'buy' | 'sell' | 'opening', n('shares'), n('price'), n('fees'));
+    const kind = text(args, 'kind') as 'buy' | 'sell' | 'opening';
+    const totals = tradeTotals(kind, n('shares'), n('price'), n('fees'));
+    if (!totals) return null;
+    // A broker-rate estimate (editable default rates, never a rule) the form offers when the fee box is empty.
+    const estimate = kind === 'opening' ? null : estimateFees(n('shares') ?? 0, n('price') ?? 0);
+    return { ...totals, estimatedFees: estimate ? estimate.total : null };
   },
 };
 

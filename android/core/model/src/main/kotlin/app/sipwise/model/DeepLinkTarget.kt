@@ -20,6 +20,12 @@ sealed interface DeepLinkTarget {
 
     data object Targets : DeepLinkTarget
 
+    data object Add : DeepLinkTarget
+
+    data object Import : DeepLinkTarget
+
+    data object Zakat : DeepLinkTarget
+
     data class Company(val ticker: String) : DeepLinkTarget
 }
 
@@ -41,6 +47,9 @@ fun parseDeepLink(
         "plan", "sip" -> DeepLinkTarget.Plan
         "picks" -> DeepLinkTarget.Picks
         "targets" -> DeepLinkTarget.Targets
+        "add" -> DeepLinkTarget.Add
+        "import" -> DeepLinkTarget.Import
+        "zakat" -> DeepLinkTarget.Zakat
         "activity", "history" -> DeepLinkTarget.Activity
         "more", "account" -> DeepLinkTarget.More
         "inbox", "alerts" -> DeepLinkTarget.Inbox
@@ -54,5 +63,7 @@ fun parseDeepLink(
 fun pushTarget(kind: String?): DeepLinkTarget? =
     when (kind) {
         "market-update", "test" -> DeepLinkTarget.Inbox
+        "sip-reminder" -> DeepLinkTarget.Plan
+        "zakat-reminder" -> DeepLinkTarget.Zakat
         else -> null
     }

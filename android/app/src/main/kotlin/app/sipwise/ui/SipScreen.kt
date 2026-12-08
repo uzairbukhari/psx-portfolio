@@ -45,6 +45,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.sipwise.R
 import app.sipwise.designsystem.BrandColors
 import app.sipwise.designsystem.DeltaPill
+import app.sipwise.designsystem.ErrorState
 import app.sipwise.designsystem.HabitSquare
 import app.sipwise.designsystem.HabitState
 import app.sipwise.designsystem.MixBar
@@ -82,7 +83,7 @@ fun SipScreen(
     val ui by viewModel.ui.collectAsStateWithLifecycle()
     val view = ui.view
     if (view == null) {
-        if (ui.error != null) Text(ui.error.orEmpty(), modifier = Modifier.padding(Spacing.gutter)) else ScreenSkeleton()
+        if (ui.error != null) ErrorState(ui.error.orEmpty(), stringResource(R.string.error_retry), onRetry = viewModel::retry) else ScreenSkeleton()
         return
     }
     if (view.setup) {

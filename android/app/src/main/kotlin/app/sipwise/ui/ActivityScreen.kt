@@ -22,6 +22,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.sipwise.R
 import app.sipwise.designsystem.EmptyState
+import app.sipwise.designsystem.ErrorState
 import app.sipwise.designsystem.ListRow
 import app.sipwise.designsystem.MoneyText
 import app.sipwise.designsystem.ScreenSkeleton
@@ -60,7 +61,7 @@ fun ActivityScreen(
         }
         val view = ui.view
         if (view == null) {
-            if (ui.error != null) Text(ui.error.orEmpty()) else ScreenSkeleton()
+            if (ui.error != null) ErrorState(ui.error.orEmpty(), stringResource(R.string.error_retry), onRetry = viewModel::retry) else ScreenSkeleton()
         } else if (view.count == 0) {
             EmptyState(stringResource(R.string.nav_activity), stringResource(R.string.activity_empty))
         } else {

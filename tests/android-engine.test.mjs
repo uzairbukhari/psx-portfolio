@@ -98,7 +98,9 @@ test('the today and activity views match the Expo view-models', async () => {
       for (const query of ['', 'a']) {
         const act = run('activity.view', { scope, filter, query });
         const expected = groupByMonth(filterActivity(activityEntries(portfolio), filter, query));
-        assert.deepEqual(act.value.sections, roundTrip(expected));
+        // Gold, fund, cash and plan lines ride along in the phone's Activity; the stock lines stay identical.
+        const stockOnly = act.value.sections.map((sec) => ({ ...sec, data: sec.data.filter((e) => e.kind !== 'asset') })).filter((sec) => sec.data.length);
+        assert.deepEqual(stockOnly, roundTrip(expected));
       }
     }
   }
@@ -306,7 +308,9 @@ test('ledger changes validate like the Expo screens and return the next account 
 
   const options = run('entry.options', { query: '' });
   assert.equal(options.value.portfolios.length, account.portfolios.length);
-  assert.deepEqual(run('entry.totals', { kind: 'buy', shares: '10', price: '100', fees: '5' }).value, { gross: 1000, fees: 5, total: 1005, label: 'Total cost including fees' });
+  assert.deepEqual(run('entry.totals', { kind: 'buy', shares: '10', price: '100', fees: '5' }).value, { gross: 1000, fees: 5, total: 1005, label: 'Total cost including fees', estimatedFees: 2.08 });
+  const priced = run('entry.options', {}).value.portfolios[0].companies;
+  assert.ok(priced.every((c) => typeof c.price === 'string' && typeof c.held === 'number'));
   assert.equal(run('entry.totals', { kind: 'buy', shares: '', price: '100' }).value, null);
 });
 
@@ -857,4 +861,109 @@ test('zakat.view matches the shared maths, and the zakat ops set up, add an amou
   assert.equal(bad.ok, false);
   assert.equal(run('zakat.view', { asOf: '2026-03-01' }).value.lockPending, false);
   assert.equal(run('zakat.view', { asOf: '2027-12-30' }).value.lockPending, true);
+});
+
+test('asset entries add a new account and its first entry, correct it, and void it', () => {
+  const account = seed();
+  run('account.load', { json: JSON.stringify(account) });
+  const portfolioId = account.portfolios[0].id;
+  const entry = (params) => run('mutate', { portfolio: portfolioId, op: 'asset.entry', params: JSON.stringify(params) });
+  const assetsOf = (reply) => JSON.parse(reply.value.account).portfolios[0].portfolio.assets ?? [];
+
+  const bad = entry({ assetKind: 'cash', name: 'Habib Metro', heldAt: 'bank', entryType: 'withdraw', date: '2026-10-01', amount: '100' });
+  assert.equal(bad.ok, false);
+  assert.match(bad.error, /larger than the cash/);
+
+  const cash = entry({ assetKind: 'cash', name: 'Habib Metro', heldAt: 'bank', entryType: 'opening', date: '2026-10-01', amount: '5,000' });
+  assert.equal(cash.ok, true, cash.error);
+  const created = assetsOf(cash).find((a) => a.name === 'Habib Metro');
+  assert.equal(created.entries[0].amount, 5000);
+
+  const usd = entry({ assetKind: 'currency', currency: 'USD', entryType: 'buy', date: '2026-10-02', units: '100', pkr: '28000' });
+  assert.equal(usd.ok, true, usd.error);
+  assert.equal(entry({ assetKind: 'currency', currency: 'USD', entryType: 'buy', date: '2026-10-02', units: '100' }).ok, false);
+
+  const gold = entry({ assetKind: 'metal', metal: 'gold', karat: '24', entryType: 'buy', date: '2026-10-03', grams: '11.664', amount: '400000' });
+  assert.equal(gold.ok, true, gold.error);
+
+  const fund = entry({ assetKind: 'fund', mufapId: '123', fundName: 'Test Fund', amc: 'Test AMC', category: 'Equity', entryType: 'buy', date: '2026-10-04', units: '10', amount: '1000' });
+  assert.equal(fund.ok, true, fund.error);
+  assert.equal(entry({ assetKind: 'fund', mufapId: 'abc', entryType: 'buy', date: '2026-10-04', units: '1', amount: '1' }).ok, false);
+
+  // Correct the cash opening, then void it.
+  run('account.load', { json: cash.value.account });
+  const corrected = entry({ assetKind: 'cash', assetId: created.id, editingId: created.entries[0].id, entryType: 'opening', date: '2026-10-01', amount: '6000' });
+  assert.equal(corrected.ok, true, corrected.error);
+  const entries = assetsOf(corrected).find((a) => a.id === created.id).entries;
+  assert.equal(entries.length, 2);
+  assert.equal(entries[0].voided, true);
+  run('account.load', { json: corrected.value.account });
+  const voided = run('mutate', { portfolio: portfolioId, op: 'asset.void', params: JSON.stringify({ assetId: created.id, entryId: entries[1].id }) });
+  assert.equal(voided.ok, true, voided.error);
+});
+
+import { createRequire } from 'node:module';
+const hasPdfjs = (() => {
+  try { createRequire(import.meta.url).resolve('pdfjs-dist/package.json'); return true; } catch { return false; }
+})();
+
+// Needs pdfjs-dist (a root dependency) to build the sample statement text; the Android workflow installs no packages.
+test('a broker statement PDF is read, planned and applied on the device', { skip: !hasPdfjs && 'pdfjs-dist is not installed' }, async () => {
+  const { buildLedgerPdf, entries, extractLikeBrowser, deposit, trade } = await import('./helpers/ahl-ledger-fixture.mjs');
+  const rows = entries().filter((e) => !/IPOX|DDDD|EEEE/.test(e.narration ?? ''));
+  const { text } = await extractLikeBrowser(buildLedgerPdf(rows).bytes);
+
+  const bad = run('import.parse', { text: 'Just a random document' });
+  assert.equal(bad.ok, true);
+  assert.equal(bad.value.ok, false);
+  assert.match(bad.value.error, /not a supported broker statement/);
+
+  const parsed = run('import.parse', { text });
+  assert.equal(parsed.value.ok, true, parsed.value.error);
+  assert.equal(parsed.value.parsed.kind, 'ahl');
+
+  const account = run('account.blank').value;
+  run('account.load', { json: JSON.stringify(account) });
+  const portfolioId = account.portfolios[0].id;
+  let plan = run('import.plan', { portfolio: portfolioId, parsed: JSON.stringify(parsed.value.parsed), decisions: '{}' }).value;
+  assert.equal(plan.ok, true, plan.error);
+  assert.ok(plan.plan.rows.length >= 3);
+  const todo = plan.plan.rows.filter((r) => r.needsDecision).map((r) => [r.key, 'import']);
+  plan = run('import.plan', { portfolio: portfolioId, parsed: JSON.stringify(parsed.value.parsed), decisions: JSON.stringify(Object.fromEntries(todo)) }).value.plan;
+  assert.equal(plan.ready, true, plan.blockers.join('; '));
+
+  const applied = run('mutate', { portfolio: portfolioId, op: 'import.apply', params: JSON.stringify({ parsed: parsed.value.parsed, decisions: Object.fromEntries(todo) }) });
+  if (plan.ready) {
+    assert.equal(applied.ok, true, applied.error);
+    const next = JSON.parse(applied.value.account).portfolios[0].portfolio;
+    assert.ok(next.trades.filter((t) => t.source === 'ahl').length >= 3);
+  } else {
+    assert.equal(applied.ok, false);
+  }
+  void deposit; void trade;
+});
+
+test('reminders list the SIP day and zakat reminders without any amounts', () => {
+  run('account.load', { json: JSON.stringify(seed()) });
+  const reply = run('reminders.view', { asOf: '2026-03-10' });
+  assert.equal(reply.ok, true, reply.error);
+  assert.ok(Array.isArray(reply.value.zakat));
+  for (const r of reply.value.zakat) assert.doesNotMatch(`${r.title} ${r.body}`, /Rs|\d{3,}/);
+  if (reply.value.sip) {
+    assert.ok(reply.value.sip.day >= 1 && reply.value.sip.day <= 28);
+    assert.equal(typeof reply.value.sip.complete, 'boolean');
+  }
+});
+
+test('the guided insights cards come from the shared guided maths', () => {
+  run('account.load', { json: JSON.stringify(seed()) });
+  const reply = run('guided.view', {});
+  assert.equal(reply.ok, true, reply.error);
+  const v = reply.value;
+  assert.equal(v.buckets.length, 3);
+  const shares = v.buckets.reduce((n, b) => n + b.share, 0);
+  assert.ok(Math.abs(shares - 100) < 0.01 || v.total === 0);
+  assert.equal(v.strip.length, 12);
+  assert.ok(['below', 'in', 'above'].includes(v.hedge.status));
+  assert.ok(v.streak.longest >= v.streak.current);
 });

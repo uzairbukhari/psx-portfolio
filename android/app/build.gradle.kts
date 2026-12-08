@@ -64,6 +64,9 @@ android {
             dimension = "env"
             applicationIdSuffix = ".staging"
             manifestPlaceholders["deepLinkScheme"] = "sipwise-staging"
+            manifestPlaceholders["appLinkHost"] = "psx-portfolio-sip-staging.uahmed.workers.dev"
+            manifestPlaceholders["appLinkVerify"] = "false"
+            buildConfigField("String", "DEEP_LINK_SCHEME", "\"sipwise-staging\"")
             resValue("string", "app_name", "Sipwise Staging")
             buildConfigField("String", "API_BASE_URL", "\"https://psx-portfolio-sip-staging.uahmed.workers.dev\"")
             buildConfigField("boolean", "INCLUDE_PRERELEASES", "true")
@@ -72,6 +75,9 @@ android {
         create("production") {
             dimension = "env"
             manifestPlaceholders["deepLinkScheme"] = "sipwise"
+            manifestPlaceholders["appLinkHost"] = "app.sipwise.trade"
+            manifestPlaceholders["appLinkVerify"] = "true"
+            buildConfigField("String", "DEEP_LINK_SCHEME", "\"sipwise\"")
             resValue("string", "app_name", "Sipwise")
             val api = providers.gradleProperty("apiBaseUrl").orElse("").get()
             buildConfigField("String", "API_BASE_URL", "\"$api\"")
@@ -114,7 +120,7 @@ android {
     lint {
         warningsAsErrors = true
         abortOnError = true
-        disable += setOf("AndroidGradlePluginVersion", "GradleDependency", "NewerVersionAvailable", "UseTomlInstead")
+        disable += setOf("MissingTranslation", "AppLinksAutoVerify", "AndroidGradlePluginVersion", "GradleDependency", "NewerVersionAvailable", "UseTomlInstead")
     }
     packaging { resources.excludes += setOf("/META-INF/{AL2.0,LGPL2.1}", "/META-INF/versions/**/OSGI-INF/MANIFEST.MF") }
 }
@@ -148,6 +154,12 @@ dependencies {
     implementation(libs.androidx.lifecycle.process)
     implementation(libs.androidx.biometric)
     implementation(libs.androidx.work.runtime)
+    // Its own Bouncy Castle copies clash with the one :core:vault uses and are only needed for public-key encrypted PDFs.
+    implementation(libs.pdfbox.android) {
+        exclude(group = "org.bouncycastle")
+    }
+    implementation(libs.androidx.glance.appwidget)
+    implementation(libs.androidx.glance.material3)
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.messaging)
     testImplementation(kotlin("test"))

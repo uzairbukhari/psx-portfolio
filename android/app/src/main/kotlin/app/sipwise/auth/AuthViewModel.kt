@@ -20,6 +20,7 @@ import app.sipwise.session.SignOutResult
 import app.sipwise.session.clearLocalState
 import app.sipwise.session.retryPendingSignOut
 import app.sipwise.session.signOutRemote
+import app.sipwise.widget.WidgetUpdater
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -175,6 +176,7 @@ class AuthViewModel(app: Application) : AndroidViewModel(app) {
             ),
         )
         FileVaultCache.purgeLegacy(app)
+        WidgetUpdater.clear(app)
         _state.value = AuthState.SignedOut
     }
 

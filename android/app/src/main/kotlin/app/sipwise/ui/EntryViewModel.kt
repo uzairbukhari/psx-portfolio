@@ -5,6 +5,8 @@ import androidx.lifecycle.viewModelScope
 import app.sipwise.ledger.CompanyNotConfirmedException
 import app.sipwise.ledger.Ledger
 import app.sipwise.ledger.LedgerAction
+import app.sipwise.model.DirectoryCompany
+import app.sipwise.model.EntryCompany
 import app.sipwise.model.EntryDetail
 import app.sipwise.model.EntryForm
 import app.sipwise.model.EntryKind
@@ -26,6 +28,7 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import java.time.LocalDate
 
 data class EntryUi(
     val options: EntryOptions? = null,
@@ -38,6 +41,10 @@ data class EntryUi(
     val busy: Boolean = false,
     val error: String? = null,
     val saved: Boolean = false,
+    val directory: List<DirectoryCompany> = emptyList(),
+    val query: String = "",
+    /** The form as first shown; the screen asks before leaving when it has changed. */
+    val baseline: EntryForm = EntryForm(),
 )
 
 /** The add-entry form. Parsing, validation and totals all come from the shared TypeScript; this holds the typed text. */
@@ -61,7 +68,7 @@ class EntryViewModel(
                     val detail = decodeView(EntryDetail.serializer(), ledger.engine.call("entry.get", mapOf("id" to editId)))
                     _ui.value =
                         if (detail.found) {
-                            _ui.value.copy(options = options, editing = true, readOnly = detail.readOnly, form = detail.toForm())
+                            _ui.value.copy(options = options, editing = true, readOnly = detail.readOnly, form = detail.toForm(), baseline = detail.toForm())
                         } else {
                             _ui.value.copy(options = options, editing = true, missing = true)
                         }
@@ -83,11 +90,48 @@ class EntryViewModel(
                                 price = initialPrice,
                             ),
                     )
+                _ui.value = _ui.value.copy(baseline = _ui.value.form)
                 refreshTotals(_ui.value.form)
             } catch (e: EngineException) {
                 _ui.value = _ui.value.copy(error = e.message)
             }
         }
+        viewModelScope.launch { _ui.value = _ui.value.copy(directory = ledger.companyDirectory()) }
+    }
+
+    fun setQuery(query: String) {
+        _ui.value = _ui.value.copy(query = query)
+    }
+
+    /** A company already in the portfolio: fill the price from its last saved quote when the box is empty. */
+    fun pickHeld(company: EntryCompany) {
+        val form = _ui.value.form
+        update(form.copy(newCompany = false, ticker = company.ticker, price = form.price.ifBlank { company.price }))
+        _ui.value = _ui.value.copy(query = "")
+    }
+
+    /** A company from the shared directory that is not in this portfolio yet: it is added in the same save as the entry. */
+    fun pickNew(company: DirectoryCompany) {
+        val sectors = _ui.value.options?.sectors.orEmpty()
+        val sector = if (company.sector in sectors) company.sector else "Others"
+        update(_ui.value.form.copy(newCompany = true, ticker = "", symbol = company.ticker, companyName = company.name, sector = sector))
+        _ui.value = _ui.value.copy(query = "")
+    }
+
+    fun clearCompany() {
+        update(_ui.value.form.copy(newCompany = false, ticker = "", symbol = "", companyName = ""))
+    }
+
+    /** Date chips: [daysAgo] before the form's today. */
+    fun setDaysAgo(daysAgo: Long) {
+        val today = _ui.value.options?.today ?: return
+        update(_ui.value.form.copy(date = LocalDate.parse(today).minusDays(daysAgo).toString()))
+    }
+
+    /** Puts the estimated broker fees in the fee box. */
+    fun useEstimatedFees() {
+        val fees = _ui.value.totals?.estimatedFees ?: return
+        update(_ui.value.form.copy(fees = java.math.BigDecimal.valueOf(fees).stripTrailingZeros().toPlainString()))
     }
 
     fun update(form: EntryForm) {

@@ -29,6 +29,7 @@ import app.sipwise.designsystem.BarRow
 import app.sipwise.designsystem.ChartSeries
 import app.sipwise.designsystem.DeltaPill
 import app.sipwise.designsystem.DivergingBars
+import app.sipwise.designsystem.ErrorState
 import app.sipwise.designsystem.MoneyText
 import app.sipwise.designsystem.MonthBar
 import app.sipwise.designsystem.MonthBars
@@ -58,12 +59,13 @@ fun InsightsScreen(
     val ui by viewModel.ui.collectAsStateWithLifecycle()
     val report = ui.report
     if (report == null) {
-        if (ui.error != null) Text(ui.error.orEmpty(), modifier = Modifier.padding(Spacing.gutter)) else ScreenSkeleton()
+        if (ui.error != null) ErrorState(ui.error.orEmpty(), stringResource(R.string.error_retry), onRetry = viewModel::retryAll) else ScreenSkeleton()
         return
     }
     LazyColumn(contentPadding = PaddingValues(horizontal = Spacing.gutter, vertical = Spacing.sm), verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
         item { SummaryHero(report) }
         item { TrackSection(ui, viewModel) }
+        ui.guided?.let { item { GuidedCards(it) } }
         if (report.companyAllocation.isNotEmpty()) {
             item { BarsCard(R.string.insights_allocation, R.string.insights_allocation_note, report.companyAllocation.map { Triple(it.label, it.weight, it.weight) }) }
         }
@@ -89,7 +91,7 @@ private const val PERCENT = 100.0
 private const val MONTH_LABEL = 2
 
 @Composable
-private fun InsightCard(
+internal fun InsightCard(
     title: Int,
     content: @Composable () -> Unit,
 ) {

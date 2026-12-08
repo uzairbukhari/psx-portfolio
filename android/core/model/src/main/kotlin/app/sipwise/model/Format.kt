@@ -25,9 +25,18 @@ private fun grouped(
     return DecimalFormat(pattern, SYMBOLS).format(rounded)
 }
 
+/** The "hide amounts" privacy switch: while on, every rupee figure reads as dots. Set from the device preference. */
+object AmountMask {
+    @Volatile
+    var hidden: Boolean = false
+}
+
+private const val MASKED = "Rs$NBSP•••••"
+
 /** "Rs 1,234.50", same text as `money()` in lib/portfolio.ts (Intl en-PK): no-break space, western grouping. */
 fun money(value: Double?): String {
     if (value == null) return "Unknown"
+    if (AmountMask.hidden) return MASKED
     val text = "Rs$NBSP${grouped(kotlin.math.abs(value), PAISE_DIGITS)}"
     return if (value < 0) "-$text" else text
 }
@@ -35,6 +44,7 @@ fun money(value: Double?): String {
 /** `money()` without paise for big summary figures (|amount| >= 10,000). */
 fun moneyShort(value: Double?): String {
     if (value == null || kotlin.math.abs(value) < WHOLE_FROM) return money(value)
+    if (AmountMask.hidden) return MASKED
     val text = "Rs$NBSP${grouped(kotlin.math.abs(value), 0)}"
     return if (value < 0) "-$text" else text
 }
@@ -47,6 +57,7 @@ fun signedMoney(
     if (value == null) return "—"
     val format: (Double?) -> String = if (short) ::moneyShort else ::money
     if (value == 0.0) return format(0.0)
+    if (AmountMask.hidden) return MASKED
     return "${if (value > 0) '+' else MINUS}${format(kotlin.math.abs(value))}"
 }
 
