@@ -431,7 +431,8 @@ private fun ShellEffects(
     val widgetAmounts by container.preferences.widgetAmounts.collectAsStateWithLifecycle()
     LaunchedEffect(todayUi.market, todayUi.overview, todayUi.sip, widgetAmounts) { WidgetUpdater.publish(context, todayUi, widgetAmounts) }
     val ledgerVersion by unlocked.ledger.version.collectAsStateWithLifecycle()
-    LaunchedEffect(ledgerVersion) { ReminderSync.run(context, unlocked.ledger.engine) }
+    val fundNightly by container.preferences.fundNightly.collectAsStateWithLifecycle()
+    LaunchedEffect(ledgerVersion, fundNightly) { ReminderSync.run(context, unlocked.ledger.engine, fundNightly) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { scope.launch { unlocked.ledger.refreshPublic() } }
     LaunchedEffect(Unit) { container.syncPush() }
 }

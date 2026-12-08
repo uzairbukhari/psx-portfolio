@@ -233,6 +233,12 @@ class Ledger(
             args["metals"] = (reply["rates"] ?: JsonArray(emptyList())).toString()
         }
         if (wanted.funds) {
+            // MUFAP only answers a fetch that a person's request started, so opening the app asks the server to refresh stale prices first.
+            try {
+                client.post("/api/public-data/funds", JsonObject(mapOf("freshen" to JsonPrimitive(true))), JsonObject.serializer(), JsonObject.serializer())
+            } catch (ignored: ApiRequestException) {
+                // A failed refresh just leaves the stored prices.
+            }
             val reply = client.get("/api/public-data/funds", JsonObject.serializer())
             val latest = (reply["funds"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonObject)?.get("latest") }.filter { it !is JsonNull }
             args["navs"] = JsonArray(latest + recentFundNavs(client, wanted.fundIds)).toString()

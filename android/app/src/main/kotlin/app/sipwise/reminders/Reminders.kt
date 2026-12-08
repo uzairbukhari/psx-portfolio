@@ -32,6 +32,8 @@ import java.util.concurrent.TimeUnit
 const val REMINDERS_CHANNEL = "reminders"
 private const val NINE = 9
 private val KNOWN_IDS = listOf("sip", "zakat-due", "zakat-cz50", "zakat-ramadan")
+private const val FUNDS_ID = "funds-nightly"
+private const val NIGHT = 21
 private const val KEY_ID = "id"
 private const val KEY_TITLE = "title"
 private const val KEY_BODY = "body"
@@ -58,8 +60,10 @@ object ReminderSync {
     suspend fun run(
         context: Context,
         engine: EngineClient,
+        fundNightly: Boolean = false,
     ) {
         val work = WorkManager.getInstance(context)
+        scheduleFundNight(context, fundNightly)
         try {
             val reply = ApiJson.decodeFromJsonElement(RemindersReply.serializer(), engine.call("reminders.view"))
             val now = LocalDateTime.now()
@@ -79,6 +83,32 @@ object ReminderSync {
         } catch (e: IllegalArgumentException) {
             EngineFailures.report("reminders:decode", e)
         }
+    }
+
+    /** The nightly "update fund prices" nudge: generic text, 9 PM, repeated by the worker itself. Cancelled when the switch is off. */
+    fun scheduleFundNight(
+        context: Context,
+        on: Boolean,
+    ) {
+        val work = WorkManager.getInstance(context)
+        if (!on) {
+            work.cancelUniqueWork("reminder-$FUNDS_ID")
+            return
+        }
+        val now = LocalDateTime.now()
+        var at = now.toLocalDate().atTime(NIGHT, 0)
+        if (!at.isAfter(now)) at = at.plusDays(1)
+        val request =
+            OneTimeWorkRequestBuilder<ReminderWorker>()
+                .setInitialDelay(Duration.between(now, at).toMillis(), TimeUnit.MILLISECONDS)
+                .setInputData(
+                    Data.Builder().putString(KEY_ID, FUNDS_ID)
+                        .putString(KEY_TITLE, context.getString(R.string.reminder_funds_title))
+                        .putString(KEY_BODY, context.getString(R.string.reminder_funds_body))
+                        .putString(KEY_KIND, "funds").build(),
+                )
+                .build()
+        work.enqueueUniqueWork("reminder-$FUNDS_ID", ExistingWorkPolicy.REPLACE, request)
     }
 
     private fun schedule(
@@ -118,6 +148,7 @@ class ReminderWorker(
                 .setContentIntent(tap)
                 .build()
         context.getSystemService(NotificationManager::class.java).notify(id.hashCode(), notification)
+        if (id == FUNDS_ID) ReminderSync.scheduleFundNight(context, true)
         return Result.success()
     }
 }

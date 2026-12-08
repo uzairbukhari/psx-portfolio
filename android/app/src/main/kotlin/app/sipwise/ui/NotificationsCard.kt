@@ -83,6 +83,12 @@ fun RemindersCard() {
         Text(stringResource(R.string.reminders_card_body), style = MaterialTheme.typography.bodyMedium)
         if (allowed) {
             Text(stringResource(R.string.reminders_allowed), style = MaterialTheme.typography.bodySmall)
+            val preferences = (context.applicationContext as SipwiseApp).container.preferences
+            val nightly by preferences.fundNightly.collectAsState()
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(stringResource(R.string.reminders_funds_switch), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                Switch(checked = nightly, onCheckedChange = preferences::setFundNightly)
+            }
         } else {
             OutlinedButton(
                 onClick = { if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) permission.launch(Manifest.permission.POST_NOTIFICATIONS) },
