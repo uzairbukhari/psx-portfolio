@@ -27,6 +27,7 @@ private const val KEY_PUSH = "pushEnabled"
 private const val KEY_HIDE_AMOUNTS = "hideAmounts"
 private const val KEY_ANALYTICS = "analyticsEnabled"
 private const val KEY_WIDGET_AMOUNTS = "widgetAmounts"
+private const val KEY_FUND_NIGHTLY = "fundNightly"
 
 /** Device preferences (not account data), so they survive sign-out like the Expo app's. */
 class Preferences(context: Context) {
@@ -67,6 +68,16 @@ class Preferences(context: Context) {
     fun setWidgetAmounts(value: Boolean) {
         prefs.edit { putBoolean(KEY_WIDGET_AMOUNTS, value) }
         _widgetAmounts.value = value
+    }
+
+    private val _fundNightly = MutableStateFlow(prefs.getBoolean(KEY_FUND_NIGHTLY, false))
+
+    /** A 9 PM notification that refreshes fund prices when tapped. Off by default; needs notifications allowed. */
+    val fundNightly: StateFlow<Boolean> = _fundNightly.asStateFlow()
+
+    fun setFundNightly(value: Boolean) {
+        prefs.edit { putBoolean(KEY_FUND_NIGHTLY, value) }
+        _fundNightly.value = value
     }
 
     private val _pushEnabled = MutableStateFlow(prefs.getBoolean(KEY_PUSH, false))

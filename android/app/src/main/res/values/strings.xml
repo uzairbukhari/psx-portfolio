@@ -928,6 +928,9 @@
     <string name="reminder_sip_body">Open Sipwise to see what to invest this month.</string>
     <string name="reminders_card_title">Reminders</string>
     <string name="reminders_card_body">Your SIP day and zakat dates arrive as notifications on this phone. Turn the SIP reminder on in the SIP tab, and zakat reminders in Zakat. Notifications never show amounts.</string>
+    <string name="reminder_funds_title">Update fund prices</string>
+    <string name="reminder_funds_body">Tap to open Sipwise and refresh today\'s fund prices.</string>
+    <string name="reminders_funds_switch">Nightly fund price reminder (9 PM)</string>
     <string name="reminders_allow">Allow notifications</string>
     <string name="reminders_allowed">Notifications are allowed.</string>
     <string name="shortcut_add">Add</string>
