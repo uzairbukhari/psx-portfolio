@@ -662,8 +662,11 @@ function FundHistory({
   // MUFAP's stored prices, plus what you paid per unit and the latest price, so the chart has a line
   // even while the daily history is still short.
   const byDate = new Map<string, number>();
+  // What you paid is only a stand-in while MUFAP history is short: once it exists, a purchase price dated after the
+  // first MUFAP price would sit on the line as a wrong "price" (e.g. a buy at yesterday's NAV shown on today's date).
+  const firstMufap = history.navs.reduce((a, n) => (!a || n.date < a ? n.date : a), '');
   for (const e of asset.entries)
-    if (!e.voided && e.units && e.amount && e.type !== 'redeem')
+    if (!e.voided && e.units && e.amount && e.type !== 'redeem' && (!firstMufap || e.date < firstMufap))
       byDate.set(e.date, e.amount / e.units);
   for (const n of history.navs) {
     const price = n.repurchase > 0 ? n.repurchase : n.nav;
