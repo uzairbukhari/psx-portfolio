@@ -674,6 +674,12 @@ function FundHistory({
     .sort(([x], [y]) => (x < y ? -1 : x > y ? 1 : 0))
     .map(([date, nav]) => ({ date, nav }));
   const sparse = history.navs.length < 2;
+  // The chart only draws days a price was stored, and the axis runs to today: say so when the newest price is old.
+  const latestDate = data.length ? data[data.length - 1].date : '';
+  const ageDays = latestDate
+    ? Math.floor((Date.now() - Date.parse(`${latestDate}T00:00:00Z`)) / 86_400_000)
+    : 0;
+  const oldPrice = ageDays > 4;
   return (
     <>
       <section className="panel">
@@ -687,6 +693,12 @@ function FundHistory({
             </small>
           </div>
         </div>
+        {oldPrice && (
+          <p className="muted" role="status">
+            The newest price here is from {dateText(latestDate)}. MUFAP only publishes the latest day, so prices are
+            saved when the app is opened; days nobody opened it are missing and the line joins the days around them.
+          </p>
+        )}
         {data.length > 1 ? (
           <EChart
             className="company-chart"
