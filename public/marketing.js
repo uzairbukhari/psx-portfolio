@@ -1,6 +1,6 @@
 /* Sipwise marketing site: the small bit of script behind the public pages. No framework, no dependencies.
-   Markup and charts come from the server; this adds the calculator, the encryption demo, the scroll story, the
-   language and video switches, and the tilt and count-up motion. Everything on the page is readable without it.
+   Markup and charts come from the server; this adds the calculator, the encryption demo, the
+   language and video switches, and the count-up and line-draw motion. Everything on the page is readable without it.
    The maths below mirrors lib/marketing-math.ts (tests/marketing.test.mjs checks they give identical output). */
 (function () {
   'use strict';
@@ -42,7 +42,7 @@
     let grid = '', g;
     for (g = 0; g <= 3; g++) {
       const v = max * g / 3, gy = y(v);
-      grid += '<line x1="' + PL + '" x2="' + (W - PR) + '" y1="' + f1(gy) + '" y2="' + f1(gy) + '" stroke="#202B4B" stroke-dasharray="2 4"/><text x="' + (W - PR + 8) + '" y="' + f1(gy + 4) + '" fill="#95A2BF" font-family="monospace" font-size="11">' + axisLabel(v) + '</text>';
+      grid += '<line x1="' + PL + '" x2="' + (W - PR) + '" y1="' + f1(gy) + '" y2="' + f1(gy) + '" stroke="#1C2436" stroke-dasharray="2 4"/><text x="' + (W - PR + 8) + '" y="' + f1(gy + 4) + '" fill="#8D93A1" font-family="monospace" font-size="11">' + axisLabel(v) + '</text>';
     }
     let bars = '', line = '', step = '';
     pts.forEach(function (d, k) {
@@ -54,14 +54,14 @@
     step += 'H' + f1(W - PR);
     const lx = PL + (n - 0.5) * bw, ly = y(end.value);
     const marks = [1, Math.ceil(n / 2), n].filter(function (v, k, a) { return a.indexOf(v) === k; }).map(function (yy) {
-      return '<text x="' + f1(PL + (yy - 0.5) * bw) + '" y="' + (H - 6) + '" text-anchor="middle" fill="#95A2BF" font-family="monospace" font-size="11">Yr ' + yy + '</text>';
+      return '<text x="' + f1(PL + (yy - 0.5) * bw) + '" y="' + (H - 6) + '" text-anchor="middle" fill="#8D93A1" font-family="monospace" font-size="11">Yr ' + yy + '</text>';
     }).join('');
     const svg = grid + bars +
-      '<path d="' + step + '" fill="none" stroke="#95A2BF" stroke-width="1.6" stroke-dasharray="4 4"/>' +
-      '<path d="' + line + '" fill="none" stroke="#2EE6A6" stroke-width="2.6" stroke-linejoin="round"/>' +
-      '<circle cx="' + f1(lx) + '" cy="' + f1(ly) + '" r="10" fill="#2EE6A6" opacity=".2"/><circle cx="' + f1(lx) + '" cy="' + f1(ly) + '" r="4.5" fill="#2EE6A6"/>' +
+      '<path d="' + step + '" fill="none" stroke="#8D93A1" stroke-width="1.6" stroke-dasharray="4 4"/>' +
+      '<path d="' + line + '" fill="none" stroke="#34D399" stroke-width="2.6" stroke-linejoin="round"/>' +
+      '<circle cx="' + f1(lx) + '" cy="' + f1(ly) + '" r="10" fill="#34D399" opacity=".2"/><circle cx="' + f1(lx) + '" cy="' + f1(ly) + '" r="4.5" fill="#34D399"/>' +
       marks +
-      '<g font-family="sans-serif" font-size="11" fill="#95A2BF"><line x1="' + (PL + 4) + '" x2="' + (PL + 22) + '" y1="' + (PT + 8) + '" y2="' + (PT + 8) + '" stroke="#95A2BF" stroke-dasharray="4 4"/><text x="' + (PL + 28) + '" y="' + (PT + 12) + '">Money you put in</text><line x1="' + (PL + 140) + '" x2="' + (PL + 158) + '" y1="' + (PT + 8) + '" y2="' + (PT + 8) + '" stroke="#2EE6A6" stroke-width="2.4"/><text x="' + (PL + 164) + '" y="' + (PT + 12) + '">Value</text></g>';
+      '<g font-family="sans-serif" font-size="11" fill="#8D93A1"><line x1="' + (PL + 4) + '" x2="' + (PL + 22) + '" y1="' + (PT + 8) + '" y2="' + (PT + 8) + '" stroke="#8D93A1" stroke-dasharray="4 4"/><text x="' + (PL + 28) + '" y="' + (PT + 12) + '">Money you put in</text><line x1="' + (PL + 140) + '" x2="' + (PL + 158) + '" y1="' + (PT + 8) + '" y2="' + (PT + 8) + '" stroke="#34D399" stroke-width="2.4"/><text x="' + (PL + 164) + '" y="' + (PT + 12) + '">Value</text></g>';
     return { invested: rsShort(end.invested), value: rsShort(end.value), last: rs(p.lastMonthly), svg: svg };
   }
 
@@ -143,24 +143,21 @@
     try { history.replaceState(null, '', a.getAttribute('href')); } catch { /* ignore */ }
   });
 
-  /* ---------- hero: count-up, line draw, tilt ---------- */
+  /* ---------- count-up and line draw, once each when they scroll in ---------- */
   const nw = $('#mk-nw');
-  if (nw && !reduce) {
+  if (nw && !reduce && 'IntersectionObserver' in window) new IntersectionObserver(function (e, o) {
+    if (!e[0].isIntersecting) return;
+    o.disconnect();
     const endV = +nw.getAttribute('data-end'), t0 = performance.now();
     (function tick(t) { const k = Math.min(1, (t - t0) / 1600); nw.textContent = group(endV * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(tick); })(t0);
-  }
-  if (!reduce) $$('[data-draw] .m-ln').forEach(function (ln) {
+  }).observe(nw);
+  const drawLine = function (ln) {
     const L = ln.getTotalLength(); ln.style.strokeDasharray = L; ln.style.strokeDashoffset = L; ln.getBoundingClientRect();
     ln.style.transition = 'stroke-dashoffset 1.8s cubic-bezier(.6,0,.2,1)'; ln.style.strokeDashoffset = 0;
-  });
-  const stage = $('#mk-stage'), slab = $('#mk-slab');
-  if (stage && slab && !reduce && window.matchMedia('(pointer:fine)').matches) {
-    stage.addEventListener('pointermove', function (e) {
-      const r = stage.getBoundingClientRect(), px = (e.clientX - r.left) / r.width - 0.5, py = (e.clientY - r.top) / r.height - 0.5;
-      slab.style.transform = 'rotateY(' + (-14 + px * 16) + 'deg) rotateX(' + (8 - py * 12) + 'deg)';
-      slab.style.setProperty('--mx', (px + 0.5) * 100 + '%'); slab.style.setProperty('--my', (py + 0.5) * 100 + '%');
-    });
-    stage.addEventListener('pointerleave', function () { slab.style.transform = ''; });
+  };
+  if (!reduce && 'IntersectionObserver' in window) {
+    const lo = new IntersectionObserver(function (ents) { ents.forEach(function (en) { if (en.isIntersecting) { lo.unobserve(en.target); $$('.ln', en.target).forEach(drawLine); } }); }, { threshold: 0.4 });
+    $$('[data-draw]').forEach(function (s) { lo.observe(s); });
   }
 
   /* hero language switch: English or Urdu words, the rest of the page stays English */
@@ -172,12 +169,12 @@
       $$('[data-en]').forEach(function (el) {
         const txt = ur ? el.getAttribute('data-ur') : el.getAttribute('data-en');
         if (el.hasAttribute('data-lines')) {
-          const cls = ['m-l', 'm-l m-grad', 'm-l m-l3'];
-          el.replaceChildren(...txt.split('|').map(function (line, k) {
+          const cls = ['m-l', 'm-l', 'm-l m-l3'];
+          el.replaceChildren(...txt.split('|').flatMap(function (line, k) {
             const span = document.createElement('span');
             span.className = cls[k] + (ur ? ' m-ur-copy' : '');
             span.textContent = line;
-            return span;
+            return [span, ' '];
           }));
         } else el.textContent = txt;
         el.dir = ur ? 'rtl' : 'ltr'; el.lang = ur ? 'ur' : 'en'; el.classList.toggle('m-is-ur', ur);
@@ -186,23 +183,6 @@
       const vb = $('[data-vlang="' + vl + '"]'); if (vb) vb.click();
     });
   });
-
-  /* ---------- tile spotlight ---------- */
-  $$('.m-tile').forEach(function (t) { t.addEventListener('pointermove', function (e) { const r = t.getBoundingClientRect(); t.style.setProperty('--sx', e.clientX - r.left + 'px'); t.style.setProperty('--sy', e.clientY - r.top + 'px'); }); });
-
-  /* ---------- scroll story ---------- */
-  const steps = $$('.m-sstep'), scenes = $$('.m-scene');
-  if (steps.length && 'IntersectionObserver' in window) {
-    const io = new IntersectionObserver(function (ents) {
-      ents.forEach(function (en) {
-        if (!en.isIntersecting) return;
-        const i = +en.target.getAttribute('data-step');
-        steps.forEach(function (s) { s.classList.toggle('m-on', s === en.target); });
-        scenes.forEach(function (s) { s.classList.toggle('m-on', +s.getAttribute('data-scene') === i); });
-      });
-    }, { rootMargin: '-45% 0px -45% 0px' });
-    steps.forEach(function (s) { io.observe(s); });
-  }
 
   /* ---------- calculator ---------- */
   const cAmt = $('#cAmt');

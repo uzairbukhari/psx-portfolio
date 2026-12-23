@@ -1,5 +1,6 @@
 /* oxlint-disable next/no-html-link-for-pages -- plain anchors between marketing pages, see shell.tsx */
 /* oxlint-disable jsx-a11y/prefer-tag-over-role -- role=group names a pair of toggle buttons; a fieldset would bring its own box */
+import type { ReactNode } from 'react';
 import { LogoMark } from '@/components/logo';
 import { appOrigin } from '@/lib/hosts';
 import { hostConfig } from '@/lib/hosts-server';
@@ -8,157 +9,248 @@ import { CALC_DEFAULTS, calcView, lineChart, planChart, sampleSeries } from '@/l
 import { GoogleCta, Icon, Svg } from './parts';
 import { MarketingShell } from './shell';
 
-const EN_H1 = '<span class="m-l">Invest monthly.</span><span class="m-l m-grad">See everything.</span><span class="m-l m-l3">Share nothing.</span>';
+const EN_H1 = '<span class="m-l">Invest monthly.</span> <span class="m-l">See everything.</span> <span class="m-l m-l3">Share nothing.</span>';
 const EN_LINES = 'Invest monthly.|See everything.|Share nothing.';
 const UR_LINES = 'ہر مہینے سرمایہ کاری۔|سب کچھ ایک نظر میں۔|کسی سے کچھ شیئر نہیں۔';
-const EN_LEDE = 'Sipwise keeps your PSX shares, mutual funds, gold, savings plans and dollars in one encrypted ledger. It plans next month’s investment and shows where the habit takes you.';
+const EN_LEDE = 'Your PSX shares, mutual funds, gold, savings plans and dollars in one encrypted ledger, with a plan for next month and a view of where the habit takes you.';
 const UR_LEDE = 'سپ وائز آپ کے پی ایس ایکس شیئرز، میوچل فنڈز، سونا، بچت اسکیمیں اور ڈالر ایک خفیہ لیجر میں رکھتا ہے۔';
 
 const NW = sampleSeries(60, 3.62e6, 4.826e6, 9e4, 7);
 const INVESTED = Array.from({ length: 60 }, (_, i) => 3.55e6 + Math.floor(i / 5) * 6.2e4);
 
-const TAPE: [string, string][] = [
-  ['PSX stocks', '--stocks'], ['MUFAP funds', '--funds'], ['Gold 24k', '--gold'], ['Silver', '--silver'], ['Mahana Bachat', '--plans'],
-  ['USD · AED · SAR', '--fx'], ['Dividends', '--mint'], ['Zakat', '--amber'], ['KSE-100', '--blue'],
+const PILLS: [Parameters<typeof Icon>[0]['name'], string][] = [
+  ['check', 'Free early access'], ['lock', 'End-to-end encrypted'], ['shield', 'No broker link'], ['play', 'English and Urdu tour'],
 ];
+const BROKERS = ['Arif Habib (AHL)', 'Finqalab', 'JS Global', 'Youngs Capital', 'Syed Faraz Equities', 'PSX statement template'];
+
+/** The night backdrop behind every page title: faint columns and a few drifting stars. */
+export function Sky() {
+  return <div className="m-sky" aria-hidden="true"><i /><i /></div>;
+}
 
 function Hero() {
   const cfg = hostConfig();
   return (
     <div className="m-hero">
-      <div className="m-aurora" aria-hidden="true" />
-      <div className="m-floor" aria-hidden="true" />
-      <div className="m-wrap m-hero-grid">
-        <div>
-          <span className="m-pill"><b>Free</b> Early access · made for PSX investors</span>
-          <h1 data-lines data-en={EN_LINES} data-ur={UR_LINES} dangerouslySetInnerHTML={{ __html: EN_H1 }} />
-          <p className="m-lede" data-en={EN_LEDE} data-ur={UR_LEDE}>{EN_LEDE}</p>
-          <div className="m-cta-row">
-            <GoogleCta cfg={cfg} src="home_hero">Continue with Google</GoogleCta>
-            <a className="m-btn m-btn-ghost" href="#watch"><Icon name="play" /> Watch the 2-minute tour</a>
-          </div>
-          <div className="m-trust">
-            <span><Icon name="lock" size={15} />End-to-end encrypted</span>
-            <span><Icon name="check" size={14} />No broker link, no orders</span>
-            <span><Icon name="check" size={14} />English and اردو</span>
+      <Sky />
+      <div className="m-wrap m-hero-in">
+        <div className="m-pills" aria-label="Free early access, end-to-end encrypted, no broker link, English and Urdu tour" role="img">
+          <div className="m-pills-in">
+            {[0, 1].flatMap((k) => PILLS.map(([icon, text]) => <span key={`${k}-${text}`}><Icon name={icon} size={13} />{text}</span>))}
           </div>
         </div>
-        <div className="m-stage" id="mk-stage" aria-hidden="true">
-          <div className="m-float m-f1">
-            <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
-              <svg className="m-ring" viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" fill="none" stroke="rgba(110,162,255,.18)" strokeWidth="4" /><circle cx="20" cy="20" r="16" fill="none" stroke="#6EA2FF" strokeWidth="4" strokeLinecap="round" strokeDasharray="100.5" strokeDashoffset="28" transform="rotate(-90 20 20)" /></svg>
-              <div><small>October SIP</small><b className="m-num">Rs 36,000 <span className="m-muted">of 50,000</span></b></div>
-            </div>
-          </div>
-          <div className="m-slab" id="mk-slab">
-            <div className="m-slab-top"><span>Net worth · all portfolios</span><span className="m-chip">+14.5% this year</span></div>
-            <div className="m-big m-num"><small>Rs</small><span id="mk-nw" data-end="4826350" suppressHydrationWarning>4,826,350</span></div>
-            <Svg className="m-chart" viewBox="0 0 440 170" draw inner={lineChart(NW, { width: 440, height: 170, steps: INVESTED })} />
-            <div className="m-mixbar"><i style={{ flex: 46, background: 'var(--stocks)' }} /><i style={{ flex: 20, background: 'var(--funds)' }} /><i style={{ flex: 14, background: 'var(--gold)' }} /><i style={{ flex: 4, background: 'var(--silver)' }} /><i style={{ flex: 9, background: 'var(--plans)' }} /><i style={{ flex: 7, background: 'var(--fx)' }} /></div>
-            <div className="m-legend"><span><i style={{ background: 'var(--stocks)' }} />Stocks</span><span><i style={{ background: 'var(--funds)' }} />Funds</span><span><i style={{ background: 'var(--gold)' }} />Gold</span><span><i style={{ background: 'var(--plans)' }} />Plans</span><span><i style={{ background: 'var(--fx)' }} />USD</span></div>
-          </div>
-          <div className="m-float m-f3"><small>Dividend booked</small><b className="m-num">MEBL · Rs 4,200</b><small className="m-up">Paid on its own</small></div>
-          <div className="m-float m-f2"><span className="m-ic"><Icon name="shield" /></span><div><b>Locked on this device</b><small>Our server stores only ciphertext</small></div></div>
+        <h1 data-lines data-en={EN_LINES} data-ur={UR_LINES} dangerouslySetInnerHTML={{ __html: EN_H1 }} />
+        <p className="m-lede" data-en={EN_LEDE} data-ur={UR_LEDE}>{EN_LEDE}</p>
+        <div className="m-cta-row">
+          <GoogleCta cfg={cfg} src="home_hero">Continue with Google</GoogleCta>
+          <a className="m-btn m-btn-ghost" href="#watch">Watch the tour</a>
         </div>
       </div>
-      <div className="m-tape" aria-hidden="true">
-        <div className="m-tape-in">
-          {[0, 1].flatMap((k) => TAPE.map(([t, c]) => <span key={`${k}-${t}`}><i style={{ background: `var(${c})` }} />{t}</span>))}
+      <div className="m-planet-box" aria-hidden="true"><div className="m-planet"><i /><i /><i /><i /></div></div>
+    </div>
+  );
+}
+
+function Brokers() {
+  return (
+    <div className="m-wrap m-brokers">
+      <p>Reads statements <br />from your broker</p>
+      <div className="m-brokers-win">
+        <div className="m-brokers-in">
+          {[0, 1].flatMap((k) => BROKERS.map((b) => <span key={`${k}-${b}`} aria-hidden={k === 1 ? true : undefined}>{b}</span>))}
         </div>
       </div>
     </div>
   );
 }
 
-function Story() {
+const STATS: { icon: ReactNode; big: string; unit: string; text: string; chip: string }[] = [
+  { icon: <path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5" />, big: '6', unit: 'kinds of assets', text: 'Stocks, funds, gold, silver, plans, currency', chip: 'One net worth' },
+  { icon: <path d="M4 7h16v12H4zM9 7V4h6v3M4 12h16" />, big: '4', unit: 'portfolios', text: 'One per broker, goal or person', chip: 'Plus an All view' },
+  { icon: <><rect x="4" y="11" width="16" height="10" rx="2.5" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></>, big: '256-bit', unit: 'encryption', text: 'Locked on your device, before upload', chip: 'End-to-end' },
+  { icon: <><circle cx="12" cy="12" r="9" /><path d="M8.5 12l2.5 2.5 4.5-5" /></>, big: 'Rs 0', unit: '/ month', text: 'Every feature during early access', chip: 'Free' },
+];
+
+function About() {
   return (
-    <section className="m-sec" id="how">
-      <div className="m-wrap">
-        <div className="m-sec-head m-reveal"><span className="m-kicker">How it works</span><h2>One month, one step. <span className="m-grad">Watch the staircase climb.</span></h2></div>
-        <div className="m-story">
-          <div className="m-story-vis" aria-hidden="true">
-            <div className="m-scene m-on" data-scene="0">
-              <div className="m-card"><div className="m-row"><b>SIP Blueprint</b><span className="m-badge">Rs 50,000 / month</span></div>
-                <div className="m-row"><span>Stocks · 60%</span><span className="m-num">Rs 30,000</span></div>
-                <div className="m-row"><span>Equity funds · 25%</span><span className="m-num">Rs 12,500</span></div>
-                <div className="m-row"><span>Gold · 15%</span><span className="m-num">Rs 7,500</span></div></div>
-              <div className="m-card"><div className="m-row"><span className="m-muted">Yearly raise</span><b className="m-num">+10%</b></div><div className="m-bar" style={{ marginTop: 12 }}><i style={{ width: '72%' }} /></div><div className="m-row" style={{ border: 0, marginTop: 8, paddingTop: 0 }}><span className="m-muted" style={{ fontSize: 12 }}>October: Rs 36,000 invested</span><span className="m-num" style={{ fontSize: 12 }}>72%</span></div></div>
+    <section className="m-sec" id="about">
+      <div className="m-wrap m-about">
+        <div>
+          <span className="m-kicker">About Sipwise</span>
+          <h2>Your investments.<br />Finally in one place.</h2>
+          <p className="m-lede">You record what you bought, sold or received. Public prices do the rest, and nobody else can read any of it.</p>
+          <div className="m-cta-row"><a className="m-btn m-btn-blue" href="/features">See all features</a><a className="m-btn m-btn-ghost" href="/security">How it stays private</a></div>
+        </div>
+        <div className="m-stats">
+          {STATS.map((s) => (
+            <div className="m-stat m-reveal" key={s.unit}>
+              <span className="m-ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{s.icon}</svg></span>
+              <div><b>{s.big}<small>{s.unit}</small></b><p>{s.text}</p></div>
+              <span className="m-badge m-mint">{s.chip}</span>
             </div>
-            <div className="m-scene" data-scene="1">
-              <div className="m-card"><div className="m-row"><b>AHL statement · Oct 2026</b><span className="m-badge m-mint">Checked</span></div>
-                <div className="m-row"><span><span className="m-tick" style={{ background: '#1E3A8A' }}>MEBL</span> Buy 120</span><span className="m-num">Rs 31,920</span></div>
-                <div className="m-row"><span><span className="m-tick" style={{ background: '#7C2D12' }}>LUCK</span> Buy 30</span><span className="m-num">Rs 28,410</span></div>
-                <div className="m-row"><span><span className="m-tick" style={{ background: '#065F46' }}>FFC</span> Buy 60</span><span className="m-num">Rs 23,880</span></div>
-                <div className="m-row"><span className="m-muted">Fees found</span><span className="m-num m-muted">Rs 214</span></div></div>
-              <div className="m-card" style={{ fontSize: 14 }}><b>Nothing is saved until you review it.</b> <span className="m-muted">You see every line before it joins your ledger.</span></div>
-            </div>
-            <div className="m-scene" data-scene="2">
-              <div className="m-card"><div className="m-row"><b>Dividends</b><span className="m-badge m-mint">Automatic</span></div>
-                <div className="m-row"><span>MEBL · interim 70%</span><span className="m-num m-up">+ Rs 4,200</span></div>
-                <div className="m-row"><span>FFC · final 50%</span><span className="m-num m-up">+ Rs 1,500</span></div>
-                <div className="m-row"><span>HBL · expected 28 Oct</span><span className="m-badge m-amber">Expected</span></div></div>
-              <div className="m-card"><div className="m-row"><span className="m-muted">Income this tax year</span><b className="m-num">Rs 38,640</b></div></div>
-            </div>
-            <div className="m-scene" data-scene="3">
-              <div className="m-card" style={{ padding: 18 }}><div className="m-row" style={{ marginBottom: 6 }}><b>Future you</b><span className="m-badge">Plan vs what-if</span></div>
-                <Svg viewBox="0 0 400 180" style={{ width: '100%', height: 'auto' }} inner={planChart()} />
-                <div className="m-row"><span className="m-muted">At 20 years</span><b className="m-num m-up">Rs 5.6 crore</b></div></div>
-              <p className="m-fine" style={{ textAlign: 'center' }}>Illustration with an assumed return. Not a forecast.</p>
-            </div>
-          </div>
-          <div className="m-story-steps">
-            <div className="m-sstep m-on" data-step="0"><span className="m-n">STEP 1 · PLAN</span><h3>Set your monthly amount and your mix.</h3><p>The SIP Blueprint splits each month’s budget across stocks, funds and gold, tracks what you have already put in, and nudges you when a month is behind.</p></div>
-            <div className="m-sstep" data-step="1"><span className="m-n">STEP 2 · RECORD</span><h3>Import a statement, or add a buy in seconds.</h3><p>Drop in your broker’s PDF. Sipwise reads it on your device, finds trades, fees and holdings, and shows you everything before saving.</p></div>
-            <div className="m-sstep" data-step="2"><span className="m-n">STEP 3 · RELAX</span><h3>Prices, NAVs and dividends update themselves.</h3><p>PSX prices in market hours, MUFAP fund prices daily, gold, silver and dollar rates, and dividends booked when companies pay.</p></div>
-            <div className="m-sstep" data-step="3"><span className="m-n">STEP 4 · LOOK AHEAD</span><h3>See where the habit takes you.</h3><p>Future you projects your plan month by month. Try a what-if: a raise, a pause, a market fall. Nothing is saved unless you keep it.</p></div>
-          </div>
+          ))}
         </div>
       </div>
     </section>
   );
 }
 
-const SPARK = sampleSeries(80, 180, 241, 14, 11).map((v) => v * 1e4);
+function VaultVis() {
+  return (
+    <div className="m-code">
+      <div className="m-term-h"><i /><i /><i /><span>your-vault</span><span className="m-badge m-mint">Locked</span></div>
+      <pre>
+        <span className="m-c1">{'// happens on your device\n'}</span>
+        <span className="m-c2">{'const vault = lock({\n'}</span>
+        <span className="m-c3">{"  password: 'only yours',\n  cipher: 'AES-256-GCM',\n"}</span>
+        <span className="m-c4">{'  recoveryKey: true,\n'}</span>
+        <span className="m-c3">{"  server: 'ciphertext only'\n"}</span>
+        <span className="m-c2">{'})'}</span>
+      </pre>
+    </div>
+  );
+}
+
+function PlanVis() {
+  return (
+    <>
+      <div className="m-vis-h"><span>SIP Blueprint</span><span className="m-badge">Rs 50,000 / month</span></div>
+      <div className="m-picks">
+        {([['Stocks', '60%', 60], ['Funds', '25%', 25], ['Gold', '15%', 15]] as const).map(([name, pct, w], i) => (
+          <div key={name} className={i === 0 ? 'm-on' : undefined}><span>{name}</span><b>{pct}</b><div className="m-bar"><i style={{ width: `${w}%` }} /></div></div>
+        ))}
+      </div>
+      <div className="m-line"><span>Raise every year</span><span className="m-badge">+10%</span></div>
+      <div className="m-line"><span>October so far</span><b className="m-num">Rs 36,000</b></div>
+      <div className="m-bar m-thick"><i style={{ width: '72%' }} /></div>
+    </>
+  );
+}
+
+export function ImportVis() {
+  return (
+    <>
+      <div className="m-vis-h"><span>AHL statement</span><span className="m-badge">3 trades found</span></div>
+      {([['MEBL', 'Buy 120', 'Rs 31,920'], ['LUCK', 'Buy 30', 'Rs 28,410'], ['FFC', 'Buy 60', 'Rs 23,880']] as const).map(([t, a, v]) => (
+        <div className="m-line" key={t}><span><span className="m-tick">{t}</span>{a}</span><b className="m-num">{v}</b></div>
+      ))}
+      <p className="m-fine">Nothing is saved until you review it.</p>
+    </>
+  );
+}
+
+function LiveVis() {
+  const feed: [string, string, string][] = [
+    ['MEBL dividend booked', '+ Rs 4,200', 'm-up'], ['Equity fund price', 'updated', ''], ['Gold 24k per tola', 'updated', ''], ['FFC dividend booked', '+ Rs 1,500', 'm-up'], ['PSX closing prices', 'updated', ''],
+  ];
+  return (
+    <>
+      <div className="m-orbit"><i /><i /><i /><b /></div>
+      <div className="m-feed">
+        <div className="m-vis-h"><span>Updates on its own</span></div>
+        <div className="m-feed-win"><div className="m-feed-in">{[0, 1].flatMap((k) => feed.map(([a, b, c]) => <div key={`${k}-${a}`}><span>{a}</span><span className={`m-num ${c}`}>{b}</span></div>))}</div></div>
+      </div>
+    </>
+  );
+}
+
+function FutureVis() {
+  return (
+    <>
+      <div className="m-vis-h"><span>Future you</span><span className="m-badge m-mint">Rs 5.6 crore at 20 years</span></div>
+      <Svg viewBox="0 0 400 180" draw style={{ width: '100%', height: 'auto' }} inner={planChart()} />
+      <p className="m-fine">Illustration with an assumed return. Not a forecast.</p>
+    </>
+  );
+}
+
+const STEPS: { title: string; text: string; vis: () => ReactNode }[] = [
+  { title: 'Lock your vault', text: 'Sign in with Google, then set a vault password. It encrypts your ledger on your device, so only you can open it.', vis: VaultVis },
+  { title: 'Set your monthly plan', text: 'Choose an amount and a mix. The SIP Blueprint tracks what you have put in and nudges you when a month is behind.', vis: PlanVis },
+  { title: 'Import your statement', text: 'Drop in your broker’s PDF. Sipwise reads it on your device and shows every trade and fee before saving.', vis: ImportVis },
+  { title: 'Let it keep itself current', text: 'PSX prices in market hours, fund prices daily, gold, silver and dollar rates, and dividends booked when companies pay.', vis: LiveVis },
+  { title: 'See where the habit takes you', text: 'Future you projects your plan month by month. Try a raise, a pause or a market fall before it happens.', vis: FutureVis },
+];
+
+function Story() {
+  return (
+    <section className="m-sec" id="how">
+      <div className="m-wrap">
+        <div className="m-sec-head m-center m-reveal"><span className="m-kicker">How it works</span><h2>From sign-in to a plan that runs in 5 steps.</h2><p className="m-lede">About two minutes to set up. A few minutes a month after that.</p></div>
+        <div className="m-zig">
+          {STEPS.map(({ title, text, vis: Vis }, i) => (
+            <div className="m-zrow" key={title}>
+              <div className="m-vis m-beam m-reveal" aria-hidden="true"><Vis /></div>
+              <div className="m-ztext"><span className="m-kicker">Step 0{i + 1}</span><h3>{title}</h3><p>{text}</p></div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+const INCOME = [34, 12, 78, 22, 40, 18, 30, 26, 92, 38, 24, 70];
+const SOURCES: [string, number, number][] = [['PSX', 34, 40], ['MUFAP', 34, 110], ['Gold', 34, 180], ['Silver', 366, 40], ['USD', 366, 110], ['AED', 366, 180]];
 
 function Bento() {
-  const tile = (c: string) => ({ '--c': `var(${c})` }) as React.CSSProperties;
   return (
     <section className="m-sec" id="tracks">
       <div className="m-wrap">
-        <div className="m-sec-head m-reveal"><span className="m-kicker">One place for all of it</span><h2>Everything you own, valued the way it should be.</h2><p className="m-lede">You record what you bought, sold or received. Public prices do the rest.</p></div>
+        <div className="m-sec-head m-center m-reveal"><span className="m-kicker">What you get</span><h2>Everything you own, valued the way it should be.</h2><p className="m-lede">Six kinds of assets, one net worth, and a clear answer to how you are doing.</p></div>
         <div className="m-bento">
-          <div className="m-tile m-xl" style={tile('--stocks')}>
-            <div className="m-ico"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" /></svg></div>
-            <h3>PSX stocks</h3><p>True average cost through every buy, sale, bonus and split. Company pages with price history, key statistics and your own buys marked on the chart.</p>
-            <Svg className="m-viz" viewBox="0 0 520 90" style={{ width: '100%', height: 'auto' }} inner={lineChart(SPARK, { width: 520, height: 90, labels: false, padR: 0, padB: 4, color: '#6EA2FF', area: 'mk-area-b' })} />
-            <span className="m-src">Prices from PSX during market hours</span>
-          </div>
-          <div className="m-tile" style={tile('--funds')}>
-            <div className="m-ico"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" /></svg></div>
-            <h3>Mutual funds</h3><p>Units at the latest repurchase price. Reinvested payouts add units.</p>
-            <div className="m-card" style={{ padding: '10px 14px', fontSize: 13, background: 'rgba(7,11,24,.6)' }}><div className="m-row"><span>Equity fund</span><span className="m-num m-up">+0.4%</span></div><div className="m-row"><span>Money market</span><span className="m-num m-up">+0.05%</span></div></div>
-            <span className="m-src">Daily prices from MUFAP</span>
-          </div>
-          <div className="m-tile" style={tile('--gold')}>
-            <div className="m-ico"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12l4 6-10 12L2 9z" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" /></svg></div>
-            <h3>Gold &amp; silver</h3><p>Coins and bars by weight and karat, at today’s rupee rate per tola.</p><span className="m-src">Local rate, or spot in rupees</span>
-          </div>
-          <div className="m-tile" style={tile('--plans')}>
-            <div className="m-ico"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" strokeWidth="2" /><path d="M12 8v4l3 2" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg></div>
-            <h3>Savings plans</h3><p>Mahana Bachat style plans: monthly contributions come due for you to confirm.</p><span className="m-src">From your statement values</span>
-          </div>
-          <div className="m-tile" style={tile('--fx')}>
-            <div className="m-ico"><span className="m-num" style={{ fontWeight: 700 }}>$</span></div>
-            <h3>Dollars, dirhams, riyals</h3><p>Cash you keep in USD, AED or SAR, with what you paid in rupees.</p><span className="m-src">Open-market rates</span>
-          </div>
-          <div className="m-tile m-wide" style={tile('--mint')}>
-            <div className="m-ico"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" /></svg></div>
-            <h3>Zakat <span className="m-beta">Beta</span></h3><p>Your zakat day on the Hijri calendar, nisab from today’s silver or gold rate, shares at full value or 25%, and payments made in advance.</p><span className="m-src">Worked out on your device</span>
-          </div>
-          <div className="m-tile m-wide" style={tile('--violet')}>
-            <div className="m-ico"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" strokeWidth="2" /></svg></div>
-            <h3>Insights that explain themselves</h3><p>Net worth, return bridge, income calendar, concentration, you against the KSE-100 and inflation, each with a plain-language takeaway.</p><span className="m-src">Guided or Advanced, your choice</span>
-          </div>
+          <article className="m-tile m-c5 m-reveal">
+            <div className="m-tvis m-beam" aria-hidden="true">
+              <div className="m-line"><span><span className="m-tick">MEBL</span>500 shares</span><b className="m-num m-up">+24.1%</b></div>
+              <div className="m-line m-hot"><span><span className="m-tick">LUCK</span>120 shares</span><b className="m-num m-up">+11.6%</b></div>
+              <div className="m-line"><span><span className="m-tick">FFC</span>300 shares</span><b className="m-num m-down">−2.3%</b></div>
+            </div>
+            <h3>PSX stocks and funds</h3><p>True average cost through every buy, sale, bonus and split. Funds at the daily MUFAP price.</p>
+          </article>
+          <article className="m-tile m-c7 m-reveal">
+            <div className="m-tvis m-beam" aria-hidden="true">
+              <div className="m-vis-h"><span>Net worth · all portfolios</span><span className="m-badge m-mint">+14.5% this year</span></div>
+              <div className="m-big m-num"><small>Rs</small><span id="mk-nw" data-end="4826350" suppressHydrationWarning>4,826,350</span></div>
+              <Svg viewBox="0 0 520 130" draw style={{ width: '100%', height: 'auto' }} inner={lineChart(NW, { width: 520, height: 130, steps: INVESTED, color: '#60A5FA', area: 'mk-area-n' })} />
+              <div className="m-mixbar"><i style={{ flex: 46, background: 'var(--stocks)' }} /><i style={{ flex: 20, background: 'var(--funds)' }} /><i style={{ flex: 14, background: 'var(--gold)' }} /><i style={{ flex: 4, background: 'var(--silver)' }} /><i style={{ flex: 9, background: 'var(--plans)' }} /><i style={{ flex: 7, background: 'var(--fx)' }} /></div>
+            </div>
+            <h3>One net worth</h3><p>Stocks, funds, gold and silver, savings plans and foreign currency together, against the money you put in.</p>
+          </article>
+          <article className="m-tile m-c7 m-reveal">
+            <div className="m-tvis m-beam" aria-hidden="true">
+              <div className="m-vis-h"><span>Dividend income</span><span className="m-badge m-mint">This year</span></div>
+              <div className="m-cols">{INCOME.map((v, i) => <div key={['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][i]}><div><i className={v > 60 ? 'm-on' : undefined} style={{ height: `${v}%` }} /></div><small>{['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][i]}</small></div>)}</div>
+            </div>
+            <h3>Dividends and insights</h3><p>Payouts booked for you, tax by filer status, and how you compare with the KSE-100 and inflation, in plain words.</p>
+          </article>
+          <article className="m-tile m-c5 m-reveal">
+            <div className="m-tvis m-beam" aria-hidden="true">
+              <svg className="m-hub" viewBox="0 0 400 220">
+                {SOURCES.map(([n, x, y]) => <path key={n} d={`M200 110C${x < 200 ? 130 : 270} 110 ${x < 200 ? 130 : 270} ${y} ${x} ${y}`} />)}
+                {SOURCES.map(([n, x, y]) => <g key={n}><rect x={x - 32} y={y - 20} width="64" height="40" rx="10" /><text x={x} y={y + 4} textAnchor="middle">{n}</text></g>)}
+              </svg>
+              <span className="m-hub-logo"><LogoMark size={56} /></span>
+            </div>
+            <h3>Live public prices</h3><p>Rates come from public sources and meet your ledger on your device, never on our server.</p>
+          </article>
+          <article className="m-tile m-c6 m-reveal">
+            <div className="m-tvis m-short m-beam" aria-hidden="true">
+              <div className="m-vis-h"><span>Zakat day · 14 Ramadan</span><span className="m-badge m-amber">Beta</span></div>
+              <div className="m-line"><span>Zakat due</span><b className="m-num">Rs 96,420</b></div>
+              <div className="m-line"><span>Paid in advance</span><b className="m-num m-up">Rs 40,000</b></div>
+              <div className="m-bar m-thick"><i style={{ width: '41%' }} /></div>
+            </div>
+            <h3>Zakat, worked out for you</h3><p>Hijri dates, nisab from today’s silver or gold rate, and payments counted in advance.</p>
+          </article>
+          <article className="m-tile m-c6 m-reveal">
+            <div className="m-tvis m-short m-beam" aria-hidden="true">
+              <div className="m-vis-h"><span>Also in your ledger</span></div>
+              <div className="m-line"><span>Gold, 24k bar</span><b className="m-num">2 tola</b></div>
+              <div className="m-line"><span>Mahana Bachat plan</span><b className="m-num">Rs 5,000 / month</b></div>
+              <div className="m-line"><span>US dollars</span><b className="m-num">$ 1,200</b></div>
+            </div>
+            <h3>Gold, savings plans and dollars</h3><p>Coins and bars by weight and karat, monthly plans you confirm, and USD, AED or SAR at open-market rates.</p>
+          </article>
         </div>
       </div>
     </section>
@@ -171,8 +263,8 @@ function Calculator() {
   return (
     <section className="m-sec" id="future">
       <div className="m-wrap">
-        <div className="m-sec-head m-reveal"><span className="m-kicker">Try it now, no sign-in</span><h2>How far can <span className="m-grad">Rs <span id="hdAmt">25,000</span> a month</span> go?</h2><p className="m-lede">Move the sliders. This runs only in your browser. It uses the same month-by-month maths as Future you in the app.</p></div>
-        <div className="m-calc">
+        <div className="m-sec-head m-center m-reveal"><span className="m-kicker">Try it now, no sign-in</span><h2>How far can <span>Rs&nbsp;<span id="hdAmt">25,000</span> a month</span> go?</h2><p className="m-lede">Move the sliders. This runs only in your browser. It uses the same month-by-month maths as Future you in the app.</p></div>
+        <div className="m-calc m-beam">
           <div className="m-ctrls">
             <div className="m-ctrl"><label htmlFor="cAmt">Monthly amount <output id="oAmt" className="m-num">Rs 25,000</output></label><input type="range" id="cAmt" min="5000" max="300000" step="5000" defaultValue="25000" /></div>
             <div className="m-ctrl"><label htmlFor="cYrs">Years <output id="oYrs" className="m-num">15</output></label><input type="range" id="cYrs" min="1" max="30" step="1" defaultValue="15" /></div>
@@ -199,9 +291,9 @@ export function PrivacyDemo() {
   return (
     <section className="m-sec" id="privacy">
       <div className="m-wrap">
-        <div className="m-sec-head m-reveal"><span className="m-kicker">Private by design</span><h2>Your portfolio is locked <span className="m-grad">before it leaves your device.</span></h2><p className="m-lede">Type something below. It is encrypted right here in your browser with AES-256-GCM, the way Sipwise locks your ledger.</p></div>
+        <div className="m-sec-head m-center m-reveal"><span className="m-kicker">Private by design</span><h2>Your portfolio is locked <span>before it leaves your device.</span></h2><p className="m-lede">Type something below. It is encrypted right here in your browser with AES-256-GCM, the way Sipwise locks your ledger.</p></div>
         <div className="m-vault">
-          <div className="m-term">
+          <div className="m-term m-beam">
             <div className="m-term-h"><i /><i /><i /><span style={{ marginLeft: 8 }}>your-device</span></div>
             <div className="m-term-b">
               <label htmlFor="mk-plain">You type</label>
@@ -227,7 +319,7 @@ function Tour() {
     <section className="m-sec" id="watch">
       <div className="m-wrap">
         <div className="m-sec-head m-center m-reveal"><span className="m-kicker">See it in 2 minutes</span><h2>From sign-in to your holdings.</h2><p className="m-lede">A walkthrough with a made-up account and statement. Urdu narration or English with captions.</p></div>
-        <div className="m-player">
+        <div className="m-player m-beam">
           <div className="m-player-bar">
             <div className="m-seg" role="group" aria-label="Video language"><button type="button" data-slot="mk" aria-pressed="true" data-vlang="ur" lang="ur" className="m-ur-plain">اردو</button><button type="button" data-slot="mk" aria-pressed="false" data-vlang="en">English</button></div>
             <div className="m-seg" role="group" aria-label="Video shape"><button type="button" data-slot="mk" aria-pressed="true" data-vshape="landscape">Wide</button><button type="button" data-slot="mk" aria-pressed="false" data-vshape="portrait">Phone</button></div>
@@ -253,7 +345,7 @@ function Devices() {
       <div className="m-wrap m-devices">
         <div>
           <span className="m-kicker">Web and Android</span>
-          <h2 style={{ fontSize: 'clamp(32px,4.4vw,52px)', fontWeight: 700, letterSpacing: '-.04em', margin: '18px 0 16px' }}>Same ledger on your laptop and your phone.</h2>
+          <h2>Same ledger on your laptop and your phone.</h2>
           <p className="m-lede">Unlock once per device. Everything stays in sync and stays encrypted.</p>
           <div className="m-checks">
             {['Live PSX prices in market hours', 'Dividend alerts for what you hold', 'Tax-year gains and income', 'Encrypted backups you can restore', 'Up to four portfolios', 'Fingerprint unlock on Android'].map((t) => (
@@ -261,15 +353,15 @@ function Devices() {
             ))}
           </div>
           <div className="m-stores">
-            <a className="m-store" href="/download" aria-label="Download the Android app"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h14v8a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2zM8 5l-1.5-2M16 5l1.5-2M6 9a6 6 0 0 1 12 0" fill="none" stroke="#2EE6A6" strokeWidth="1.8" strokeLinecap="round" /></svg><span><small>Download for</small><b>Android</b></span></a>
-            <a className="m-store" href={`${appOrigin(hostConfig())}/`} aria-label="Open Sipwise in your browser"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2" fill="none" stroke="#6EA2FF" strokeWidth="1.8" /><path d="M8 21h8" stroke="#6EA2FF" strokeWidth="1.8" strokeLinecap="round" /></svg><span><small>Open in any</small><b>Browser</b></span></a>
+            <a className="m-store" href="/download" aria-label="Download the Android app"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h14v8a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2zM8 5l-1.5-2M16 5l1.5-2M6 9a6 6 0 0 1 12 0" fill="none" stroke="#34D399" strokeWidth="1.8" strokeLinecap="round" /></svg><span><small>Download for</small><b>Android</b></span></a>
+            <a className="m-store" href={`${appOrigin(hostConfig())}/`} aria-label="Open Sipwise in your browser"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2" fill="none" stroke="#60A5FA" strokeWidth="1.8" /><path d="M8 21h8" stroke="#60A5FA" strokeWidth="1.8" strokeLinecap="round" /></svg><span><small>Open in any</small><b>Browser</b></span></a>
           </div>
         </div>
         <div className="m-duo" aria-hidden="true">
           <div className="m-laptop">
             <div className="m-side"><b>Sipwise</b><span className="m-on">Holdings</span><span>Insights</span><span>SIP Blueprint</span><span>Future you</span><span>Activity</span><span>Zakat</span></div>
             <div style={{ display: 'grid', gap: 10, alignContent: 'start', minWidth: 0 }}>
-              <div className="m-card" style={{ padding: '12px 14px', background: 'linear-gradient(160deg,#1C2E5C,#0A1228)' }}><div className="m-muted" style={{ fontSize: 10, letterSpacing: '.1em' }}>NET WORTH</div><div className="m-num" style={{ fontSize: 24, fontWeight: 600 }}>Rs 4,826,350</div><Svg viewBox="0 0 300 60" style={{ width: '100%', height: 'auto' }} inner={lineChart(lap, { width: 300, height: 60, labels: false, grid: false, padR: 0, padB: 4 })} /></div>
+              <div className="m-card" style={{ padding: '12px 14px', background: 'linear-gradient(150deg,#1A1FB8,#0A3FD0 60%,#071030)' }}><div className="m-muted" style={{ fontSize: 10, letterSpacing: '.1em' }}>NET WORTH</div><div className="m-num" style={{ fontSize: 24, fontWeight: 600 }}>Rs 4,826,350</div><Svg viewBox="0 0 300 60" style={{ width: '100%', height: 'auto' }} inner={lineChart(lap, { width: 300, height: 60, labels: false, grid: false, padR: 0, padB: 4 })} /></div>
               <div className="m-card" style={{ padding: '10px 14px', fontSize: 12 }}><div className="m-row"><span>MEBL</span><span className="m-num m-up">+2.4%</span></div><div className="m-row"><span>LUCK</span><span className="m-num m-down">−0.8%</span></div><div className="m-row"><span>Meezan Islamic Fund</span><span className="m-num m-up">+0.1%</span></div></div>
             </div>
           </div>
@@ -293,16 +385,16 @@ export function Plans() {
     <>
       <div className="m-plans">
         <div className="m-plan m-now">
-          <span className="m-badge m-mint" style={{ justifySelf: 'start' }}>Early access · now</span>
+          <span className="m-badge m-onblue" style={{ justifySelf: 'start' }}>Early access · now</span>
           <div className="m-price m-num">Rs 0 <small>/ month</small></div>
           <ul>
             {['Every asset class and up to four portfolios', 'SIP Blueprint, Monthly Picks and Future you', 'Statement import and automatic dividends', 'Web and Android'].map((t) => <li key={t}><Icon name="check" size={14} />{t}</li>)}
           </ul>
-          <GoogleCta cfg={cfg} src="home_pricing">Start free</GoogleCta>
+          <GoogleCta cfg={cfg} src="home_pricing" white>Start free</GoogleCta>
         </div>
-        <div className="m-plan m-later">
+        <div className="m-plan m-later m-beam">
           <span className="m-badge" style={{ justifySelf: 'start' }}>Sipwise Plus · later</span>
-          <div className="m-price m-num" style={{ color: 'var(--muted)' }}>Coming <small>with more to do</small></div>
+          <div className="m-price m-num" style={{ color: 'var(--muted)' }}>Later <small>with more to do</small></div>
           <ul>
             {['Deeper research and company dossiers', 'More portfolios and family sharing', 'Priority support'].map((t) => <li key={t}><Icon name="check" size={14} />{t}</li>)}
           </ul>
@@ -332,28 +424,24 @@ export function FinalCta() {
   return (
     <section className="m-final">
       <div className="m-wrap">
-        {/* The mark draws itself once it scrolls into view (marketing.js adds m-draw). */}
-        <FinalMark />
-        <h2>Take the first step <span className="m-grad">this month.</span></h2>
-        <p className="m-lede" style={{ margin: '0 auto' }}>Sign in with Google, set a vault password, and add your first holding or import a statement. About two minutes.</p>
-        <div className="m-cta-row"><GoogleCta cfg={cfg} src="home_final">Continue with Google</GoogleCta></div>
+        <div className="m-final-panel">
+          {/* The mark draws itself once it scrolls into view (marketing.js adds m-draw). */}
+          <LogoMark size={56} markId="mk-final-mark" />
+          <h2>Ready to take the first step this month?</h2>
+          <p className="m-lede">Sign in with Google, set a vault password, and add your first holding or import a statement.</p>
+          <div className="m-cta-row"><GoogleCta cfg={cfg} src="home_final" white>Continue with Google</GoogleCta><a className="m-btn m-btn-ghost" href="/guide">Read the guide</a></div>
+        </div>
       </div>
     </section>
   );
-}
-
-function FinalMark() {
-  return <LogoMark size={76} markId="mk-final-mark" />;
 }
 
 export function MarketingHome() {
   return (
     <MarketingShell page="home">
       <Hero />
-      <div className="m-wrap m-brokers">
-        <small>Import the statements you already get</small>
-        <span>Arif Habib (AHL)</span><span>Finqalab</span><span>JS Global</span><span>Youngs Capital</span><span>Syed Faraz Equities</span><span>+ any broker on the PSX statement template</span>
-      </div>
+      <Brokers />
+      <About />
       <Story />
       <Bento />
       <Calculator />
@@ -368,7 +456,7 @@ export function MarketingHome() {
       </section>
       <section className="m-sec" id="faq">
         <div className="m-wrap">
-          <div className="m-sec-head m-center m-reveal"><span className="m-kicker">Questions</span><h2>Before you start</h2></div>
+          <div className="m-sec-head m-center m-reveal"><span className="m-kicker">Questions</span><h2>Everything you need to know.</h2></div>
           <FaqList />
         </div>
       </section>
