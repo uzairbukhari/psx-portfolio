@@ -11,23 +11,25 @@ export type NavItem = {
   tab: string;
   href: string;
   label: string;
-  short: string;
   icon: ReactNode;
   title?: string;
   /** A small tag next to the label (Beta, Admin). */
   badge?: string;
-  /** Left out of the phone's bottom bar (reachable from Plan or the account menu). */
+  /** Left out of the phone's bottom bar (reachable from More). */
   extra?: boolean;
-  /** Draws a divider above this item in the sidebar. */
-  divider?: boolean;
-  /** Other tabs this item stays highlighted for (the Plan group). */
+  /** Heading drawn above this item in the sidebar. */
+  section?: string;
+  /** Other tabs this item stays highlighted for (the plan pages). */
   group?: string[];
 };
 
 /** Page names for document.title and each view's heading. */
 export const PAGE_TITLES: Record<string, string> = {
+  home: 'Dashboard',
   holdings: 'Holdings',
-  reports: 'Insights',
+  reports: 'Analytics',
+  income: 'Income',
+  rebalance: 'Rebalance',
   'sip-plan': 'Target plan',
   'sip-tracker': 'SIP Blueprint',
   future: 'Future you',
@@ -82,46 +84,36 @@ export function AppNav({
     withViewTransition(() => onNavigate(tab));
   }
   return (
-    <nav data-slot="tabs-list" className="app-nav" aria-label="Main" data-tour="pages">
-      {items.map((item, i) => {
+    <nav data-slot="side-nav" className="side-nav" aria-label="Main" data-tour="pages">
+      {items.map((item) => {
         const current = item.tab === active || !!item.group?.includes(active);
         return (
           <Fragment key={item.tab}>
-            {onAdd && i === 2 && (
-              <button
-                type="button"
-                data-slot="nav-add"
-                className="nav-add"
-                data-tour="add"
-                aria-label="Add transaction"
-                disabled={addDisabled}
-                onClick={onAdd}
-              >
-                <Plus aria-hidden="true" />
-              </button>
-            )}
-            {item.divider && <span className="nav-sep" role="separator" />}
+            {item.section && <span className="side-section">{item.section}</span>}
             <a
               href={item.href}
-              data-slot="tabs-trigger"
               data-active={current ? '' : undefined}
               data-extra={item.extra ? '' : undefined}
               data-tip={item.label}
               aria-current={current ? 'page' : undefined}
               title={item.title}
-              className="app-nav-link"
+              className="side-link"
               onClick={(e) => onClick(e, item.tab)}
               onPointerEnter={() => preloadTab(item.tab)}
               onFocus={() => preloadTab(item.tab)}
             >
               {item.icon}
-              <span className="tab-long">{item.label}</span>
-              <span className="tab-short">{item.short}</span>
+              <span className="side-label">{item.label}</span>
               {item.badge && <span className="nav-badge">{item.badge}</span>}
             </a>
           </Fragment>
         );
       })}
+      {onAdd && (
+        <button type="button" data-slot="nav-add" className="nav-add" data-tour="add" aria-label="Add transaction" disabled={addDisabled} onClick={onAdd}>
+          <Plus aria-hidden="true" />
+        </button>
+      )}
       {onMore && (
         <button
           type="button"
@@ -132,7 +124,7 @@ export function AppNav({
           aria-expanded={moreActive ? true : undefined}
           onClick={onMore}
         >
-          <Ellipsis className="tab-icon" aria-hidden="true" />
+          <Ellipsis aria-hidden="true" />
           <span>More</span>
         </button>
       )}
@@ -152,7 +144,7 @@ export function NavPanel({
 }) {
   if (id !== tab) return null;
   return (
-    <div data-slot="tabs-content" className="flex-1 text-sm outline-none">
+    <div className="page">
       <h1 className="sr-only" tabIndex={-1} data-page-heading>
         {PAGE_TITLES[id] ?? 'Sipwise'}
       </h1>

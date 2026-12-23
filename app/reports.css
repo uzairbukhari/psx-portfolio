@@ -6,8 +6,8 @@
 .reports-intro-header p:not(.eyebrow){color:var(--muted-foreground);font-size:14px}
 .reports-intro .eyebrow{color:var(--primary)}
 .reports-hero-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
-.reports-priced-value{min-width:0;padding:16px 18px;border:1px solid var(--card-border);border-radius:12px;background:var(--card)}
-.reports-priced-value span{font-size:11px;text-transform:uppercase;letter-spacing:.7px;font-weight:700;color:var(--muted-foreground)}
+.reports-priced-value{min-width:0;padding:16px 18px;border:1px solid var(--card-border);border-radius:10px;background:var(--card)}
+.reports-priced-value span{font-size:11px;font-weight:700;color:var(--muted-foreground)}
 .reports-priced-value small{display:block;font-size:12px;color:var(--muted-foreground);line-height:1.4}
 .reports-priced-value strong{display:block;margin:8px 0 4px;font-size:24px;font-variant-numeric:tabular-nums;letter-spacing:-.7px}
 .reports-priced-value.pos strong{color:var(--success);text-shadow:0 0 24px var(--success-glow)}
@@ -15,7 +15,7 @@
 .reports-summary{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
 .reports-summary article{flex:1 1 200px;min-width:0;display:flex;flex-direction:column;padding:10px 14px;border:1px solid var(--border);border-radius:10px;background:rgb(var(--ch-tint) / .02)}
 .reports-summary span,.reports-summary small{display:block;color:var(--muted-foreground);font-size:12px}
-.reports-summary span{text-transform:uppercase;letter-spacing:.7px;font-weight:700}
+.reports-summary span{font-weight:700}
 .reports-summary strong{display:block;margin:2px 0;font-size:16px;letter-spacing:-.3px;font-variant-numeric:tabular-nums}
 .reports-tabs{position:sticky;top:100px;z-index:20;margin:4px 0 16px;max-width:100%;overflow-x:auto;background-color:var(--background)}
 @media(min-width:1100px){.reports-tabs{top:60px}}
@@ -24,7 +24,7 @@
 .reports[data-view="income"] .report-panel:not([data-group="income"]),
 .reports[data-view="activity"] .report-panel:not([data-group="activity"]){display:none}
 .reports[data-view="all"] .report-panel:not([data-overview]){display:none}
-.report-panel{border-radius:14px;transition:border-color .15s ease}
+.report-panel{border-radius:10px;transition:border-color .15s ease}
 .report-panel:hover{border-color:rgb(var(--ch-primary) / .35)}
 @media(max-width:900px){
   .reports-hero-stats,.reports-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}

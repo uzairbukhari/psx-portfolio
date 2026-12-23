@@ -5,6 +5,7 @@
 // out on the device from the encrypted blueprint and the ledger.
 import { useMemo } from 'react';
 import { ArrowRight, Check, Flame } from 'lucide-react';
+import { MASK, displayValue, moneyDisplay } from '@/lib/money-display';
 import { money } from '@/lib/portfolio';
 import { SIP_CLASSES, lakh, nextSipDay, type SipBlueprint, type SipClass } from '@/lib/sip-blueprint';
 import { sipMonthState, type SipRates } from '@/lib/sip-blueprint-data';
@@ -16,10 +17,11 @@ const SHORT_LABELS: Record<SipClass, string> = { stocks: 'PSX stocks', funds: 'F
 const ordinal = (n: number) => `${n}${n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th'}`;
 /** Compact rupees for the step list: "20k", "1.34 lakh". */
 const compact = (n: number) => {
-  const v = Math.round(n);
+  if (moneyDisplay().hidden) return MASK;
+  const v = Math.round(displayValue(n));
   if (v < 1000) return v.toLocaleString('en-US');
   if (v < 100_000) return `${Number((v / 1000).toFixed(v < 10_000 ? 1 : 0))}k`;
-  return lakh(v).replace('Rs ', '');
+  return moneyDisplay().currency === 'PKR' ? lakh(v).replace('Rs ', '') : `${Number((v / 1e6).toFixed(2))}M`;
 };
 
 const R = 44;
@@ -71,7 +73,7 @@ export default function SipGlance({
   const meta = [complete ? 'Month done' : status, st.history.streak > 0 ? `${st.history.streak}-month streak` : null].filter(Boolean);
 
   return (
-    <section className="card glance-sip sg" aria-label={`${month} SIP`}>
+    <section className="ui-card sg" aria-label={`${month} SIP`}>
       <div className="sg-head">
         <span className="lbl">{month} SIP</span>
         {meta.length > 0 && (

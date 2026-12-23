@@ -1,6 +1,7 @@
 'use client';
 // Zakat (Beta): the person's zakat year, what they would owe if their zakat day were today, what they have paid and what
 // is left. Everything is worked out here from the decrypted ledger plus public rates; nothing leaves the device.
+import { showMoney } from '@/lib/money-display';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CalendarDays, Plus, Settings2 } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
@@ -41,7 +42,7 @@ import { webPublicData } from './vault-transport';
 import { Segmented } from './ui-kit';
 
 const num0 = (n: number) => Math.round(n).toLocaleString('en-PK');
-const rs = (n: number) => `Rs ${num0(n)}`;
+const rs = (n: number) => showMoney(n, (v) => `Rs ${num0(v)}`);
 const longDate = (iso: string) =>
   new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 const weekday = (iso: string) =>
@@ -146,7 +147,7 @@ function useAutoLock(
           );
         }
         // Funds and currencies are valued at their price of the zakat day, so their history is needed, not just today's price.
-        const histories = await Promise.all(fundIds.map((id) => webPublicData.fundHistory?.(id)));
+        const histories = await Promise.all(fundIds.map(async (id) => webPublicData.fundHistory?.(id)));
         const fundNavs = [...(rates.fundNavs ?? []), ...histories.flatMap((h) => h?.navs ?? [])];
         const fxRates = fxRowsWithHistory({ rates: rates.fxRates ?? [], history: fxHistory });
         const next = lockDueYears(book, parts, { ...rates, closes, fundNavs, fxRates }, asOf);
@@ -477,11 +478,11 @@ function SnapshotTable({ year }: { year: ZakatYear }) {
                   {r.label}
                   <small>{r.detail}</small>
                 </td>
-                <td className="num">{r.kind === 'debt' ? '' : num0(r.value)}</td>
+                <td className="num">{r.kind === 'debt' ? '' : rs(r.value)}</td>
                 <td className="num">{r.kind === 'debt' ? '' : `${Math.round(r.share * 100)}%`}</td>
                 <td className="num">
                   {r.kind === 'debt' ? '−' : ''}
-                  {num0(r.counted)}
+                  {rs(r.counted)}
                 </td>
               </tr>
             ))}
@@ -489,7 +490,7 @@ function SnapshotTable({ year }: { year: ZakatYear }) {
               <td>Net zakatable wealth</td>
               <td />
               <td />
-              <td className="num">{num0(s.net)}</td>
+              <td className="num">{rs(s.net)}</td>
             </tr>
             <tr className="zk-total">
               <td>Zakat at {(s.rate * 100).toFixed(s.rate === 0.025 ? 1 : 3)}%</td>

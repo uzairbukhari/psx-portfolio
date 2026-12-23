@@ -1,7 +1,8 @@
 'use client';
 
+import { showText } from '@/lib/money-display';
 import { useState } from 'react';
-import { ArrowLeft, Bell, CheckCheck, Coins, Megaphone, RefreshCw } from 'lucide-react';
+import { Bell, CheckCheck, Coins, Megaphone, RefreshCw } from 'lucide-react';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -43,12 +44,10 @@ export default function NotificationsView({
   notifications,
   busy,
   onChange,
-  onBack,
 }: {
   notifications: AppNotification[];
   busy: boolean;
   onChange: (change: (list: AppNotification[]) => AppNotification[]) => void;
-  onBack: () => void;
 }) {
   const [filter, setFilter] = useState<Filter>('all');
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -74,12 +73,8 @@ export default function NotificationsView({
 
   return (
     <div className="notif-page">
-      <button type="button" data-slot="link" className="back-link" onClick={onBack}>
-        <ArrowLeft size={15} /> Back to dashboard
-      </button>
-      <div className="page-head">
+      <div className="page-head notif-head">
         <div>
-          <h1>Notifications</h1>
           <p>Everything from your portfolio, including what you cleared from the bell.</p>
         </div>
         <div className="row">
@@ -101,19 +96,18 @@ export default function NotificationsView({
           </button>
         </div>
       </div>
-      <div className="filter-chips" role="tablist" aria-label="Filter notifications">
+      <div className="ui-seg" role="tablist" aria-label="Filter notifications">
         {(['all', 'unread', 'cleared'] as const).map((f) => (
           <button
             key={f}
             type="button"
-            data-slot="chip"
+            data-slot="ui-seg"
             role="tab"
             aria-selected={filter === f}
-            className={filter === f ? 'chip active' : 'chip'}
             onClick={() => setFilter(f)}
           >
             {f === 'all' ? 'All' : f === 'unread' ? 'Unread' : 'Cleared'}
-            <span>{counts[f]}</span>
+            <b>{counts[f]}</b>
           </button>
         ))}
       </div>
@@ -150,7 +144,7 @@ export default function NotificationsView({
                         {n.title}
                         {n.clearedAt && <em className="notif-badge">Cleared</em>}
                       </strong>
-                      <span>{n.body}</span>
+                      <span>{showText(n.body)}</span>
                       <small>
                         {n.ticker && (
                           <>

@@ -1,6 +1,7 @@
 'use client';
 /* oxlint-disable jsx-a11y/prefer-tag-over-role -- bars drawn with CSS are described with role=img and an aria-label */
 
+import { showMoney } from '@/lib/money-display';
 import { useEffect, useMemo, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { accountOverview } from '@/lib/account-overview';
 import { valueAsset, type Asset } from '@/lib/assets';
@@ -119,7 +120,7 @@ async function getJson<T>(url: string): Promise<T | null> {
 // Whole rupees: nobody needs paise on a figure this size. Small prices (a share at Rs 5.43) keep them.
 const WHOLE = new Intl.NumberFormat('en-PK', { style: 'currency', currency: 'PKR', maximumFractionDigits: 0 });
 const PAISE = new Intl.NumberFormat('en-PK', { style: 'currency', currency: 'PKR', maximumFractionDigits: 2 });
-const money = (n: number | null) => (n === null ? 'Unknown' : Math.abs(n) < 100 ? PAISE.format(n) : WHOLE.format(n));
+const money = (n: number | null) => (n === null ? 'Unknown' : showMoney(n, (v) => (Math.abs(v) < 100 ? PAISE.format(v) : WHOLE.format(v))));
 const moneyShort = money;
 const pct = (n: number, digits = 1) => `${n >= 0 ? '+' : '−'}${Math.abs(n).toFixed(digits)}%`;
 const signedMoney = (n: number) => `${n >= 0 ? '+' : '−'}${moneyShort(Math.abs(n))}`;

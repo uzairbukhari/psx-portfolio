@@ -2,7 +2,6 @@
 
 import { useEffect, useState, type ReactNode } from 'react';
 import {
-  ArrowLeft,
   BarChart3,
   Cpu,
   Database,
@@ -143,7 +142,6 @@ export default function SettingsView({
   usage,
   filerStatus,
   researchSettings: rs,
-  onBack,
   onFilerStatus,
   onResearchSettings,
   onExport,
@@ -165,7 +163,6 @@ export default function SettingsView({
   usage: Usage | null;
   filerStatus: '' | 'filer' | 'non-filer';
   researchSettings: ResearchSettings;
-  onBack: () => void;
   onFilerStatus: (v: 'filer' | 'non-filer') => void;
   onResearchSettings: (patch: Partial<ResearchSettings>) => void;
   onExport: () => void;
@@ -260,20 +257,11 @@ export default function SettingsView({
 
   return (
     <div className="settings-shell">
-      <button
-        type="button"
-        data-slot="link"
-        className="back-link"
-        onClick={onBack}
-      >
-        <ArrowLeft size={15} /> Back to dashboard
-      </button>
       <section className="slab set-hero" aria-label="Your account">
         <UserAvatar name={name} email={email} picture={picture} large />
         <div className="set-hero-text">
-          <p className="lbl">Settings</p>
-          <h1>{name ?? 'Your account'}</h1>
-          <p className="mu">Manage your account, tax status and portfolio data.</p>
+          <h2>{name ?? 'Your account'}</h2>
+          <p className="mu">{email}</p>
         </div>
         <ul className="set-chips" aria-label="Account status">
           <li data-tone={isAdmin ? 'accent' : undefined}>
@@ -370,7 +358,7 @@ export default function SettingsView({
                 id="appearance"
                 icon={<Palette size={18} />}
                 title="Appearance"
-                description="Choose how Sipwise looks and the colours charts use. Light is the default."
+                description="Choose how Sipwise looks and the colours charts use. Dark is the default."
               >
                 <ThemeSetting />
                 <h4 className="set-subhead">Chart colours</h4>

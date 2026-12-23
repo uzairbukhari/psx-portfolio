@@ -30,7 +30,7 @@ function parseDate(value: unknown): string {
   return iso && dateOK(iso) ? iso : '';
 }
 function amount(value: unknown): number {
-  const n = typeof value === 'number' ? value : Number(String(value ?? '').replace(/,/g, '').trim());
+  const n = typeof value === 'string' ? Number(value.replace(/,/g, '').trim()) : typeof value === 'number' ? value : value == null ? 0 : NaN;
   return Number.isFinite(n) && n >= 0 ? n : NaN;
 }
 const text = (value: unknown) => (typeof value === 'string' ? value.trim() : '');
@@ -41,7 +41,7 @@ export function parseIpoList(raw: unknown): IpoAllotment[] {
   const list = Array.isArray(raw) ? raw : Array.isArray(obj?.data) ? (obj!.data as unknown[]) : null;
   if (!list || !list.length) throw new Error('Choose the IPO list JSON export (it has a "data" list of subscriptions).');
   if (!Array.isArray(raw) && obj?.dataCount !== undefined && Number(obj.dataCount) !== list.length)
-    throw new Error(`The file says it has ${obj.dataCount} subscriptions but ${list.length} were found.`);
+    throw new Error(`The file says it has ${Number(obj.dataCount)} subscriptions but ${list.length} were found.`);
   const seen = new Set<string>();
   return list.map((value, index) => {
     const r = (value ?? {}) as Record<string, unknown>;

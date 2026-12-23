@@ -1,13 +1,7 @@
 'use client';
 
 import type { ComponentType } from 'react';
-import { Banknote, Coins, Landmark, Layers, PiggyBank, TrendingUp, Wallet } from 'lucide-react';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+import { Banknote, Coins, Landmark, PiggyBank, TrendingUp, Wallet } from 'lucide-react';
 
 export type AssetPick = 'stock' | 'metal' | 'plan' | 'fund' | 'currency' | 'cash';
 
@@ -54,38 +48,6 @@ export const ASSET_CHOICES: {
     Icon: PiggyBank,
   },
 ];
-
-/** "Add asset" beside the header's + Add: pick which kind of asset to add to this portfolio. */
-export function AddAssetMenu({
-  onPick,
-  disabled,
-  header = false,
-}: {
-  onPick: (kind: AssetPick) => void;
-  disabled?: boolean;
-  /** Styled as a header button (the label hides on narrow screens). */
-  header?: boolean;
-}) {
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        className={header ? 'hdr-btn hdr-asset' : 'secondary compact add-asset__trigger'}
-        data-slot={header ? 'hdr' : undefined}
-        aria-label="Add an asset"
-        disabled={disabled}
-      >
-        <Layers size={header ? 18 : 15} /> <span className={header ? 'hdr-label' : undefined}>Add asset</span>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
-        {ASSET_CHOICES.map(({ kind, label, Icon }) => (
-          <DropdownMenuItem key={kind} onClick={() => onPick(kind)}>
-            <Icon size={16} /> {label}
-          </DropdownMenuItem>
-        ))}
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
-}
 
 /** The empty-portfolio screen's choices. */
 export function StartTiles({

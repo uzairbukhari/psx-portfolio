@@ -1,5 +1,6 @@
 'use client';
 
+import { useAddRequest } from './use-add-request';
 import { useMemo, useState } from 'react';
 import { ArrowLeft, Plus } from 'lucide-react';
 import {
@@ -36,8 +37,8 @@ export type OwnedCurrency = {
   portfolioName?: string;
 };
 const tone = (n: number | null) =>
-  n === null ? '' : n >= 0 ? 'pos-text' : 'neg-text';
-const signed = (n: number) => `${n >= 0 ? '+' : '−'}${moneyShort(Math.abs(n))}`;
+  n === null ? 'none' : n > 0 ? 'pos-text' : n < 0 ? 'neg-text' : '';
+const signed = (n: number) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${moneyShort(Math.abs(n))}`;
 const units = (n: number) => String(Math.round(n * 1e4) / 1e4);
 const NEW = '';
 const ENTRY_HISTORY_LENGTH =
@@ -96,11 +97,7 @@ export default function ForeignCurrencySection({
     [owned, fx.rates, asOf],
   );
   const assets = owned.map((o) => o.asset);
-  const [seenRequest, setSeenRequest] = useState(addRequest);
-  if (addRequest !== seenRequest) {
-    setSeenRequest(addRequest);
-    if (addRequest > 0 && canEdit) setOpen({ type: 'buy' });
-  }
+  useAddRequest(addRequest, canEdit, () => setOpen({ type: 'buy' }));
   const totals = useMemo(
     () => ({
       value: rows.every((r) => r.v.value !== null)
@@ -421,13 +418,13 @@ export default function ForeignCurrencySection({
                   <td data-label="Gain / loss" className={tone(row.v.gain)}>
                     {row.v.gain === null
                       ? row.v.cost === null
-                        ? 'cost not known'
-                        : 'no value yet'
+                        ? 'Cost not known'
+                        : 'No value yet'
                       : signed(row.v.gain)}
                   </td>
                   <td data-label="Realised" className={tone(row.v.realized)}>
                     {row.v.realized === null
-                      ? 'cost not known'
+                      ? 'Cost not known'
                       : signed(row.v.realized)}
                   </td>
                 </tr>

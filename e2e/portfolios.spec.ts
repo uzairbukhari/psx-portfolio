@@ -14,7 +14,8 @@ test('Finqalab: a non-filer portfolio with its own holdings', async ({ app }) =>
 
 test('Savings & Gold: gold, savings plans and mutual funds each open', async ({ app }) => {
   await choosePortfolio(app, 'Savings & Gold');
-  // The Holdings card has one tab per kind of holding; each tab shows its own panel.
+  // The Holdings page has one tab per kind of holding; each tab shows its own table.
+  await app.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: /Holdings/ }).click();
   await app.getByRole('tab', { name: /Funds/ }).click();
   for (const fund of ['Test Money Market Fund', 'Test Equity Fund', 'Sample Income Fund']) await expect(app.getByText(fund).first()).toBeVisible();
 

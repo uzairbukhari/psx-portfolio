@@ -1,8 +1,7 @@
 // Small building blocks shared by the redesigned pages. Colours come from the theme tokens in redesign.css.
-import type { ReactNode } from 'react';
 
 /** Tiles take their hue from the symbol, so a company looks the same on every page. */
-export function hueOf(ticker: string): number {
+function hueOf(ticker: string): number {
   let h = 0;
   for (const ch of ticker) h = (h * 31 + ch.charCodeAt(0)) % 360;
   return h;
@@ -54,24 +53,6 @@ export function Segmented<T extends string>({
   );
 }
 
-export function StatTile({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="stat-tile">
-      <span className="lbl">{label}</span>
-      <b className="num">{children}</b>
-    </div>
-  );
-}
-
 export function Skeleton({ width = '100%', height = 16 }: { width?: number | string; height?: number }) {
   return <div className="skeleton" aria-hidden="true" style={{ width, height }} />;
-}
-
-export function EmptyState({ title, children }: { title: string; children?: ReactNode }) {
-  return (
-    <div className="empty-state">
-      <strong>{title}</strong>
-      {children && <span>{children}</span>}
-    </div>
-  );
 }

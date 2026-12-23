@@ -77,7 +77,7 @@ export function useFundNavHistories(ids: string[]): FundNavRow[] | null {
   useEffect(() => {
     if (!key) return;
     let live = true;
-    Promise.all(
+    void Promise.all(
       key.split(',').map((id) =>
         webPublicData.fundHistory
           ? webPublicData.fundHistory(id).then((r) => r.navs).catch(() => [] as FundNavRow[])

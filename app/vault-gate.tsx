@@ -2,7 +2,7 @@
 // The only way in to the portfolio: signed in is not enough, the vault has to be unlocked with the vault password
 // (or the recovery key). Everything decrypted lives in the VaultSession in this tab's memory; locking (button,
 // 15 minutes of inactivity, sign-out) zeroes the key and unmounts the dashboard, which drops its state.
-import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type SubmitEvent, type ReactNode } from 'react';
 import { Check, ChevronRight, Eye, EyeOff, KeyRound, LockKeyhole, ShieldCheck } from 'lucide-react';
 import { LogoMark, Wordmark } from '@/components/logo';
 import { Spinner } from '@/components/ui/spinner';
@@ -48,6 +48,8 @@ function strengthOf(password: string): { score: number; label: string } {
   return { score, label: ['', 'Too short', 'Okay', 'Good', 'Strong'][score] ?? '' };
 }
 
+const STAGES = ['Password checked on this device', 'Decrypting your ledger', 'Loading today’s prices'];
+
 function useStageIndex(busy: boolean, count: number) {
   const [i, setI] = useState(0);
   useEffect(() => {
@@ -56,18 +58,6 @@ function useStageIndex(busy: boolean, count: number) {
     return () => window.clearInterval(id);
   }, [busy, count]);
   return i;
-}
-
-const STAGES = ['Password checked on this device', 'Decrypting your ledger', 'Loading today’s prices'];
-
-function useStage(busy: boolean, stages: string[]) {
-  const [i, setI] = useState(0);
-  useEffect(() => {
-    if (!busy) return setI(0);
-    const id = window.setInterval(() => setI((n) => Math.min(n + 1, stages.length - 1)), 1500);
-    return () => window.clearInterval(id);
-  }, [busy, stages.length]);
-  return stages[Math.min(i, stages.length - 1)];
 }
 
 function Shell({
@@ -277,7 +267,7 @@ function Setup({ onPrepared }: { onPrepared: (prepared: PreparedVault) => void }
   const [again, setAgain] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  async function submit(event: FormEvent) {
+  async function submit(event: SubmitEvent) {
     event.preventDefault();
     setError('');
     if (password !== again) return setError('The two passwords do not match.');
@@ -587,7 +577,7 @@ function Unlock({
         </label>
         <label className="vault-keep">
           <span>Keep me unlocked in this tab</span>
-          <input type="checkbox" role="switch" checked={keep} onChange={(e) => setKeep(e.target.checked)} disabled={busy} />
+          <input type="checkbox" role="switch" aria-checked={keep} checked={keep} onChange={(e) => setKeep(e.target.checked)} disabled={busy} />
           <small>Reloading won’t ask again until you close the tab, lock, or go idle for 15 minutes. Don’t use this on a shared computer.</small>
         </label>
         {error && (

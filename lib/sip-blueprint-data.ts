@@ -7,6 +7,7 @@ import type { CurrencyAsset, CurrencyEntry } from './currency.ts';
 import type { CurrencyCode, FxRateRow } from './fx-rates.ts';
 import { TOLA_GRAMS, chooseRate, type MetalRateRow } from './metal-rates.ts';
 import type { FundNavRow } from './mufap.ts';
+import { moneyDisplay } from './money-display.ts';
 import { moneyInFlows } from './performance.ts';
 import type { PlanNavRow } from './plans.ts';
 import { CURRENCY_NAMES, chooseFxRate } from './fx-rates.ts';
@@ -323,6 +324,7 @@ function nextMonthStart(asOf: string): string {
 export function rowHint(k: SipClass, amount: number, rates: SipRates, asOf: string): string {
   if (k === 'stocks') return 'From your shortlist or Monthly Picks';
   if (k === 'funds') return 'Money market or income fund, or a savings plan';
+  if (moneyDisplay().hidden) amount = 0; // grams or dollars would give the hidden amount away
   if (k === 'gold') {
     const rate = chooseRate(rates.metalRates ?? [], 'gold', asOf);
     const g = gramsFor(amount, rate?.pkrPerGram);
