@@ -11,7 +11,7 @@ import {
   unresolvedFaceValueTickers,
   type DividendCandidate,
 } from '@/lib/dividend-history';
-import { DISPLAY_PARTS, money, today, type Portfolio } from '@/lib/portfolio';
+import { DISPLAY_PARTS, moneyPkr as money, today, type Portfolio } from '@/lib/portfolio';
 import { undoAutoBatch } from '@/lib/dividend-auto';
 import { undoFundPayoutBatch } from '@/lib/fund-payouts';
 import { historicalTickers } from '@/lib/dividend-history';

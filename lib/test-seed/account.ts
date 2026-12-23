@@ -202,6 +202,7 @@ function ahlCore(today: string, now: Date): Portfolio {
     monthlyExpenses: 80_000,
     sipBlueprint: seedBlueprint(today),
     zakat: seedZakat(today),
+    allocationTargets: { classes: { stocks: 40, funds: 15, plans: 5, gold: 25, silver: 2, currency: 5, cash: 8 }, band: 5, updatedOn: daysAgo(today, 30) },
     brokerFileHashes: ['a'.repeat(64)],
     brokerFormats: [{ broker: 'Fictional Securities', signature: 'date|scrip|side|qty|rate', report: 'trades', dateStyle: 'iso', columns: { ticker: 1, date: 0, side: 2, shares: 3, price: 4, fees: null, reference: null } }],
     monthlyPicksShortlist: ['MEBL', 'LUCK', 'FFC', 'TRG'],

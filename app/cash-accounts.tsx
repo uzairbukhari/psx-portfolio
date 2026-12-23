@@ -1,7 +1,9 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
-import { Plus } from 'lucide-react';
+import { useAddRequest } from './use-add-request';
+import { useState, type SubmitEvent } from 'react';
+import { Banknote, ChevronDown, Minus, Plus } from 'lucide-react';
+import { Card, Empty, shortDay } from './ui';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { newAssetId } from '@/lib/assets';
 import { cashBalance, validateCash, type CashAsset, type CashEntry } from '@/lib/cash';
@@ -37,12 +39,9 @@ export default function CashAccounts({
   onChange: (assets: CashAsset[], message: string) => Promise<void>;
 }) {
   const [open, setOpen] = useState<{ assetId?: string; type: CashEntry['type'] } | null>(null);
+  const [expanded, setExpanded] = useState<string | null>(null);
   const [error, setError] = useState('');
-  const [seen, setSeen] = useState(addRequest);
-  if (addRequest !== seen) {
-    setSeen(addRequest);
-    if (addRequest > 0 && canEdit) setOpen({ type: 'opening' });
-  }
+  useAddRequest(addRequest, canEdit, () => setOpen({ type: 'opening' }));
   const assets = owned.map((o) => o.asset);
   const total = assets.reduce((sum, a) => sum + balanceOf(a), 0);
 
@@ -60,68 +59,119 @@ export default function CashAccounts({
   }
 
   return (
-    <section className="card cash-card" aria-label="Cash">
-      <div className="holdings-bar">
-        <h3>
-          Cash <small className="muted">{moneyShort(total)}</small>
-        </h3>
-        {canEdit && (
-          <button className="secondary compact" disabled={busy} onClick={() => setOpen({ type: 'opening' })}>
-            <Plus size={14} /> Add account
-          </button>
-        )}
-      </div>
-      <p className="muted">
-        Counted in your net worth. Money you move in or out is not an investment gain or loss.
-      </p>
+    <section className="flat-panel" aria-label="Cash">
       {error && <p className="notice error">{error}</p>}
-      {owned.length === 0 && <p className="muted">No cash recorded yet.</p>}
-      {owned.map(({ asset, portfolioName }) => (
-        <details key={asset.id} className="cash-row">
-          <summary>
-            <span>
-              <b>{asset.name}</b>
-              <small className="muted">
-                {' '}
-                {asset.heldAt ? WHERE[asset.heldAt] : 'Cash'}
-                {portfolioName ? ` · ${portfolioName}` : ''}
+      {owned.length === 0 ? (
+        <Card>
+          <Empty
+            icon={<Banknote size={18} />}
+            title="No cash recorded yet"
+            action={
+              canEdit && (
+                <button type="button" data-slot="ui-btn" data-primary className="ui-btn" disabled={busy} onClick={() => setOpen({ type: 'opening' })}>
+                  Add a cash account
+                </button>
+              )
+            }
+          >
+            Add a bank account, wallet or cash at home to see it in your net worth.
+          </Empty>
+        </Card>
+      ) : (
+        <section className="fund-group">
+          <header className="fund-group__head">
+            <div>
+              <b>Cash</b>
+              <small>
+                {owned.length} {owned.length === 1 ? 'account' : 'accounts'}
               </small>
-            </span>
-            <b className="num">{money(balanceOf(asset))}</b>
-          </summary>
-          {canEdit && (
-            <div className="row">
-              <button className="compact" disabled={busy} onClick={() => setOpen({ assetId: asset.id, type: 'deposit' })}>
-                Add money
-              </button>
-              <button className="secondary compact" disabled={busy} onClick={() => setOpen({ assetId: asset.id, type: 'withdraw' })}>
-                Take money out
-              </button>
             </div>
-          )}
-          <ul className="cash-entries">
-            {[...asset.entries]
-              .sort((a, b) => (a.date < b.date ? 1 : -1))
-              .map((e) => (
-                <li key={e.id} className={e.voided ? 'voided' : ''}>
-                  <span>
-                    {e.date} · {TYPE_LABEL[e.type]}
-                    {e.note ? ` · ${e.note}` : ''}
-                  </span>
-                  <span className="num">
-                    {e.type === 'withdraw' ? '−' : '+'}
-                    {money(e.amount)}
-                  </span>
-                  {canEdit && (
-                    <button type="button" data-slot="link" disabled={busy} onClick={() => void toggleVoid(asset.id, e.id)}>
-                      {e.voided ? 'Restore' : 'Void'}
-                    </button>
-                  )}
-                </li>
-              ))}
-          </ul>
-        </details>
-      ))}
+            <div className="fund-group__totals amount">{moneyShort(total)}</div>
+          </header>
+          <div className="fund-table-wrap">
+            <table className="fund-table cash-table">
+              <thead>
+                <tr>
+                  <th>Account</th>
+                  <th>Last change</th>
+                  <th>Added</th>
+                  <th>Taken out</th>
+                  <th>Balance</th>
+                </tr>
+              </thead>
+              {owned.map(({ asset, portfolioName }) => {
+                const live = asset.entries.filter((e) => !e.voided);
+                const sum = (out: boolean) => live.reduce((n, e) => ((e.type === 'withdraw') === out ? n + e.amount : n), 0);
+                const last = live.reduce((d, e) => (e.date > d ? e.date : d), '');
+                const isOpen = expanded === asset.id;
+                return (
+                  <tbody key={asset.id} data-open={isOpen || undefined}>
+                    <tr className="fund-row">
+                      <td data-label="Account" className="fund-row__name">
+                        <button type="button" className="fund-row__toggle" aria-expanded={isOpen} onClick={() => setExpanded(isOpen ? null : asset.id)}>
+                          <span>
+                            <b>{asset.name}</b>
+                            <small>
+                              {asset.heldAt ? WHERE[asset.heldAt] : 'Cash'}
+                              {portfolioName ? ` · ${portfolioName}` : ''}
+                            </small>
+                          </span>
+                          <ChevronDown className="fund-row__chevron" size={14} aria-hidden="true" />
+                        </button>
+                      </td>
+                      <td data-label="Last change">{last ? shortDay(last, true) : '—'}</td>
+                      <td data-label="Added">{moneyShort(sum(false))}</td>
+                      <td data-label="Taken out">{sum(true) ? moneyShort(sum(true)) : '—'}</td>
+                      <td data-label="Balance" className="amount">
+                        <b>{money(balanceOf(asset))}</b>
+                      </td>
+                    </tr>
+                    {isOpen && (
+                      <tr className="fund-detail">
+                        <td colSpan={5}>
+                          {canEdit && (
+                            <div className="cash-actions">
+                              <button type="button" data-slot="ui-btn" className="ui-btn" disabled={busy} onClick={() => setOpen({ assetId: asset.id, type: 'deposit' })}>
+                                <Plus size={14} /> Add money
+                              </button>
+                              <button type="button" data-slot="ui-btn" className="ui-btn" disabled={busy} onClick={() => setOpen({ assetId: asset.id, type: 'withdraw' })}>
+                                <Minus size={14} /> Take money out
+                              </button>
+                            </div>
+                          )}
+                          <ul className="cash-entries">
+                            {[...asset.entries]
+                              .sort((x, y) => (x.date < y.date ? 1 : -1))
+                              .map((e) => (
+                                <li key={e.id} data-voided={e.voided || undefined}>
+                                  <span>{shortDay(e.date, true)}</span>
+                                  <span>
+                                    {TYPE_LABEL[e.type]}
+                                    {e.note ? ` · ${e.note}` : ''}
+                                  </span>
+                                  <b className="num">
+                                    {e.type === 'withdraw' ? '−' : '+'}
+                                    {money(e.amount)}
+                                  </b>
+                                  {canEdit && (
+                                    <button type="button" data-slot="link" disabled={busy} onClick={() => void toggleVoid(asset.id, e.id)}>
+                                      {e.voided ? 'Restore' : 'Void'}
+                                    </button>
+                                  )}
+                                </li>
+                              ))}
+                          </ul>
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                );
+              })}
+            </table>
+          </div>
+        </section>
+      )}
+      <p className="cash-note">Counted in your net worth. Money you move in or out is not an investment gain or loss.</p>
       {open && (
         <CashDialog
           initial={open}
@@ -161,7 +211,7 @@ function CashDialog({
   const [error, setError] = useState('');
   const isNew = assetId === '';
 
-  async function submit(ev: FormEvent) {
+  async function submit(ev: SubmitEvent) {
     ev.preventDefault();
     setError('');
     try {

@@ -55,18 +55,18 @@ function lazyNamed<M, P extends object>(
 }
 
 // Tabs.
-export const PortfolioReports = lazyView(() => import('./portfolio-reports'));
-export const AssetReports = lazyView(() => import('./asset-reports'));
-export const AllReports = lazyNamed(() => import('./asset-reports'), (m) => m.AllReports);
 export const PortfolioInsights = lazyNamed(() => import('./insights-all'), (m) => m.PortfolioInsights);
 export const AllInsights = lazyNamed(() => import('./insights-all'), (m) => m.AllInsights);
+export const AnalyticsPage = lazyView(() => import('./analytics-page'));
+export const IncomePage = lazyView(() => import('./income-page'));
+export const RebalancePage = lazyView(() => import('./rebalance-page'));
 export const LedgerTimeline = lazyView(() => import('./ledger-timeline'));
 export const PlanPage = lazyView(() => import('./plan-page'));
 export const SipTracker = lazyView(() => import('./sip-tracker'));
 export const FutureYou = lazyView(() => import('./future-you'));
 export const ZakatPage = lazyView(() => import('./zakat-page'));
 export const FeedbackPage = lazyView(() => import('./feedback-page'));
-export const MonthlyPicks =lazyView(() => import('./monthly-picks'));
+export const MonthlyPicks = lazyView(() => import('./monthly-picks'));
 export const CompanyDetail = lazyView(() => import('./company-detail'));
 export const GoldSilverSection = lazyView(() => import('./gold-silver'));
 export const ForeignCurrencySection = lazyView(() => import('./foreign-currency'));
@@ -81,6 +81,8 @@ export const AiLab = lazyView(() => import('./ai-lab'));
 
 // Dialogs open on demand, so they have no visible fallback.
 export const TargetsEditor = lazyView(() => import('./targets-editor'), null);
+export const QuickAdd = lazyView(() => import('./quick-add'), null);
+export const CashMoveForm = lazyView(() => import('./cash-move-form'), null);
 export const AhlImportDialog = lazyNamed(() => import('./ahl-import-dialog'), (m) => m.AhlImportDialog, null);
 export const FinqalabImportDialog = lazyNamed(() => import('./finqalab-import-dialog'), (m) => m.FinqalabImportDialog, null);
 export const BrokerImportDialog = lazyNamed(() => import('./broker-import-dialog'), (m) => m.BrokerImportDialog, null);
@@ -90,7 +92,9 @@ export const DividendSyncView = lazyNamed(() => import('./dividend-sync-view'), 
 /** Warm a tab's chunk when the pointer or focus reaches its link, so the click feels instant. */
 export function preloadTab(tab: string) {
   const views: Record<string, { preload: () => void } | undefined> = {
-    reports: PortfolioReports,
+    reports: AnalyticsPage,
+    income: IncomePage,
+    rebalance: RebalancePage,
     history: LedgerTimeline,
     sip: MonthlyPicks,
     'sip-plan': PlanPage,

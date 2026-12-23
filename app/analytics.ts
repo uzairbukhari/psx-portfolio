@@ -106,7 +106,7 @@ const SCREEN_BY_PATH: [RegExp, string][] = [
   [/^\/company\//, 'company'], [/^\/(activity|history)/, 'activity'], [/^\/(reports|insights)/, 'reports'], [/^\/plan\/?$/, 'plan'],
   [/^\/sip-tracker/, 'sip_tracker'], [/^\/(sip|monthly-picks)/, 'sip'], [/^\/research-desk/, 'research_desk'], [/^\/ai-lab/, 'ai_lab'],
   [/^\/currency\//, 'currency'], [/^\/future/, 'future'], [/^\/zakat/, 'zakat'], [/^\/feedback/, 'feedback'],
-  [/^\/settings/, 'settings'], [/^\/notifications/, 'notifications'], [/^\/overview/, 'overview'], [/^\/$/, 'holdings'],
+  [/^\/settings/, 'settings'], [/^\/notifications/, 'notifications'], [/^\/overview/, 'overview'], [/^\/holdings/, 'holdings'], [/^\/income/, 'income'], [/^\/rebalance/, 'rebalance'], [/^\/$/, 'overview'],
 ];
 const reported = new Set<string>();
 

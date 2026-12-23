@@ -14,6 +14,7 @@ import {
 } from './performance.ts';
 import { pktDate, type PricePoint } from './price-history.ts';
 import { inflationOn, savingsRateOn } from './pk-benchmarks.ts';
+import { showMoney } from './money-display.ts';
 import { TAX_RATES, round, type Dividend, type DisplayPart, type Trade } from './portfolio.ts';
 
 // ───────────────────────── money in, month by month ─────────────────────────
@@ -410,7 +411,7 @@ export function incomeRunRate(
 export type Milestone = { key: string; text: string };
 
 const MONEY_STEPS = [10_000, 50_000, 100_000, 250_000, 500_000, 1_000_000, 2_500_000, 5_000_000, 10_000_000];
-const rs = (n: number) => `Rs ${Math.round(n).toLocaleString('en-PK')}`;
+const rs = (n: number) => showMoney(n, (v) => `Rs ${Math.round(v).toLocaleString('en-PK')}`, { whole: true });
 
 /** Friendly "you have achieved" lines, most meaningful first. Empty when there is nothing honest to say. */
 export function milestones(input: {

@@ -1,7 +1,7 @@
 'use client';
 // Settings > Security: lock now, change the vault password, replace the recovery key; plus the dialog that opens an
 // encrypted backup. Everything is derived and verified on this device; the server only ever receives new wrappers.
-import { useState, type FormEvent } from 'react';
+import { useState, type SubmitEvent } from 'react';
 import { KeyRound, LockKeyhole } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { Spinner } from '@/components/ui/spinner';
@@ -30,7 +30,7 @@ export function VaultSecurity({ session, onLock }: { session: VaultSession; onLo
   const [fresh, setFresh] = useState<{ recoverySecret: string; wrapper: { nonce: string; ct: string } } | null>(null);
   const [typed, setTyped] = useState('');
 
-  async function changePassword(event: FormEvent) {
+  async function changePassword(event: SubmitEvent) {
     event.preventDefault();
     setMessage(null);
     if (next !== again) return setMessage({ ok: false, text: 'The two new passwords do not match.' });
@@ -159,7 +159,7 @@ export function EncryptedRestoreDialog({
   const [secret, setSecret] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  async function submit(event: FormEvent) {
+  async function submit(event: SubmitEvent) {
     event.preventDefault();
     if (!backup) return;
     setBusy(true);

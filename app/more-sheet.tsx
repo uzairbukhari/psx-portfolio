@@ -4,7 +4,10 @@
 import { LifeBuoy, LockKeyhole, LogOut, Settings, ShieldCheck } from 'lucide-react';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import type { NavItem } from './app-nav';
+import { DISPLAY_CURRENCIES } from '@/lib/money-display';
 import { ThemeSwatches } from './theme-menu';
+import { Seg } from './ui';
+import type { DisplayPrefs } from './use-display-prefs';
 import { UserAvatar } from './user-avatar';
 
 export function MoreSheet({
@@ -15,6 +18,7 @@ export function MoreSheet({
   onNavigate,
   onSettings,
   onHelp,
+  display,
   onLock,
   onSignOut,
   onAdmin,
@@ -31,6 +35,7 @@ export function MoreSheet({
   onNavigate: (tab: string) => void;
   onSettings: () => void;
   onHelp: () => void;
+  display: DisplayPrefs;
   onLock?: () => void;
   onSignOut: () => void;
   /** Only for a super admin. */
@@ -102,6 +107,10 @@ export function MoreSheet({
           <button type="button" data-slot="more-row" className="more-row" onClick={run(onHelp)}>
             <LifeBuoy aria-hidden="true" /> <span>Help and tour</span>
           </button>
+        </div>
+        <div className="more-group">
+          <p className="lbl">Show amounts in</p>
+          <Seg label="Display currency" value={display.currency} onChange={display.setCurrency} options={DISPLAY_CURRENCIES.map((c) => ({ value: c, label: c }))} />
         </div>
         <div className="more-group">
           <p className="lbl" id="more-theme">

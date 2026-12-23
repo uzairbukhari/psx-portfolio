@@ -1,6 +1,7 @@
 // Pure option builders for the ECharts-based charts. Colours come in as resolved theme tokens (a canvas cannot read CSS
 // variables), so no hex literals live here and every theme is covered. Type-only import: this file never loads ECharts.
 import type { EChartsOption } from 'echarts';
+import { MASK, displayValue, moneyDisplay } from './money-display.ts';
 
 export type AssetKey = 'stocks' | 'gold' | 'silver' | 'plans' | 'funds' | 'currency' | 'cash';
 
@@ -62,7 +63,7 @@ export const FALLBACK_TOKENS: ChartTokens = {
     plans: 'teal',
     funds: 'slateblue',
     currency: 'steelblue',
-    cash: 'darkorange',
+    cash: 'lightslategray',
   },
   rgb: {
     primary: '37 99 235',
@@ -102,7 +103,7 @@ export function readTokens(
       plans: v('--asset-plans', f.asset.plans),
       funds: v('--asset-funds', f.asset.funds),
       currency: v('--asset-fx', f.asset.currency),
-      cash: v('--cat-2', f.asset.cash),
+      cash: v('--chart-neutral', f.asset.cash),
     },
     rgb: {
       primary: v('--ch-primary', f.rgb.primary),
@@ -111,10 +112,7 @@ export function readTokens(
       line: v('--ch-line', f.rgb.line),
     },
     font: getComputedStyle(document.body).fontFamily || f.font,
-    mono:
-      v('--font-geist-mono', '') && `${v('--font-geist-mono', '')}, ${f.mono}`
-        ? `${v('--font-geist-mono', '')}, ${f.mono}`
-        : f.mono,
+    mono: getComputedStyle(document.body).fontFamily || f.mono,
   };
 }
 
@@ -128,7 +126,9 @@ export const esc = (s: unknown) =>
   );
 
 /** 1.2K / 3.4M, with a real minus sign. */
-export function compact(v: number, signed = false): string {
+export function compact(amount: number, signed = false): string {
+  if (moneyDisplay().hidden) return MASK;
+  const v = displayValue(amount);
   const a = Math.abs(v);
   const body =
     a >= 1e9
@@ -282,6 +282,8 @@ export type TimeSeriesCfg = {
   categorical?: boolean;
   /** Whole numbers only on the value axis (counts). */
   integer?: boolean;
+  /** No value axis and no tooltip box: the page shows the hovered value itself (the net worth card). */
+  bare?: boolean;
 };
 
 export function timeSeriesOption(
@@ -446,12 +448,13 @@ export function timeSeriesOption(
       : undefined;
   return {
     ...o,
-    grid: { ...(o.grid as object), bottom: 4 },
+    grid: { ...(o.grid as object), bottom: 4, ...(c.bare ? { left: 0, right: 0 } : {}) },
     tooltip: {
       ...(o.tooltip as object),
       trigger: 'axis',
+      ...(c.bare ? { showContent: false } : {}),
       axisPointer: {
-        type: c.categorical ? 'line' : 'cross',
+        type: c.categorical || c.bare ? 'line' : 'cross',
         label: { show: false },
         lineStyle: { color: t.muted, type: 'dashed' },
         crossStyle: { color: t.muted },
@@ -499,10 +502,13 @@ export function timeSeriesOption(
           },
           splitLine: { show: false },
         },
-    yAxis: valueAxis(t, c.axisFormat ?? compact, {
-      scale: !c.includeZero,
-      ...(c.integer ? { minInterval: 1 } : {}),
-    }),
+    yAxis: {
+      ...valueAxis(t, c.axisFormat ?? compact, {
+        scale: !c.includeZero,
+        ...(c.integer ? { minInterval: 1 } : {}),
+      }),
+      ...(c.bare ? { axisLabel: { show: false }, splitLine: { show: false } } : {}),
+    },
     dataZoom: zoom,
     visualMap:
       c.split && crosses

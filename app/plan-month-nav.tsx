@@ -14,7 +14,6 @@ const shiftMonth = (m: string, by: number) => {
 export function PlanMonthNav({ month, setMonth }: { month: string; setMonth: (m: string) => void }) {
   return (
     <div className="plan-month-nav">
-      <small>Monthly SIP</small>
       <div className="plan-month">
         <button type="button" data-slot="icon" className="icon-btn" aria-label="Previous month" onClick={() => setMonth(shiftMonth(month, -1))}>
           <ChevronLeft size={16} />

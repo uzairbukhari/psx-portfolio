@@ -1,5 +1,6 @@
 import type { SipBlueprint } from './sip-blueprint.ts';
 import type { ZakatBook } from './zakat.ts';
+import type { AllocationTargets } from './allocation-targets.ts';
 import {
   blankPortfolio,
   DISPLAY_PARTS,
@@ -468,6 +469,19 @@ export function setAccountZakat(
     }),
   };
 }
+/** Target allocation: one mix for the whole account, written into every portfolio (a setting, not a ledger record). */
+export function accountTargets(account: PortfolioAccount): AllocationTargets | null {
+  return account.portfolios[0]?.portfolio.allocationTargets ?? null;
+}
+export function setAccountTargets(account: PortfolioAccount, targets: AllocationTargets | null): PortfolioAccount {
+  return {
+    ...account,
+    portfolios: account.portfolios.map((p) => {
+      const { allocationTargets: _old, ...rest } = p.portfolio;
+      return { ...p, portfolio: targets === null ? rest : { ...rest, allocationTargets: targets } };
+    }),
+  };
+}
 export function assertAccountWritable(
   previous: PortfolioAccount,
   next: PortfolioAccount,
@@ -490,7 +504,8 @@ export function dashboardPortfolio(
   const monthlyExpenses = accountMonthlyExpenses(account) ?? undefined;
   const sipBlueprint = accountSipBlueprint(account) ?? undefined;
   const zakat = accountZakat(account) ?? undefined;
-  const withTax = (p: Portfolio): Portfolio => ({ ...p, taxProfile, monthlyExpenses, sipBlueprint, zakat });
+  const allocationTargets = accountTargets(account) ?? undefined;
+  const withTax = (p: Portfolio): Portfolio => ({ ...p, taxProfile, monthlyExpenses, sipBlueprint, zakat, allocationTargets });
   if (account.portfolios.length === 1) return account.portfolios[0].portfolio;
   if (selected !== ALL_PORTFOLIOS)
     return withTax(portfolioAt(account, { id: selected }));
@@ -499,6 +514,7 @@ export function dashboardPortfolio(
   result.monthlyExpenses = monthlyExpenses;
   result.sipBlueprint = sipBlueprint;
   result.zakat = zakat;
+  result.allocationTargets = allocationTargets;
   result[DISPLAY_PARTS] = account.portfolios;
   result.dividends = [];
   const companies = new Map<string, Portfolio['companies'][number]>();

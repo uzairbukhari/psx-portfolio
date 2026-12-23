@@ -1,6 +1,6 @@
 import { DashboardRoute } from '../dashboard-route';
 export const metadata = {
-  title: 'Insights | Sipwise',
+  title: 'Analytics | Sipwise',
   description: 'Charts and reports for your whole portfolio.',
 };
 export default function Page({

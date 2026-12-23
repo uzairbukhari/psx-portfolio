@@ -57,8 +57,6 @@ export type WorkspaceControls = {
   onSaved: () => void;
 };
 
-const NEW_PORTFOLIO = '__create-portfolio';
-
 export default function PortfolioWorkspace({
   session,
   canLock = false,
@@ -107,9 +105,10 @@ export default function PortfolioWorkspace({
     setDraft(null);
     setChildBusy(false);
     setSelected(id);
-    // The dashboard remounts for the new portfolio and reads its tab from the URL, so land on Holdings.
-    if (typeof window !== 'undefined' && window.location.pathname !== '/')
-      window.history.pushState(null, '', '/');
+    // The dashboard remounts for the new portfolio and reads its page from the URL, so it stays where you are. One
+    // company's or asset's page may not exist in the other portfolio, so those go back to Holdings.
+    if (/^\/(company|funds?|gold|currency|plans)\/./.test(window.location.pathname))
+      window.history.pushState(null, '', '/holdings');
     track('portfolio_switched');
   }
   const canCreate = account.portfolios.length < MAX_PORTFOLIOS;
@@ -233,7 +232,7 @@ export default function PortfolioWorkspace({
     account.portfolios.length > 1 || draft || canCreate ? (
       <DropdownMenu>
         <DropdownMenuTrigger
-          className="header-portfolio-select pf-switch"
+          className="pf-switch"
           aria-label="Select portfolio"
           disabled={busy}
         >
@@ -312,7 +311,7 @@ export default function PortfolioWorkspace({
         </DropdownMenuContent>
       </DropdownMenu>
     ) : (
-      <span className="header-portfolio-label">All</span>
+      <span className="pf-solo">All</span>
     );
   const manager = (
     <div className="portfolio-settings">

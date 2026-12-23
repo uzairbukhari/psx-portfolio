@@ -1,6 +1,7 @@
 'use client';
 // "Your picks so far": the buys you recorded through Monthly Picks, set against the KSE-100 bought on the same days with the
 // same money. It only shows what happened; it is not a forecast. The index closes are public data.
+import { showMoney } from '@/lib/money-display';
 import { useEffect, useMemo, useState } from 'react';
 import type { Portfolio } from '@/lib/portfolio';
 import { picksTrack } from '@/lib/picks-track';
@@ -8,11 +9,11 @@ import type { PricePoint } from '@/lib/price-history';
 
 const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const monthShort = (month: string) => `${MONTH_NAMES[Number(month.slice(5, 7)) - 1] ?? month} ${month.slice(2, 4)}`;
-const whole = (n: number) => `Rs ${Math.round(n).toLocaleString('en-US')}`;
+const whole = (n: number) => showMoney(n, (v) => `Rs ${Math.round(v).toLocaleString('en-US')}`, { whole: true });
 const pct = (n: number | null) => (n === null ? '—' : `${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(n)}%`);
 
 export default function PicksTrackCard({ portfolio, asOf }: { portfolio: Portfolio; asOf: string }) {
-  const runs = portfolio.monthlyPicksRuns ?? [];
+  const runs = useMemo(() => portfolio.monthlyPicksRuns ?? [], [portfolio.monthlyPicksRuns]);
   const tagged = useMemo(() => portfolio.trades.some((t) => t.picksRunId && !t.voided), [portfolio.trades]);
   const [index, setIndex] = useState<PricePoint[] | null>(null);
   useEffect(() => {

@@ -7,17 +7,17 @@ html:root .admin-nav__group{display:block;margin:14px 12px 4px;font:600 11px/1.2
 
 html:root .aa-root{display:grid;gap:18px;min-width:0}
 html:root .aa-root .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
-html:root .aa-root .num{font-family:var(--font-geist-mono),monospace;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+html:root .aa-root .num{font-family:var(--font-num);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
 
 /* Filter bar: sticky under the console header, one row, wraps on phones. */
-html:root .aa-filters{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--border);border-radius:16px;background:var(--card);box-shadow:var(--shadow-card,none)}
+html:root .aa-filters{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--card);box-shadow:var(--shadow-card,none)}
 html:root .aa-grow{flex:1}
 html:root .aa-stamp{margin:-6px 2px 0;font-size:12.5px;color:var(--muted-foreground)}
 
 /* Pulse slab (Summary). */
 html:root .aa-pulse{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:22px;padding:22px}
 html:root .aa-pulse__tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-html:root .aa-pulse .aa-kpi{display:grid;align-content:start;gap:6px;padding:16px 16px 10px;border:1px solid var(--slab-line);border-radius:18px;background:var(--slab-chip)}
+html:root .aa-pulse .aa-kpi{display:grid;align-content:start;gap:6px;padding:16px 16px 10px;border:1px solid var(--slab-line);border-radius:var(--r-card);background:var(--slab-chip)}
 html:root .aa-kpi__label{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:500;color:var(--muted-foreground)}
 html:root .aa-pulse .aa-kpi strong{font-size:32px;line-height:1.05;font-weight:600;color:var(--slab-tx)}
 html:root .aa-kpi__spark{height:38px;margin:2px -6px 0}
@@ -25,19 +25,19 @@ html:root .aa-pulse__changes{padding:4px 0 0}
 html:root .aa-pulse__changes h2{margin:0 0 10px;font-size:15px;font-weight:600;color:var(--slab-tx)}
 html:root .aa-pulse__changes p{margin:0;font-size:13.5px;color:var(--slab-mu)}
 html:root .aa-pulse__changes ol{display:grid;gap:8px;margin:0;padding:0;list-style:none}
-html:root .aa-pulse__changes li{display:flex;justify-content:space-between;gap:12px;padding:10px 12px;border-radius:12px;background:var(--slab-chip);font-size:13.5px;color:var(--slab-tx)}
+html:root .aa-pulse__changes li{display:flex;justify-content:space-between;gap:12px;padding:10px 12px;border-radius:10px;background:var(--slab-chip);font-size:13.5px;color:var(--slab-tx)}
 html:root .aa-pulse__changes li[data-tone=good] b{color:var(--success)}
 html:root .aa-pulse__changes li[data-tone=bad] b{color:var(--danger)}
 
 /* Delta pill: arrow, words and colour together. */
-html:root .aa-delta{justify-self:start;display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:999px;font:600 12px/1.2 var(--font-geist-mono),monospace;background:var(--chip);color:var(--muted-foreground)}
+html:root .aa-delta{justify-self:start;display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:999px;font:600 12px/1.2 var(--font-num);background:var(--chip);color:var(--muted-foreground)}
 html:root .aa-delta[data-tone=good]{background:var(--gain-bg);color:var(--success)}
 html:root .aa-delta[data-tone=bad]{background:var(--loss-bg);color:var(--danger)}
 html:root .aa-delta span[aria-hidden]{font-size:9px}
 
 /* Plain stat row on lens pages. */
 html:root .aa-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
-html:root .aa-stat{display:grid;gap:8px;padding:16px 18px;border:1px solid var(--border);border-radius:18px;background:var(--card);box-shadow:var(--shadow-card,none)}
+html:root .aa-stat{display:grid;gap:8px;padding:16px 18px;border:1px solid var(--border);border-radius:var(--r-card);background:var(--card);box-shadow:var(--shadow-card,none)}
 html:root .aa-stat strong{font-size:26px;font-weight:600;line-height:1.1}
 html:root .aa-stat[data-tone=good] strong{color:var(--success)}
 html:root .aa-stat[data-tone=bad] strong{color:var(--danger)}
@@ -45,7 +45,7 @@ html:root .aa-stat[data-tone=warn] strong{color:var(--warn-ink)}
 
 /* 12-column grid of panels: two per row, wide ones across. */
 html:root .aa-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px}
-html:root .aa-panel{grid-column:span 6;min-width:0;display:grid;align-content:start;gap:12px;padding:18px 20px;border:1px solid var(--border);border-radius:20px;background:var(--card);box-shadow:var(--shadow-card,none)}
+html:root .aa-panel{grid-column:span 6;min-width:0;display:grid;align-content:start;gap:12px;padding:18px 20px;border:1px solid var(--border);border-radius:var(--r-card);background:var(--card);box-shadow:var(--shadow-card,none)}
 html:root .aa-panel--wide{grid-column:1 / -1}
 html:root .aa-panel__head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:10px 16px}
 html:root .aa-panel__head h2{display:flex;align-items:center;gap:6px;margin:0;font-size:15.5px;font-weight:600;letter-spacing:-.01em;color:var(--foreground)}
@@ -60,7 +60,6 @@ html:root .aa-select select{height:32px;padding:0 28px 0 10px;font-size:13px}
 
 /* Definition tooltip, shown on hover and keyboard focus. */
 html:root .aa-root .aa-info{position:relative;display:inline-grid;place-items:center;width:18px;height:18px;padding:0;border:0;border-radius:999px;background:transparent;color:var(--muted-foreground);cursor:help;font:600 11px/1 var(--font-geist-sans),sans-serif}
-html:root .aa-root .aa-info--inline{border:1px solid var(--border)}
 html:root .aa-root .aa-info:hover,html:root .aa-root .aa-info:focus-visible{color:var(--foreground)}
 html:root .aa-root .aa-info[data-tip]:is(:hover,:focus-visible)::after{content:attr(data-tip);position:absolute;z-index:20;left:50%;top:calc(100% + 8px);transform:translateX(-50%);width:max-content;max-width:280px;padding:8px 10px;border:1px solid var(--border);border-radius:10px;background:var(--popover);color:var(--foreground);font:400 12.5px/1.45 var(--font-geist-sans),sans-serif;letter-spacing:0;text-align:left;white-space:normal;box-shadow:0 12px 32px -12px rgb(var(--ch-shadow) / .35)}
 html:root .aa-pulse .aa-info[data-tip]:is(:hover,:focus-visible)::after{background:var(--popover);color:var(--slab-tx)}
@@ -93,16 +92,16 @@ html:root .aa-funnel__bar i{display:block;height:100%;border-radius:4px;backgrou
 html:root .aa-funnel__gap{margin:6px 0 0;padding-left:12px;border-left:2px solid var(--border);font-size:12.5px;color:var(--muted-foreground)}
 html:root .aa-funnel__gap a,html:root .aa-errors a{color:var(--primary);text-decoration:none;font-weight:500}
 html:root .aa-funnel__gap a:hover,html:root .aa-errors a:hover{text-decoration:underline}
-html:root .aa-errors p{margin:4px 0 0;font-size:12.5px;color:var(--muted-foreground);font-family:var(--font-geist-mono),monospace}
+html:root .aa-errors p{margin:4px 0 0;font-size:12.5px;color:var(--muted-foreground);font-family:var(--font-num)}
 html:root .aa-spark-bars{display:flex;align-items:flex-end;gap:2px;height:36px;margin-top:8px}
 html:root .aa-spark-bars i{flex:1;border-radius:3px 3px 1px 1px;background:rgb(var(--ch-primary) / .55)}
 html:root .aa-spark-axis{display:flex;justify-content:space-between;margin-top:4px;font-size:11px;color:var(--muted-foreground)}
 
 /* Funnel builder */
-html:root .aa-builder{display:grid;gap:10px;padding:12px;border:1px dashed var(--border);border-radius:14px;background:var(--muted)}
+html:root .aa-builder{display:grid;gap:10px;padding:12px;border:1px dashed var(--border);border-radius:10px;background:var(--muted)}
 html:root .aa-builder__steps{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none;counter-reset:step}
 html:root .aa-builder__steps li{counter-increment:step;display:inline-flex;align-items:center;gap:6px;padding:4px 4px 4px 10px;border:1px solid var(--border);border-radius:999px;background:var(--card);font-size:13px}
-html:root .aa-builder__steps li::before{content:counter(step);display:inline-grid;place-items:center;width:18px;height:18px;border-radius:999px;background:var(--accent);font:600 11px/1 var(--font-geist-mono),monospace;color:var(--foreground)}
+html:root .aa-builder__steps li::before{content:counter(step);display:inline-grid;place-items:center;width:18px;height:18px;border-radius:999px;background:var(--accent);font:600 11px/1 var(--font-num);color:var(--foreground)}
 html:root .aa-builder__steps .aa-icon{width:22px;height:22px;border:0;border-radius:999px}
 html:root .aa-builder__add{display:flex;flex-wrap:wrap;gap:8px}
 
@@ -130,7 +129,7 @@ html:root .aa-root .aa-table .num{text-align:right}
 
 /* Web vitals */
 html:root .aa-vitals{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
-html:root .aa-vital{display:grid;gap:6px;padding:14px;border:1px solid var(--border);border-radius:16px;background:var(--muted)}
+html:root .aa-vital{display:grid;gap:6px;padding:14px;border:1px solid var(--border);border-radius:10px;background:var(--muted)}
 html:root .aa-vital header{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:13px;color:var(--muted-foreground)}
 html:root .aa-vital strong{font-size:22px;font-weight:600}
 html:root .aa-vital__rating{justify-self:start;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600;background:var(--chip);color:var(--muted-foreground)}
@@ -145,7 +144,7 @@ html:root .aa-vital small{font-size:11.5px;color:var(--muted-foreground)}
 
 /* Links to the other lenses */
 html:root .aa-links{display:grid;gap:8px;margin:0;padding:0;list-style:none}
-html:root .aa-links a{display:grid;gap:2px;padding:12px 14px;border:1px solid var(--border);border-radius:14px;color:var(--foreground);text-decoration:none}
+html:root .aa-links a{display:grid;gap:2px;padding:12px 14px;border:1px solid var(--border);border-radius:10px;color:var(--foreground);text-decoration:none}
 html:root .aa-links a:hover{border-color:var(--primary);background:var(--muted)}
 html:root .aa-links b{font-size:14px;font-weight:600}
 html:root .aa-links span{font-size:12.5px;color:var(--muted-foreground)}
@@ -154,20 +153,20 @@ html:root .aa-links span{font-size:12.5px;color:var(--muted-foreground)}
 html:root .aa-skeleton{display:grid;gap:16px}
 html:root .aa-skeleton__row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
 html:root .aa-skeleton__row--2{grid-template-columns:repeat(2,minmax(0,1fr))}
-html:root .aa-shimmer{border-radius:18px;background:linear-gradient(100deg,var(--muted) 30%,var(--accent) 50%,var(--muted) 70%);background-size:300% 100%;animation:aa-shimmer 1.4s ease-in-out infinite}
+html:root .aa-shimmer{border-radius:var(--r-card);background:linear-gradient(100deg,var(--muted) 30%,var(--accent) 50%,var(--muted) 70%);background-size:300% 100%;animation:aa-shimmer 1.4s ease-in-out infinite}
 html:root .aa-shimmer--tile{height:104px}
 html:root .aa-shimmer--hero{height:300px}
 html:root .aa-shimmer--card{height:240px}
 @keyframes aa-shimmer{from{background-position:100% 0}to{background-position:0 0}}
 @media (prefers-reduced-motion:reduce){html:root .aa-shimmer{animation:none}}
-html:root .aa-empty{display:grid;gap:4px;padding:26px 18px;border:1px dashed var(--border);border-radius:14px;text-align:center}
+html:root .aa-empty{display:grid;gap:4px;padding:26px 18px;border:1px dashed var(--border);border-radius:10px;text-align:center}
 html:root .aa-empty strong{font-size:14px;font-weight:600;color:var(--foreground)}
 html:root .aa-empty p{margin:0;font-size:13px;color:var(--muted-foreground)}
 html:root .aa-empty-line{margin:0;font-size:13px;color:var(--muted-foreground)}
-html:root .aa-error{display:grid;justify-items:start;gap:6px;padding:16px 18px;border:1px solid var(--danger);border-radius:16px;background:var(--loss-bg)}
+html:root .aa-error{display:grid;justify-items:start;gap:6px;padding:16px 18px;border:1px solid var(--danger);border-radius:10px;background:var(--loss-bg)}
 html:root .aa-error strong{color:var(--danger)}
 html:root .aa-error p{margin:0;font-size:13.5px;color:var(--foreground)}
-html:root .people-only{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 14px;padding:10px 14px;border-radius:12px;background:var(--accent);font-size:13.5px}
+html:root .people-only{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 14px;padding:10px 14px;border-radius:10px;background:var(--accent);font-size:13.5px}
 
 @media (max-width:1200px){
   html:root .aa-pulse{grid-template-columns:1fr}

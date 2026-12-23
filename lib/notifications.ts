@@ -1,7 +1,7 @@
 import {
   autoDividendId,
   entitlementDate,
-  money,
+  moneyPkr as money,
   round,
   sharesHeldOn,
   type AppNotification,

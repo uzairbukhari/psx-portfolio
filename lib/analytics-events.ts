@@ -10,7 +10,7 @@ export type Platform = (typeof PLATFORMS)[number];
 const SCREENS = [
   'landing', 'privacy', 'terms', 'sign_in', 'holdings', 'reports', 'sip', 'activity', 'overview', 'company',
   'settings', 'notifications', 'inbox', 'today', 'portfolio', 'plan', 'more', 'gold_silver', 'funds', 'plans', 'future', 'zakat', 'feedback',
-  'sip_tracker', 'research_desk', 'ai_lab', 'currency',
+  'sip_tracker', 'research_desk', 'ai_lab', 'currency', 'income', 'rebalance',
 ] as const;
 const IMPORT_SOURCES = ['ahl', 'finqalab', 'broker', 'ipo', 'backup'] as const;
 const ENTRY_KINDS = ['buy', 'sell', 'dividend', 'bonus', 'split', 'opening', 'other'] as const;
@@ -79,6 +79,8 @@ export const EVENT_CATALOG = {
   report_viewed: { report: ['summary', 'performance', 'income', 'allocation', 'tax', 'other'] },
   // Engagement
   notifications_enabled: {},
+  /** Which tool was used (command palette, quick entry, pasted rows, hide balances, display currency, rebalance view). */
+  tool_used: { tool: ['palette', 'quick_entry', 'bulk_entry', 'hide_balances', 'display_currency', 'rebalance_saved', 'rebalance_new_money', 'health_opened'] },
   theme_changed: { theme: ['light', 'dark', 'midnight', 'paper', 'system'] },
   sip_whatif_used: { kind: ['stop', 'raise', 'later', 'break', 'skip', 'extra', 'returns', 'fall', 'goal', 'custom'] },
   insight_opened: { rule: ['week_change', 'upcoming_payouts', 'buy_by', 'concentration', 'sip_due', 'drift', 'bonus', 'tax_year_end'] },

@@ -3,9 +3,15 @@ import { expect, test } from './fixtures';
 // Charts are canvas (ECharts, loaded when a chart scrolls into view); each is a role=img with a label.
 const charts = (app: import('@playwright/test').Page) => app.locator('[role=img][aria-label]:has(canvas)');
 
+/** The detailed reports are the last view of the Analytics page. */
+async function openReports(app: import('@playwright/test').Page) {
+  await app.goto('/insights');
+  await app.getByRole('button', { name: 'Reports', exact: true }).click({ timeout: 60_000 });
+  await expect(app.getByText(/net worth/i).first()).toBeVisible({ timeout: 30_000 });
+}
+
 test('reports render interactive canvas charts', async ({ app }) => {
-  await app.goto('/reports');
-  await expect(app.getByText(/net worth/i).first()).toBeVisible({ timeout: 60_000 });
+  await openReports(app);
   // The canvas charts live in the Advanced view; Guided uses plain cards.
   await app.getByRole('button', { name: 'Advanced', exact: true }).click();
   // Lazy charts mount as they scroll into view.
@@ -29,8 +35,7 @@ test('reports render interactive canvas charts', async ({ app }) => {
 });
 
 test('Guided insights open on plain-English cards with an Advanced switch', async ({ app }) => {
-  await app.goto('/insights');
-  await expect(app.getByText(/net worth/i).first()).toBeVisible({ timeout: 60_000 });
+  await openReports(app);
   // The page is shared across specs and the mode is remembered per device; the test above left it on Advanced.
   await app.getByRole('button', { name: 'Guided', exact: true }).click();
   await expect(app.getByText('Investing habit')).toBeVisible();
@@ -44,8 +49,7 @@ test('Guided insights open on plain-English cards with an Advanced switch', asyn
 });
 
 test('Advanced insights are one short summary, not every asset class stacked', async ({ app }) => {
-  await app.goto('/insights');
-  await expect(app.getByText(/net worth/i).first()).toBeVisible({ timeout: 60_000 });
+  await openReports(app);
   await app.getByRole('button', { name: 'Advanced', exact: true }).click();
   for (let i = 0; i < 12; i++) {
     await app.mouse.wheel(0, 900);

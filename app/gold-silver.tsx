@@ -1,5 +1,6 @@
 'use client';
 
+import { useAddRequest } from './use-add-request';
 import { ownedKey } from './asset-keys';
 import { useMemo, useState } from 'react';
 import { ArrowLeft, Plus } from 'lucide-react';
@@ -38,8 +39,8 @@ export type OwnedMetal = {
 const ENTRY_HISTORY_LENGTH =
   typeof window === 'undefined' ? 0 : window.history.length;
 const tone = (n: number | null) =>
-  n === null ? '' : n >= 0 ? 'pos-text' : 'neg-text';
-const signed = (n: number) => `${n >= 0 ? '+' : '−'}${moneyShort(Math.abs(n))}`;
+  n === null ? 'none' : n > 0 ? 'pos-text' : n < 0 ? 'neg-text' : '';
+const signed = (n: number) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${moneyShort(Math.abs(n))}`;
 const grams = (n: number) => `${Math.round(n * 1000) / 1000} g`;
 const dateText = (date: string) =>
   new Date(`${date}T12:00:00Z`).toLocaleDateString('en-GB', {
@@ -95,12 +96,7 @@ export default function GoldSilverSection({
     [owned, rates, asOf],
   );
   const assets = owned.map((o) => o.asset);
-  // Open the add dialog when the page's + menu asks for it (set during render, not in an effect).
-  const [seenRequest, setSeenRequest] = useState(addRequest);
-  if (addRequest !== seenRequest) {
-    setSeenRequest(addRequest);
-    if (addRequest > 0 && canEdit) setOpen({ type: 'buy' });
-  }
+  useAddRequest(addRequest, canEdit, () => setOpen({ type: 'buy' }));
   const groups = useMemo(
     () =>
       (['gold', 'silver'] as const).flatMap((metal) => {
@@ -371,7 +367,7 @@ export default function GoldSilverSection({
               <div className="fund-group__totals amount">
                 {g.value === null ? 'Rate needed' : moneyShort(g.value)}
                 <small className={tone(g.gain)}>
-                  {g.gain === null ? 'gain not known' : signed(g.gain)}
+                  {g.gain === null ? 'Gain not known' : signed(g.gain)}
                 </small>
               </div>
             </header>
@@ -439,8 +435,8 @@ export default function GoldSilverSection({
                       <td data-label="Gain / loss" className={tone(row.v.gain)}>
                         {row.v.gain === null
                           ? row.v.cost === null
-                            ? 'cost not known'
-                            : 'no value yet'
+                            ? 'Cost not known'
+                            : 'No value yet'
                           : signed(row.v.gain)}
                       </td>
                       <td
@@ -448,7 +444,7 @@ export default function GoldSilverSection({
                         className={tone(row.v.realized)}
                       >
                         {row.v.realized === null
-                          ? 'cost not known'
+                          ? 'Cost not known'
                           : signed(row.v.realized)}
                       </td>
                     </tr>
@@ -553,7 +549,7 @@ function MetalEntryDialog({
             : 'Enter the amount you paid.',
         );
       const entry: MetalEntry = {
-        ...(existing ?? {}),
+        ...existing,
         id:
           existing?.id ??
           `e-${Math.random().toString(36).slice(2, 10)}${Date.now().toString(36)}`,

@@ -17,3 +17,5 @@ import './redesign-settings.css';
 import './onboarding.css';
 import './account-menu.css';
 import './feedback.css';
+import './shell.css';
+import './ui.css';

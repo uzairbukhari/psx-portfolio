@@ -19,6 +19,8 @@ export default defineConfig({
   outputDir: 'test-results',
   use: {
     baseURL: target.url,
+    // A machine with its own Chromium (a cloud session) points at it instead of downloading Playwright's.
+    ...(process.env.PW_CHROMIUM ? { launchOptions: { executablePath: process.env.PW_CHROMIUM } } : {}),
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
     viewport: { width: 1360, height: 900 },

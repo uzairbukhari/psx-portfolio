@@ -2,6 +2,7 @@
 // Monthly Picks, as one decision: the amount (from your SIP Blueprint), a shortlist that ranks itself as you tick, and an
 // order ticket with whole shares. The ranking is worked out on this device from public data; nothing is saved until you
 // record the buys.
+import { showMoney } from '@/lib/money-display';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { money, today, type Portfolio, type Quote } from '@/lib/portfolio';
 import { MAX_WATCH_TICKERS } from '@/lib/market-watch';
@@ -42,7 +43,7 @@ type Props = {
 };
 
 const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-const rupees = (n: number) => `Rs ${Math.round(n).toLocaleString('en-US')}`;
+const rupees = (n: number) => showMoney(n, (v) => `Rs ${Math.round(v).toLocaleString('en-US')}`);
 const monthTitle = (month: string) => `${MONTH_NAMES[Number(month.slice(5, 7)) - 1] ?? month} ${month.slice(0, 4)}`;
 
 export default function MonthlyPicks({
