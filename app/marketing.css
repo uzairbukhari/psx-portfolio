@@ -209,7 +209,7 @@
 /* tiles */
 .mk .m-bento{display:grid;grid-template-columns:repeat(12,1fr);gap:56px 20px}
 .mk .m-tile{min-width:0;display:flex;flex-direction:column}
-.mk .m-c4{grid-column:span 4}
+.mk .m-w4{grid-column:span 4}
 .mk .m-c5{grid-column:span 5}
 .mk .m-c7{grid-column:span 7}
 .mk .m-tvis{height:388px;padding:36px;display:grid;align-content:center;gap:14px;position:relative}
@@ -406,7 +406,7 @@
 .mk .m-about, .mk .m-devices, .mk .m-feature-row{gap:40px}
 .mk .m-zrow, .mk .m-zrow:nth-child(even){grid-template-columns:1fr 1fr;gap:40px}
 .mk .m-vis{padding:28px}
-.mk .m-c4, .mk .m-c5, .mk .m-c7{grid-column:span 12}
+.mk .m-w4, .mk .m-c5, .mk .m-c7{grid-column:span 12}
 .mk .m-tvis, .mk .m-tvis.m-short{height:auto;min-height:300px}
 .mk .m-feature-row:nth-child(even) .m-fr-vis{order:0}
 .mk .m-flow{grid-template-columns:1fr}
