@@ -25,10 +25,10 @@ function GoogleMark() {
 }
 
 /** Every Google button on the site: goes to the app host's sign-in with a closed-list `src` for the funnel. */
-export function GoogleCta({ cfg, src, children, small = false, style }: { cfg: HostConfig; src: SignupSource; children: ReactNode; small?: boolean; style?: React.CSSProperties }) {
+export function GoogleCta({ cfg, src, children, small = false, white = false, style }: { cfg: HostConfig; src: SignupSource; children: ReactNode; small?: boolean; white?: boolean; style?: React.CSSProperties }) {
   return (
-    <a className={`m-btn m-btn-google${small ? ' m-btn-sm' : ''}`} href={signInHref(cfg, src)} style={style}>
-      <GoogleMark />
+    <a className={`m-btn ${white ? 'm-btn-white' : 'm-btn-blue'}${small ? ' m-btn-sm' : ''}`} href={signInHref(cfg, src)} style={style}>
+      {!small && <span className="m-gchip"><GoogleMark /></span>}
       {children}
     </a>
   );
@@ -44,8 +44,9 @@ export function Defs() {
   return (
     <svg width="0" height="0" style={{ position: 'absolute' }} aria-hidden="true">
       <defs>
-        <linearGradient id="mk-area" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#2EE6A6" stopOpacity=".35" /><stop offset="1" stopColor="#2EE6A6" stopOpacity="0" /></linearGradient>
-        <linearGradient id="mk-area-b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#6EA2FF" stopOpacity=".45" /><stop offset="1" stopColor="#6EA2FF" stopOpacity=".02" /></linearGradient>
+        <linearGradient id="mk-area" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#34D399" stopOpacity=".35" /><stop offset="1" stopColor="#34D399" stopOpacity="0" /></linearGradient>
+        <linearGradient id="mk-area-b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#0A6CFF" stopOpacity=".95" /><stop offset="1" stopColor="#0A6CFF" stopOpacity=".12" /></linearGradient>
+        <linearGradient id="mk-area-n" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#0A6CFF" stopOpacity=".4" /><stop offset="1" stopColor="#0A6CFF" stopOpacity="0" /></linearGradient>
       </defs>
     </svg>
   );

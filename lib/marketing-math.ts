@@ -56,7 +56,7 @@ export function calcView(i: CalcInput): CalcView {
   for (let g = 0; g <= 3; g++) {
     const v = (max * g) / 3;
     const gy = y(v);
-    grid += `<line x1="${PL}" x2="${W - PR}" y1="${f1(gy)}" y2="${f1(gy)}" stroke="#202B4B" stroke-dasharray="2 4"/><text x="${W - PR + 8}" y="${f1(gy + 4)}" fill="#95A2BF" font-family="monospace" font-size="11">${axisLabel(v)}</text>`;
+    grid += `<line x1="${PL}" x2="${W - PR}" y1="${f1(gy)}" y2="${f1(gy)}" stroke="#1C2436" stroke-dasharray="2 4"/><text x="${W - PR + 8}" y="${f1(gy + 4)}" fill="#8D93A1" font-family="monospace" font-size="11">${axisLabel(v)}</text>`;
   }
   let bars = '';
   let line = '';
@@ -73,15 +73,15 @@ export function calcView(i: CalcInput): CalcView {
   const ly = y(end.value);
   const marks = [1, Math.ceil(n / 2), n]
     .filter((v, k, a) => a.indexOf(v) === k)
-    .map((yy) => `<text x="${f1(PL + (yy - 0.5) * bw)}" y="${H - 6}" text-anchor="middle" fill="#95A2BF" font-family="monospace" font-size="11">Yr ${yy}</text>`)
+    .map((yy) => `<text x="${f1(PL + (yy - 0.5) * bw)}" y="${H - 6}" text-anchor="middle" fill="#8D93A1" font-family="monospace" font-size="11">Yr ${yy}</text>`)
     .join('');
   const svg =
     grid + bars +
-    `<path d="${step}" fill="none" stroke="#95A2BF" stroke-width="1.6" stroke-dasharray="4 4"/>` +
-    `<path d="${line}" fill="none" stroke="#2EE6A6" stroke-width="2.6" stroke-linejoin="round"/>` +
-    `<circle cx="${f1(lx)}" cy="${f1(ly)}" r="10" fill="#2EE6A6" opacity=".2"/><circle cx="${f1(lx)}" cy="${f1(ly)}" r="4.5" fill="#2EE6A6"/>` +
+    `<path d="${step}" fill="none" stroke="#8D93A1" stroke-width="1.6" stroke-dasharray="4 4"/>` +
+    `<path d="${line}" fill="none" stroke="#34D399" stroke-width="2.6" stroke-linejoin="round"/>` +
+    `<circle cx="${f1(lx)}" cy="${f1(ly)}" r="10" fill="#34D399" opacity=".2"/><circle cx="${f1(lx)}" cy="${f1(ly)}" r="4.5" fill="#34D399"/>` +
     marks +
-    `<g font-family="sans-serif" font-size="11" fill="#95A2BF"><line x1="${PL + 4}" x2="${PL + 22}" y1="${PT + 8}" y2="${PT + 8}" stroke="#95A2BF" stroke-dasharray="4 4"/><text x="${PL + 28}" y="${PT + 12}">Money you put in</text><line x1="${PL + 140}" x2="${PL + 158}" y1="${PT + 8}" y2="${PT + 8}" stroke="#2EE6A6" stroke-width="2.4"/><text x="${PL + 164}" y="${PT + 12}">Value</text></g>`;
+    `<g font-family="sans-serif" font-size="11" fill="#8D93A1"><line x1="${PL + 4}" x2="${PL + 22}" y1="${PT + 8}" y2="${PT + 8}" stroke="#8D93A1" stroke-dasharray="4 4"/><text x="${PL + 28}" y="${PT + 12}">Money you put in</text><line x1="${PL + 140}" x2="${PL + 158}" y1="${PT + 8}" y2="${PT + 8}" stroke="#34D399" stroke-width="2.4"/><text x="${PL + 164}" y="${PT + 12}">Value</text></g>`;
   return { invested: rsShort(end.invested), value: rsShort(end.value), last: rs(lastMonthly), svg };
 }
 
@@ -103,7 +103,7 @@ export function lineChart(values: number[], o: LineOpts): string {
   const padR = o.padR ?? 44;
   const padB = o.padB ?? 20;
   const padT = o.padT ?? 10;
-  const color = o.color ?? '#2EE6A6';
+  const color = o.color ?? '#34D399';
   const all = [...values, ...(o.steps ?? [])];
   const min = Math.min(...all);
   const max = Math.max(...values);
@@ -114,15 +114,15 @@ export function lineChart(values: number[], o: LineOpts): string {
     for (let g = 0; g < 4; g++) {
       const gy = padT + (g * (h - padT - padB)) / 3;
       const gv = max - (g * (max - min)) / 3;
-      grid += `<line x1="0" x2="${w - padR}" y1="${f1(gy)}" y2="${f1(gy)}" stroke="#202B4B" stroke-dasharray="2 4"/>`;
-      if (o.labels !== false) grid += `<text x="${w - padR + 8}" y="${f1(gy + 4)}" fill="#95A2BF" font-family="monospace" font-size="10">${(gv / 1e6).toFixed(1)}M</text>`;
+      grid += `<line x1="0" x2="${w - padR}" y1="${f1(gy)}" y2="${f1(gy)}" stroke="#1C2436" stroke-dasharray="2 4"/>`;
+      if (o.labels !== false) grid += `<text x="${w - padR + 8}" y="${f1(gy + 4)}" fill="#8D93A1" font-family="monospace" font-size="10">${(gv / 1e6).toFixed(1)}M</text>`;
     }
   }
   const d = values.map((v, i) => `${i ? 'L' : 'M'}${f1(x(i))} ${f1(y(v))}`).join('');
   let steps = '';
   if (o.steps) {
     const p = o.steps.map((v, i) => (i ? `H${f1(x(i))}V${f1(y(v))}` : `M0 ${f1(y(v))}`)).join('');
-    steps = `<path d="${p}H${w - padR}" fill="none" stroke="#95A2BF" stroke-width="1.4" stroke-dasharray="3 3" opacity=".7"/>`;
+    steps = `<path d="${p}H${w - padR}" fill="none" stroke="#8D93A1" stroke-width="1.4" stroke-dasharray="3 3" opacity=".7"/>`;
   }
   const last = values.length - 1;
   return (
@@ -144,10 +144,10 @@ export function planChart(): string {
   const y = (v: number) => 10 + (1 - v / max) * (h - 30);
   const path = (arr: number[]) => arr.map((v, i) => `${i ? 'L' : 'M'}${f1(x(i))} ${f1(y(v))}`).join('');
   return (
-    `<path d="${path(a)}L${f1(x(19))} ${h - 20}L8 ${h - 20}Z" fill="url(#mk-area)"/><path d="${path(a)}" fill="none" stroke="#2EE6A6" stroke-width="2.4"/>` +
-    `<path d="${path(b)}" fill="none" stroke="#6EA2FF" stroke-width="2" stroke-dasharray="5 4"/>` +
-    `<text x="${f1(x(19) + 6)}" y="${f1(y(a[19]) + 4)}" fill="#2EE6A6" font-family="monospace" font-size="11">+10%/yr</text>` +
-    `<text x="${f1(x(19) + 6)}" y="${f1(y(b[19]) + 4)}" fill="#6EA2FF" font-family="monospace" font-size="11">flat</text>` +
-    `<text x="8" y="${h - 4}" fill="#95A2BF" font-family="monospace" font-size="10">Now</text><text x="${f1(x(19))}" y="${h - 4}" text-anchor="end" fill="#95A2BF" font-family="monospace" font-size="10">20 yrs</text>`
+    `<path d="${path(a)}L${f1(x(19))} ${h - 20}L8 ${h - 20}Z" fill="url(#mk-area)"/><path d="${path(a)}" fill="none" stroke="#34D399" stroke-width="2.4"/>` +
+    `<path d="${path(b)}" fill="none" stroke="#60A5FA" stroke-width="2" stroke-dasharray="5 4"/>` +
+    `<text x="${f1(x(19) + 6)}" y="${f1(y(a[19]) + 4)}" fill="#34D399" font-family="monospace" font-size="11">+10%/yr</text>` +
+    `<text x="${f1(x(19) + 6)}" y="${f1(y(b[19]) + 4)}" fill="#60A5FA" font-family="monospace" font-size="11">flat</text>` +
+    `<text x="8" y="${h - 4}" fill="#8D93A1" font-family="monospace" font-size="10">Now</text><text x="${f1(x(19))}" y="${h - 4}" text-anchor="end" fill="#8D93A1" font-family="monospace" font-size="10">20 yrs</text>`
   );
 }
