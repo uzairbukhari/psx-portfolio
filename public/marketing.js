@@ -310,6 +310,10 @@
     });
   });
 
+  /* While React is still starting it swallows events on their way to the page's elements, so listen on the window,
+     which sees them first. Otherwise a slider moved in the first moments is ignored. */
+  function onInput(els, fn) { window.addEventListener('input', function (e) { if (els.indexOf(e.target) >= 0) fn(); }, true); }
+
   /* ---------- calculator ---------- */
   const cAmt = $('#cAmt');
   if (cAmt) {
@@ -322,7 +326,9 @@
       $('#kIn').textContent = v.invested; $('#kOut').textContent = v.value; $('#kLast').textContent = v.last;
       $('#calcChart').replaceChildren(); svgInto($('#calcChart'), v.svg);
     };
-    [cAmt, cYrs, cRet, cStep].forEach(function (el) { el.addEventListener('input', draw); });
+    onInput([cAmt, cYrs, cRet, cStep], draw);
+    /* a slider moved before this script ran, or restored by the browser's back button */
+    if ([cAmt, cYrs, cRet, cStep].some(function (el) { return el.value !== el.defaultValue; })) draw();
   }
 
   /* ---------- encryption demo (Web Crypto AES-256-GCM, a throwaway key that never leaves this page) ---------- */
@@ -338,7 +344,7 @@
         return crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, k, new TextEncoder().encode(plain.value)).then(function (ct) { cipher.textContent = 'v3.aes-gcm.' + b64(iv) + '.' + b64(ct); });
       }).catch(function () { /* keeps the sample text */ });
     };
-    plain.addEventListener('input', enc); enc();
+    onInput([plain], enc); enc();
   }
 
   /* ---------- video ---------- */

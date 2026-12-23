@@ -248,7 +248,7 @@ function Bento() {
             </div>
             <h3>Live public prices</h3><p>Rates come from public sources and meet your ledger on your device, never on our server.</p>
           </article>
-          <article className="m-tile m-c4 m-reveal">
+          <article className="m-tile m-w4 m-reveal">
             <div className="m-tvis m-short m-beam" aria-hidden="true">
               <div className="m-vis-h"><span>Net worth</span><span className="m-badge m-mint">+14.5% this year</span></div>
               <div className="m-big m-num"><small>Rs</small><span id="mk-nw" data-end="4826350" suppressHydrationWarning>4,826,350</span></div>
@@ -257,7 +257,7 @@ function Bento() {
             </div>
             <h3>One net worth</h3><p>Stocks, funds, gold and silver, savings plans and foreign currency together, against the money you put in.</p>
           </article>
-          <article className="m-tile m-c4 m-reveal">
+          <article className="m-tile m-w4 m-reveal">
             <div className="m-tvis m-short m-beam" aria-hidden="true">
               <div className="m-vis-h"><span>Zakat · 14 Ramadan</span><span className="m-badge m-amber">Beta</span></div>
               <div className="m-line"><span>Zakat due</span><b className="m-num">Rs 96,420</b></div>
@@ -266,7 +266,7 @@ function Bento() {
             </div>
             <h3>Zakat, worked out for you</h3><p>Hijri dates, nisab from today’s silver or gold rate, and payments counted in advance.</p>
           </article>
-          <article className="m-tile m-c4 m-reveal">
+          <article className="m-tile m-w4 m-reveal">
             <div className="m-tvis m-short m-beam" aria-hidden="true">
               <div className="m-vis-h"><span>Also in your ledger</span></div>
               <div className="m-cycle">
