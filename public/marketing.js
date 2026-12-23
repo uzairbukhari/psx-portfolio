@@ -1,6 +1,6 @@
 /* Sipwise marketing site: the small bit of script behind the public pages. No framework, no dependencies.
    Markup and charts come from the server; this adds the calculator, the encryption demo, the
-   language and video switches, and the count-up and line-draw motion. Everything on the page is readable without it.
+   language and video switches, and the motion: the turning planet, the stars, the typed line and the cards rising in. Everything on the page is readable without it.
    The maths below mirrors lib/marketing-math.ts (tests/marketing.test.mjs checks they give identical output). */
 (function () {
   'use strict';
@@ -143,7 +143,7 @@
     try { history.replaceState(null, '', a.getAttribute('href')); } catch { /* ignore */ }
   });
 
-  /* ---------- count-up and line draw, once each when they scroll in ---------- */
+  /* ---------- net worth counts up once when it scrolls in ---------- */
   const nw = $('#mk-nw');
   if (nw && !reduce && 'IntersectionObserver' in window) new IntersectionObserver(function (e, o) {
     if (!e[0].isIntersecting) return;
@@ -151,14 +151,140 @@
     const endV = +nw.getAttribute('data-end'), t0 = performance.now();
     (function tick(t) { const k = Math.min(1, (t - t0) / 1600); nw.textContent = group(endV * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(tick); })(t0);
   }).observe(nw);
-  const drawLine = function (ln) {
-    const L = ln.getTotalLength(); ln.style.strokeDasharray = L; ln.style.strokeDashoffset = L; ln.getBoundingClientRect();
-    ln.style.transition = 'stroke-dashoffset 1.8s cubic-bezier(.6,0,.2,1)'; ln.style.strokeDashoffset = 0;
-  };
-  if (!reduce && 'IntersectionObserver' in window) {
-    const lo = new IntersectionObserver(function (ents) { ents.forEach(function (en) { if (en.isIntersecting) { lo.unobserve(en.target); $$('.ln', en.target).forEach(drawLine); } }); }, { threshold: 0.4 });
-    $$('[data-draw]').forEach(function (s) { lo.observe(s); });
+  /* Cards and headings rise into place as they scroll in; bars grow. Web Animations, so the markup is never touched. */
+  if (!reduce && 'IntersectionObserver' in window && Element.prototype.animate) {
+    const ease = 'cubic-bezier(.2,.7,.2,1)';
+    const ro = new IntersectionObserver(function (ents) {
+      ents.forEach(function (en, k) {
+        if (!en.isIntersecting) return;
+        const el = en.target, wait = Math.min(k, 3) * 90;
+        ro.unobserve(el);
+        el.animate([{ opacity: 0, transform: 'translateY(64px)', filter: 'blur(6px)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }], { duration: 950, delay: wait, easing: ease, fill: 'backwards' });
+        $$('.m-cols>div>div', el).forEach(function (b, n) { b.animate([{ clipPath: 'inset(100% 0 0 0 round 6px)' }, { clipPath: 'inset(0 0 0 0 round 6px)' }], { duration: 900, delay: wait + 250 + n * 60, easing: ease, fill: 'backwards' }); });
+        $$('.m-bar i', el).forEach(function (b, n) { b.animate([{ transform: 'scaleX(0)' }, { transform: 'none' }], { duration: 1300, delay: wait + 350 + n * 120, easing: ease, fill: 'backwards' }); });
+      });
+    });
+    $$('.m-reveal, .m-fr-vis, .m-pillar').forEach(function (el) { ro.observe(el); });
   }
+
+  /* runs `frame(ms)` on every screen refresh, but only while the element is on screen */
+  function whileVisible(el, frame) {
+    let id = 0, last = 0, clock = 0;
+    function tick(t) { clock += last ? Math.min(50, t - last) : 0; last = t; frame(clock); id = requestAnimationFrame(tick); }
+    function run(on) { if (on && !id) { last = 0; id = requestAnimationFrame(tick); } else if (!on && id) { cancelAnimationFrame(id); id = 0; } }
+    if ('IntersectionObserver' in window) new IntersectionObserver(function (e) { run(e[e.length - 1].isIntersecting); }).observe(el);
+    else run(true);
+  }
+
+  /* ---------- the quick-add card types a few trades (lines the app really accepts, see lib/quick-entry.ts) ---------- */
+  const typed = $('#mk-type');
+  if (typed && !reduce) {
+    const lines = ['buy 100 MEBL @ 320', 'sell 40 LUCK 940 yesterday', 'dividend 300 FFC 8.5', 'deposit 50,000'];
+    const total = lines.map(function (l) { return l.length * 75 + 1700 + l.length * 30 + 350; });
+    const loop = total.reduce(function (a, b) { return a + b; }, 0);
+    let shown = null;
+    whileVisible(typed, function (ms) {
+      let t = ms % loop, k = 0;
+      while (t >= total[k]) { t -= total[k]; k++; }
+      const n = lines[k].length;
+      let len = Math.floor(t / 75);
+      if (len > n) len = t < n * 75 + 1700 ? n : Math.max(0, n - Math.floor((t - n * 75 - 1700) / 30));
+      const text = lines[k].slice(0, len);
+      if (text !== shown) { shown = text; typed.textContent = text; }
+    });
+  }
+
+  /* ---------- drifting stars behind the page title ---------- */
+  $$('.m-stars').forEach(function (cv) {
+    const ctx = cv.getContext('2d');
+    if (!ctx) return;
+    let w = 0, h = 0, stars = [];
+    function size() {
+      const d = Math.min(2, window.devicePixelRatio || 1);
+      if (cv.clientWidth === w && cv.clientHeight === h) return;
+      w = cv.clientWidth; h = cv.clientHeight; cv.width = w * d; cv.height = h * d; ctx.setTransform(d, 0, 0, d, 0, 0);
+      stars = Array.from({ length: Math.round(Math.min(230, w * h / 7000)) }, function () {
+        const near = Math.pow(Math.random(), 3), a = Math.random() * 6.283, v = 4 + near * 14;
+        return { x: Math.random() * w, y: Math.random() * h, r: 0.6 + near * 1.6, vx: Math.cos(a) * v, vy: Math.sin(a) * v, o: 0.22 + Math.random() * 0.42, f: 0.4 + Math.random() * 1.3, p: Math.random() * 6.283 };
+      });
+    }
+    function wrap(v, max) { return ((v % max) + max) % max; }
+    function paint(ms) {
+      const t = ms / 1000;
+      ctx.clearRect(0, 0, w, h); ctx.fillStyle = '#fff';
+      stars.forEach(function (s) {
+        ctx.globalAlpha = s.o * (0.65 + 0.35 * Math.sin(t * s.f + s.p));
+        ctx.beginPath(); ctx.arc(wrap(s.x + s.vx * t, w), wrap(s.y + s.vy * t, h), s.r, 0, 6.283); ctx.fill();
+      });
+    }
+    size(); paint(0);
+    window.addEventListener('resize', function () { size(); if (reduce) paint(0); });
+    if (!reduce) whileVisible(cv, paint);
+  });
+
+  /* ---------- the planet: our own surface, computed once into a texture, then wrapped round a turning sphere.
+     Started after the page has loaded, because preparing it can hold a slow phone up for a moment ---------- */
+  function startPlanet() {
+    const planet = $('.m-planet'), cv = planet && $('canvas', planet);
+    const gl = cv && cv.getContext('webgl', { alpha: true, antialias: false, premultipliedAlpha: true });
+    if (!gl) return;
+    const VERT = 'attribute vec2 p;varying vec2 v;void main(){v=p*.5+.5;gl_Position=vec4(p,0.,1.);}';
+    /* light streaming out of two points on the sphere, over deep blue, violet and a warm band */
+    const SURFACE = 'precision highp float;varying vec2 v;' +
+      'float h(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}' +
+      'float n(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z);}' +
+      'float fbm(vec3 p){float a=.5,s=0.;for(int i=0;i<3;i++){s+=a*n(p);p=p*2.03+7.1;a*=.5;}return s;}' +
+      'vec3 at(float lon,float lat){return vec3(cos(lat)*sin(lon),sin(lat),cos(lat)*cos(lon));}' +
+      'float rays(vec3 p,vec3 c,float k){vec3 e=normalize(cross(vec3(0,1,0),c)),g=cross(c,e);float d=acos(clamp(dot(p,c),-1.,1.));vec2 r=normalize(vec2(dot(p,e),dot(p,g))+1e-5);' +
+      'float s=d*.3+n(p*1.1+k)*.55;r=mat2(cos(s),-sin(s),sin(s),cos(s))*r;float f=fbm(vec3(r*2.2,d*.5+k));float t=fbm(vec3(r*7.,d*.4+k*2.)),u=fbm(vec3(r*19.,d*.8+k*3.));return (smoothstep(.3,.72,f)*.4+smoothstep(.36,.72,t)*smoothstep(.2,.5,f)*.62+smoothstep(.4,.75,u)*smoothstep(.25,.6,f)*.2)*smoothstep(1.55,.3,d)*smoothstep(.0,.42,d);}' +
+      'void main(){vec3 p=at(v.x*6.2831853,(v.y-.5)*3.1415927);float w=fbm(p*.9+3.);' +
+      'vec3 c=mix(vec3(.004,.004,.24),vec3(.0,.03,.8),smoothstep(.22,.55,w));' +
+      'float vi=smoothstep(.1,.95,dot(p,at(3.75,.3))+(w-.45)*.7);c=mix(c,vec3(.34,.02,.94),vi);' +
+      'c+=vec3(.42,.2,.5)*rays(p,at(3.55,1.),4.)*1.05;' +
+      'float wa=smoothstep(.3,.9,dot(p,at(1.3,.25))+(w-.45)*.8);float sw=fbm(vec3(p.x*1.6+w*2.,p.y*4.5+p.x*1.5,p.z*1.6));c=mix(c,mix(vec3(.5,.34,.66),vec3(1.,.7,.66),smoothstep(.2,.5,sw)),wa*.92);' +
+      'c+=vec3(.6,.74,1.)*rays(p,at(.7,1.02),1.)*1.3*smoothstep(-.05,.6,dot(p,at(.95,.1))+(w-.45)*.5);' +
+      'float dk=smoothstep(.5,.95,dot(p,at(2.3,.4))+(w-.45)*.4);c=mix(c,vec3(.004,.0,.17),dk*.9);gl_FragColor=vec4(c,1.);}';
+    const BALL = 'precision highp float;varying vec2 v;uniform sampler2D s;uniform float a,k,px;' +
+      'void main(){vec2 q=vec2(v.x*2.-1.,1.-(1.-v.y)*2.*k);float r=length(q);if(r>1.){discard;}float z=sqrt(1.-r*r);vec3 p=vec3(q,z);' +
+      'float t=.3;p.yz=mat2(cos(t),sin(t),-sin(t),cos(t))*p.yz;' +
+      'vec2 uv=vec2(fract((atan(p.x,p.z)+a)/6.2831853),asin(clamp(p.y,-1.,1.))/3.1415927+.5);vec3 c=texture2D(s,uv).rgb;' +
+      'float e=1.-z;c*=.9+.16*z;float rim=pow(e,3.2);float lu=dot(c,vec3(.4,.5,.1));c+=vec3(.05,.26,.95)*rim*.9+c*rim*.6;c=mix(c,vec3(.55,.8,1.),clamp(pow(e,2.2)*lu*2.6,0.,.85));' +
+      'float o=smoothstep(1.,1.-px,r);gl_FragColor=vec4(min(c,1.)*o,o);}';
+    function program(frag) {
+      const pr = gl.createProgram();
+      [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, frag]].forEach(function (x) { const sh = gl.createShader(x[0]); gl.shaderSource(sh, x[1]); gl.compileShader(sh); gl.attachShader(pr, sh); });
+      gl.bindAttribLocation(pr, 0, 'p'); gl.linkProgram(pr);
+      return gl.getProgramParameter(pr, gl.LINK_STATUS) ? pr : null;
+    }
+    const surface = program(SURFACE), ball = program(BALL);
+    if (!surface || !ball) return;
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    const TW = window.innerWidth < 760 ? 1024 : 2048, tex = gl.createTexture(), fb = gl.createFramebuffer();
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, TW, TW / 2, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+    if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) return;
+    gl.viewport(0, 0, TW, TW / 2); gl.useProgram(surface); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.useProgram(ball);
+    const uA = gl.getUniformLocation(ball, 'a'), uK = gl.getUniformLocation(ball, 'k'), uPx = gl.getUniformLocation(ball, 'px');
+    const TURN = 16000; /* one full turn, in ms */
+    let now = 0;
+    function draw(ms) { now = ms; gl.uniform1f(uA, ((ms / TURN + 0.52) % 1) * 6.2831853); gl.drawArrays(gl.TRIANGLES, 0, 3); }
+    function size() {
+      const d = Math.min(1.5, window.devicePixelRatio || 1), w = Math.round(cv.clientWidth * d), h = Math.round(cv.clientHeight * d);
+      if (!w || (cv.width === w && cv.height === h)) return;
+      cv.width = w; cv.height = h; gl.viewport(0, 0, w, h); gl.uniform1f(uK, h / w); gl.uniform1f(uPx, 3 / w);
+    }
+    size(); draw(0); planet.classList.add('m-live');
+    window.addEventListener('resize', function () { size(); draw(now); });
+    cv.addEventListener('webglcontextlost', function () { planet.classList.remove('m-live'); });
+    if (!reduce) whileVisible(planet, draw);
+  }
+  if (document.readyState === 'complete') setTimeout(startPlanet, 60); else window.addEventListener('load', function () { setTimeout(startPlanet, 60); });
 
   /* hero language switch: English or Urdu words, the rest of the page stays English */
   const langBtns = $$('.m-lang button');
@@ -184,6 +310,10 @@
     });
   });
 
+  /* While React is still starting it swallows events on their way to the page's elements, so listen on the window,
+     which sees them first. Otherwise a slider moved in the first moments is ignored. */
+  function onInput(els, fn) { window.addEventListener('input', function (e) { if (els.indexOf(e.target) >= 0) fn(); }, true); }
+
   /* ---------- calculator ---------- */
   const cAmt = $('#cAmt');
   if (cAmt) {
@@ -196,7 +326,9 @@
       $('#kIn').textContent = v.invested; $('#kOut').textContent = v.value; $('#kLast').textContent = v.last;
       $('#calcChart').replaceChildren(); svgInto($('#calcChart'), v.svg);
     };
-    [cAmt, cYrs, cRet, cStep].forEach(function (el) { el.addEventListener('input', draw); });
+    onInput([cAmt, cYrs, cRet, cStep], draw);
+    /* a slider moved before this script ran, or restored by the browser's back button */
+    if ([cAmt, cYrs, cRet, cStep].some(function (el) { return el.value !== el.defaultValue; })) draw();
   }
 
   /* ---------- encryption demo (Web Crypto AES-256-GCM, a throwaway key that never leaves this page) ---------- */
@@ -212,7 +344,7 @@
         return crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, k, new TextEncoder().encode(plain.value)).then(function (ct) { cipher.textContent = 'v3.aes-gcm.' + b64(iv) + '.' + b64(ct); });
       }).catch(function () { /* keeps the sample text */ });
     };
-    plain.addEventListener('input', enc); enc();
+    onInput([plain], enc); enc();
   }
 
   /* ---------- video ---------- */

@@ -23,9 +23,9 @@ const PILLS: [Parameters<typeof Icon>[0]['name'], string][] = [
 ];
 const BROKERS = ['Arif Habib (AHL)', 'Finqalab', 'JS Global', 'Youngs Capital', 'Syed Faraz Equities', 'PSX statement template'];
 
-/** The night backdrop behind every page title: faint columns and a few drifting stars. */
+/** The night backdrop behind every page title: faint columns and drifting stars (public/marketing.js draws them). */
 export function Sky() {
-  return <div className="m-sky" aria-hidden="true"><i /><i /></div>;
+  return <div className="m-sky" aria-hidden="true"><div className="m-rays" /><canvas className="m-stars" suppressHydrationWarning /></div>;
 }
 
 function Hero() {
@@ -39,14 +39,15 @@ function Hero() {
             {[0, 1].flatMap((k) => PILLS.map(([icon, text]) => <span key={`${k}-${text}`}><Icon name={icon} size={13} />{text}</span>))}
           </div>
         </div>
-        <h1 data-lines data-en={EN_LINES} data-ur={UR_LINES} dangerouslySetInnerHTML={{ __html: EN_H1 }} />
-        <p className="m-lede" data-en={EN_LEDE} data-ur={UR_LEDE}>{EN_LEDE}</p>
+        <h1 data-lines suppressHydrationWarning data-en={EN_LINES} data-ur={UR_LINES} dangerouslySetInnerHTML={{ __html: EN_H1 }} />
+        <p className="m-lede" suppressHydrationWarning data-en={EN_LEDE} data-ur={UR_LEDE}>{EN_LEDE}</p>
         <div className="m-cta-row">
           <GoogleCta cfg={cfg} src="home_hero">Continue with Google</GoogleCta>
           <a className="m-btn m-btn-ghost" href="#watch">Watch the tour</a>
         </div>
       </div>
-      <div className="m-planet-box" aria-hidden="true"><div className="m-planet"><i /><i /><i /><i /></div></div>
+      {/* The spinning surface is painted by public/marketing.js; without WebGL the plain CSS sphere stays. */}
+      <div className="m-planet-box" aria-hidden="true"><div className="m-planet" suppressHydrationWarning><canvas suppressHydrationWarning /></div></div>
     </div>
   );
 }
@@ -99,14 +100,20 @@ function VaultVis() {
   return (
     <div className="m-code">
       <div className="m-term-h"><i /><i /><i /><span>your-vault</span><span className="m-badge m-mint">Locked</span></div>
-      <pre>
-        <span className="m-c1">{'// happens on your device\n'}</span>
-        <span className="m-c2">{'const vault = lock({\n'}</span>
-        <span className="m-c3">{"  password: 'only yours',\n  cipher: 'AES-256-GCM',\n"}</span>
-        <span className="m-c4">{'  recoveryKey: true,\n'}</span>
-        <span className="m-c3">{"  server: 'ciphertext only'\n"}</span>
-        <span className="m-c2">{'})'}</span>
-      </pre>
+      <pre className="m-c1">{'// happens on your device'}</pre>
+      <div className="m-code-win">
+        <div className="m-code-in">
+          {[0, 1].map((k) => (
+            <pre key={k}>
+              <span className="m-c2">{'const vault = lock({\n'}</span>
+              <span className="m-c3">{"  password: 'only yours',\n  cipher: 'AES-256-GCM',\n"}</span>
+              <span className="m-c4">{'  recoveryKey: true,\n'}</span>
+              <span className="m-c3">{"  server: 'ciphertext only'\n"}</span>
+              <span className="m-c2">{'})\n\n'}</span>
+            </pre>
+          ))}
+        </div>
+      </div>
     </div>
   );
 }
@@ -116,8 +123,8 @@ function PlanVis() {
     <>
       <div className="m-vis-h"><span>SIP Blueprint</span><span className="m-badge">Rs 50,000 / month</span></div>
       <div className="m-picks">
-        {([['Stocks', '60%', 60], ['Funds', '25%', 25], ['Gold', '15%', 15]] as const).map(([name, pct, w], i) => (
-          <div key={name} className={i === 0 ? 'm-on' : undefined}><span>{name}</span><b>{pct}</b><div className="m-bar"><i style={{ width: `${w}%` }} /></div></div>
+        {([['Stocks', '60%', 60], ['Funds', '25%', 25], ['Gold', '15%', 15]] as const).map(([name, pct, w]) => (
+          <div key={name}><span>{name}</span><b>{pct}</b><div className="m-bar"><i style={{ width: `${w}%` }} /></div></div>
         ))}
       </div>
       <div className="m-line"><span>Raise every year</span><span className="m-badge">+10%</span></div>
@@ -131,9 +138,11 @@ export function ImportVis() {
   return (
     <>
       <div className="m-vis-h"><span>AHL statement</span><span className="m-badge">3 trades found</span></div>
+      <div className="m-cycle">
       {([['MEBL', 'Buy 120', 'Rs 31,920'], ['LUCK', 'Buy 30', 'Rs 28,410'], ['FFC', 'Buy 60', 'Rs 23,880']] as const).map(([t, a, v]) => (
         <div className="m-line" key={t}><span><span className="m-tick">{t}</span>{a}</span><b className="m-num">{v}</b></div>
       ))}
+      </div>
       <p className="m-fine">Nothing is saved until you review it.</p>
     </>
   );
@@ -148,7 +157,7 @@ function LiveVis() {
       <div className="m-orbit"><i /><i /><i /><b /></div>
       <div className="m-feed">
         <div className="m-vis-h"><span>Updates on its own</span></div>
-        <div className="m-feed-win"><div className="m-feed-in">{[0, 1].flatMap((k) => feed.map(([a, b, c]) => <div key={`${k}-${a}`}><span>{a}</span><span className={`m-num ${c}`}>{b}</span></div>))}</div></div>
+        <div className="m-feed-win"><div className="m-feed-in">{[0, 1].flatMap((k) => feed.map(([a, b, c]) => <div key={`${k}-${a}`}><span><i className="m-dot" />{a}</span><span className={`m-num ${c}`}>{b}</span></div>))}</div></div>
       </div>
     </>
   );
@@ -164,12 +173,12 @@ function FutureVis() {
   );
 }
 
-const STEPS: { title: string; text: string; vis: () => ReactNode }[] = [
-  { title: 'Lock your vault', text: 'Sign in with Google, then set a vault password. It encrypts your ledger on your device, so only you can open it.', vis: VaultVis },
-  { title: 'Set your monthly plan', text: 'Choose an amount and a mix. The SIP Blueprint tracks what you have put in and nudges you when a month is behind.', vis: PlanVis },
-  { title: 'Import your statement', text: 'Drop in your broker’s PDF. Sipwise reads it on your device and shows every trade and fee before saving.', vis: ImportVis },
-  { title: 'Let it keep itself current', text: 'PSX prices in market hours, fund prices daily, gold, silver and dollar rates, and dividends booked when companies pay.', vis: LiveVis },
-  { title: 'See where the habit takes you', text: 'Future you projects your plan month by month. Try a raise, a pause or a market fall before it happens.', vis: FutureVis },
+const STEPS: { title: string; text: string; more: [string, string]; vis: () => ReactNode }[] = [
+  { title: 'Lock your vault', text: 'Sign in with Google, then set a vault password. It encrypts your ledger on your device, so only you can open it.', more: ['How it is encrypted', '/security'], vis: VaultVis },
+  { title: 'Set your monthly plan', text: 'Choose an amount and a mix. The SIP Blueprint tracks what you have put in and nudges you when a month is behind.', more: ['About the Blueprint', '/features'], vis: PlanVis },
+  { title: 'Import your statement', text: 'Drop in your broker’s PDF. Sipwise reads it on your device and shows every trade and fee before saving.', more: ['Supported brokers', '/guide'], vis: ImportVis },
+  { title: 'Let it keep itself current', text: 'PSX prices in market hours, fund prices daily, gold, silver and dollar rates, and dividends booked when companies pay.', more: ['What updates', '/features'], vis: LiveVis },
+  { title: 'See where the habit takes you', text: 'Future you projects your plan month by month. Try a raise, a pause or a market fall before it happens.', more: ['Try the calculator', '#future'], vis: FutureVis },
 ];
 
 function Story() {
@@ -178,10 +187,10 @@ function Story() {
       <div className="m-wrap">
         <div className="m-sec-head m-center m-reveal"><span className="m-kicker">How it works</span><h2>From sign-in to a plan that runs in 5 steps.</h2><p className="m-lede">About two minutes to set up. A few minutes a month after that.</p></div>
         <div className="m-zig">
-          {STEPS.map(({ title, text, vis: Vis }, i) => (
+          {STEPS.map(({ title, text, more, vis: Vis }, i) => (
             <div className="m-zrow" key={title}>
               <div className="m-vis m-beam m-reveal" aria-hidden="true"><Vis /></div>
-              <div className="m-ztext"><span className="m-kicker">Step 0{i + 1}</span><h3>{title}</h3><p>{text}</p></div>
+              <div className="m-ztext"><span className="m-kicker">Step 0{i + 1}</span><h3>{title}</h3><p>{text}</p><div className="m-cta-row"><a className="m-btn m-btn-blue m-btn-sm" href={more[1]}>{more[0]}</a><a className="m-btn m-btn-ghost m-btn-sm" href="#watch">Watch the tour</a></div></div>
             </div>
           ))}
         </div>
@@ -201,20 +210,23 @@ function Bento() {
         <div className="m-bento">
           <article className="m-tile m-c5 m-reveal">
             <div className="m-tvis m-beam" aria-hidden="true">
+              <div className="m-cycle">
               <div className="m-line"><span><span className="m-tick">MEBL</span>500 shares</span><b className="m-num m-up">+24.1%</b></div>
-              <div className="m-line m-hot"><span><span className="m-tick">LUCK</span>120 shares</span><b className="m-num m-up">+11.6%</b></div>
+              <div className="m-line"><span><span className="m-tick">LUCK</span>120 shares</span><b className="m-num m-up">+11.6%</b></div>
               <div className="m-line"><span><span className="m-tick">FFC</span>300 shares</span><b className="m-num m-down">−2.3%</b></div>
+              </div>
             </div>
             <h3>PSX stocks and funds</h3><p>True average cost through every buy, sale, bonus and split. Funds at the daily MUFAP price.</p>
           </article>
           <article className="m-tile m-c7 m-reveal">
-            <div className="m-tvis m-beam" aria-hidden="true">
-              <div className="m-vis-h"><span>Net worth · all portfolios</span><span className="m-badge m-mint">+14.5% this year</span></div>
-              <div className="m-big m-num"><small>Rs</small><span id="mk-nw" data-end="4826350" suppressHydrationWarning>4,826,350</span></div>
-              <Svg viewBox="0 0 520 130" draw style={{ width: '100%', height: 'auto' }} inner={lineChart(NW, { width: 520, height: 130, steps: INVESTED, color: '#60A5FA', area: 'mk-area-n' })} />
-              <div className="m-mixbar"><i style={{ flex: 46, background: 'var(--stocks)' }} /><i style={{ flex: 20, background: 'var(--funds)' }} /><i style={{ flex: 14, background: 'var(--gold)' }} /><i style={{ flex: 4, background: 'var(--silver)' }} /><i style={{ flex: 9, background: 'var(--plans)' }} /><i style={{ flex: 7, background: 'var(--fx)' }} /></div>
+            <div className="m-tvis m-tvis-flush m-beam" aria-hidden="true">
+              <div className="m-ask">
+                <div className="m-vis-h"><span className="m-badge m-mint">Quick add</span><span className="m-round m-round-mint"><Icon name="check" size={13} /></span></div>
+                <p className="m-ask-t">Just type <b id="mk-type" suppressHydrationWarning>buy 100 MEBL @ 320</b><i className="m-caret" /></p>
+                <div className="m-ask-bar"><span className="m-ask-chips"><span>Type it</span><span>Paste a list</span><span>Preview first</span></span><span className="m-round"><Icon name="play" size={14} /></span></div>
+              </div>
             </div>
-            <h3>One net worth</h3><p>Stocks, funds, gold and silver, savings plans and foreign currency together, against the money you put in.</p>
+            <h3>Add a trade in one line</h3><p>Type it the way you would say it, or paste a whole table. You see the effect on your position before it is saved.</p>
           </article>
           <article className="m-tile m-c7 m-reveal">
             <div className="m-tvis m-beam" aria-hidden="true">
@@ -226,28 +238,42 @@ function Bento() {
           <article className="m-tile m-c5 m-reveal">
             <div className="m-tvis m-beam" aria-hidden="true">
               <svg className="m-hub" viewBox="0 0 400 220">
-                {SOURCES.map(([n, x, y]) => <path key={n} d={`M200 110C${x < 200 ? 130 : 270} 110 ${x < 200 ? 130 : 270} ${y} ${x} ${y}`} />)}
+                {SOURCES.map(([n, x, y], i) => {
+                  const d = `M${x} ${y}C${x < 200 ? 130 : 270} ${y} ${x < 200 ? 130 : 270} 110 200 110`;
+                  return <g key={n}><path d={d} /><path className="m-pulse" pathLength={100} d={d} style={{ animationDelay: `${i * -0.7}s` }} /></g>;
+                })}
                 {SOURCES.map(([n, x, y]) => <g key={n}><rect x={x - 32} y={y - 20} width="64" height="40" rx="10" /><text x={x} y={y + 4} textAnchor="middle">{n}</text></g>)}
               </svg>
               <span className="m-hub-logo"><LogoMark size={56} /></span>
             </div>
             <h3>Live public prices</h3><p>Rates come from public sources and meet your ledger on your device, never on our server.</p>
           </article>
-          <article className="m-tile m-c6 m-reveal">
+          <article className="m-tile m-w4 m-reveal">
             <div className="m-tvis m-short m-beam" aria-hidden="true">
-              <div className="m-vis-h"><span>Zakat day · 14 Ramadan</span><span className="m-badge m-amber">Beta</span></div>
+              <div className="m-vis-h"><span>Net worth</span><span className="m-badge m-mint">+14.5% this year</span></div>
+              <div className="m-big m-num"><small>Rs</small><span id="mk-nw" data-end="4826350" suppressHydrationWarning>4,826,350</span></div>
+              <Svg viewBox="0 0 360 110" draw style={{ width: '100%', height: 'auto' }} inner={lineChart(NW, { width: 360, height: 110, steps: INVESTED, color: '#60A5FA', area: 'mk-area-n' })} />
+              <div className="m-mixbar"><i style={{ flex: 46, background: 'var(--stocks)' }} /><i style={{ flex: 20, background: 'var(--funds)' }} /><i style={{ flex: 14, background: 'var(--gold)' }} /><i style={{ flex: 4, background: 'var(--silver)' }} /><i style={{ flex: 9, background: 'var(--plans)' }} /><i style={{ flex: 7, background: 'var(--fx)' }} /></div>
+            </div>
+            <h3>One net worth</h3><p>Stocks, funds, gold and silver, savings plans and foreign currency together, against the money you put in.</p>
+          </article>
+          <article className="m-tile m-w4 m-reveal">
+            <div className="m-tvis m-short m-beam" aria-hidden="true">
+              <div className="m-vis-h"><span>Zakat · 14 Ramadan</span><span className="m-badge m-amber">Beta</span></div>
               <div className="m-line"><span>Zakat due</span><b className="m-num">Rs 96,420</b></div>
               <div className="m-line"><span>Paid in advance</span><b className="m-num m-up">Rs 40,000</b></div>
               <div className="m-bar m-thick"><i style={{ width: '41%' }} /></div>
             </div>
             <h3>Zakat, worked out for you</h3><p>Hijri dates, nisab from today’s silver or gold rate, and payments counted in advance.</p>
           </article>
-          <article className="m-tile m-c6 m-reveal">
+          <article className="m-tile m-w4 m-reveal">
             <div className="m-tvis m-short m-beam" aria-hidden="true">
               <div className="m-vis-h"><span>Also in your ledger</span></div>
+              <div className="m-cycle">
               <div className="m-line"><span>Gold, 24k bar</span><b className="m-num">2 tola</b></div>
               <div className="m-line"><span>Mahana Bachat plan</span><b className="m-num">Rs 5,000 / month</b></div>
               <div className="m-line"><span>US dollars</span><b className="m-num">$ 1,200</b></div>
+              </div>
             </div>
             <h3>Gold, savings plans and dollars</h3><p>Coins and bars by weight and karat, monthly plans you confirm, and USD, AED or SAR at open-market rates.</p>
           </article>
@@ -257,28 +283,30 @@ function Bento() {
   );
 }
 
+/** Visitors can use the page before React has started, so every element public/marketing.js writes to is marked
+ * suppressHydrationWarning: otherwise React would rebuild the page and the script would lose its elements. */
 function Calculator() {
   const cfg = hostConfig();
   const v = calcView(CALC_DEFAULTS);
   return (
     <section className="m-sec" id="future">
       <div className="m-wrap">
-        <div className="m-sec-head m-center m-reveal"><span className="m-kicker">Try it now, no sign-in</span><h2>How far can <span>Rs&nbsp;<span id="hdAmt">25,000</span> a month</span> go?</h2><p className="m-lede">Move the sliders. This runs only in your browser. It uses the same month-by-month maths as Future you in the app.</p></div>
+        <div className="m-sec-head m-center m-reveal"><span className="m-kicker">Try it now, no sign-in</span><h2>How far can <span>Rs&nbsp;<span id="hdAmt" suppressHydrationWarning>25,000</span> a month</span> go?</h2><p className="m-lede">Move the sliders. This runs only in your browser. It uses the same month-by-month maths as Future you in the app.</p></div>
         <div className="m-calc m-beam">
           <div className="m-ctrls">
-            <div className="m-ctrl"><label htmlFor="cAmt">Monthly amount <output id="oAmt" className="m-num">Rs 25,000</output></label><input type="range" id="cAmt" min="5000" max="300000" step="5000" defaultValue="25000" /></div>
-            <div className="m-ctrl"><label htmlFor="cYrs">Years <output id="oYrs" className="m-num">15</output></label><input type="range" id="cYrs" min="1" max="30" step="1" defaultValue="15" /></div>
-            <div className="m-ctrl"><label htmlFor="cRet">Assumed yearly return <output id="oRet" className="m-num">12%</output></label><input type="range" id="cRet" min="4" max="24" step="1" defaultValue="12" /></div>
-            <div className="m-ctrl"><label htmlFor="cStep">Raise each year <output id="oStep" className="m-num">10%</output></label><input type="range" id="cStep" min="0" max="25" step="1" defaultValue="10" /></div>
+            <div className="m-ctrl"><label htmlFor="cAmt">Monthly amount <output id="oAmt" suppressHydrationWarning className="m-num">Rs 25,000</output></label><input type="range" id="cAmt" min="5000" max="300000" step="5000" defaultValue="25000" /></div>
+            <div className="m-ctrl"><label htmlFor="cYrs">Years <output id="oYrs" suppressHydrationWarning className="m-num">15</output></label><input type="range" id="cYrs" min="1" max="30" step="1" defaultValue="15" /></div>
+            <div className="m-ctrl"><label htmlFor="cRet">Assumed yearly return <output id="oRet" suppressHydrationWarning className="m-num">12%</output></label><input type="range" id="cRet" min="4" max="24" step="1" defaultValue="12" /></div>
+            <div className="m-ctrl"><label htmlFor="cStep">Raise each year <output id="oStep" suppressHydrationWarning className="m-num">10%</output></label><input type="range" id="cStep" min="0" max="25" step="1" defaultValue="10" /></div>
             <GoogleCta cfg={cfg} src="home_calculator" style={{ marginTop: 6 }}>Make this my plan</GoogleCta>
           </div>
           <div className="m-calc-out">
             <div className="m-kpis">
-              <div className="m-kpi"><small>You put in</small><b className="m-num" id="kIn">{v.invested}</b></div>
-              <div className="m-kpi"><small>It could grow to</small><b className="m-num m-g" id="kOut">{v.value}</b></div>
-              <div className="m-kpi"><small>Monthly in final year</small><b className="m-num" id="kLast">{v.last}</b></div>
+              <div className="m-kpi"><small>You put in</small><b className="m-num" id="kIn" suppressHydrationWarning>{v.invested}</b></div>
+              <div className="m-kpi"><small>It could grow to</small><b className="m-num m-g" id="kOut" suppressHydrationWarning>{v.value}</b></div>
+              <div className="m-kpi"><small>Monthly in final year</small><b className="m-num" id="kLast" suppressHydrationWarning>{v.last}</b></div>
             </div>
-            <svg id="calcChart" viewBox="0 0 640 280" role="img" aria-label="Projected value by year, with the money you put in" dangerouslySetInnerHTML={{ __html: v.svg }} />
+            <svg id="calcChart" suppressHydrationWarning viewBox="0 0 640 280" role="img" aria-label="Projected value by year, with the money you put in" dangerouslySetInnerHTML={{ __html: v.svg }} />
             <p className="m-fine">Illustration only. Assumes the same return every year, which markets never give. Past PSX returns do not promise future ones. Not investment advice.</p>
           </div>
         </div>
@@ -342,7 +370,7 @@ function Devices() {
   const lap = sampleSeries(40, 3.8e6, 4.826e6, 7e4, 3);
   return (
     <section className="m-sec" id="devices">
-      <div className="m-wrap m-devices">
+      <div className="m-wrap"><div className="m-devices m-beam m-reveal">
         <div>
           <span className="m-kicker">Web and Android</span>
           <h2>Same ledger on your laptop and your phone.</h2>
@@ -374,7 +402,7 @@ function Devices() {
             <div className="m-card" style={{ padding: 10, fontSize: 11 }}><b>October SIP</b><div className="m-bar" style={{ marginTop: 8 }}><i style={{ width: '72%' }} /></div></div>
           </div>
         </div>
-      </div>
+      </div></div>
     </section>
   );
 }
