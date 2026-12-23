@@ -10,6 +10,8 @@ const SHARED = [
   'error-codes',
   'analytics-diff',
   'portfolio',
+  'money-display',
+  'allocation-targets',
   'portfolio-account',
   'zakat',
   'account-overview',

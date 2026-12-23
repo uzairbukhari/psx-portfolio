@@ -1,5 +1,6 @@
 'use client';
 
+import { useAddRequest } from './use-add-request';
 import { ownedKey } from './asset-keys';
 import { useMemo, useState } from 'react';
 import { ArrowLeft, MoreHorizontal, Plus } from 'lucide-react';
@@ -45,8 +46,8 @@ type Mode =
     };
 
 const tone = (n: number | null) =>
-  n === null ? '' : n >= 0 ? 'pos-text' : 'neg-text';
-const signed = (n: number) => `${n >= 0 ? '+' : '−'}${moneyShort(Math.abs(n))}`;
+  n === null ? 'none' : n > 0 ? 'pos-text' : n < 0 ? 'neg-text' : '';
+const signed = (n: number) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${moneyShort(Math.abs(n))}`;
 const dateText = (date: string) =>
   new Date(`${date}T12:00:00Z`).toLocaleDateString('en-GB', {
     day: 'numeric',
@@ -123,12 +124,7 @@ export default function SavingsPlansSection({
     [owned, asOf, planNavs],
   );
 
-  // Open the add dialog when the page's + menu asks for it (set during render, not in an effect).
-  const [seenRequest, setSeenRequest] = useState(addRequest);
-  if (addRequest !== seenRequest) {
-    setSeenRequest(addRequest);
-    if (addRequest > 0 && canEdit) setMode({ kind: 'plan' });
-  }
+  useAddRequest(addRequest, canEdit, () => setMode({ kind: 'plan' }));
   const groups = useMemo(() => {
     const by = new Map<string, typeof rows>();
     for (const r of rows) {
@@ -820,7 +816,7 @@ function PlanDialog({
             `Pak-Qatar's smallest top-up is ${money(PAK_QATAR_MIN_TOPUP)}.`,
           );
         const record = {
-          ...(editEntry ?? {}),
+          ...editEntry,
           id: editEntry?.id ?? id(),
           type: mode.kind,
           date,

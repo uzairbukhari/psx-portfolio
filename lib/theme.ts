@@ -9,7 +9,7 @@ export type ThemePreference = Theme | 'system';
 
 export const THEMES: readonly { id: Theme; label: string; hint: string; swatch: readonly [string, string, string] }[] = [
   { id: 'light', label: 'Light', hint: 'Bright and clean', swatch: ['#f5f7fb', '#ffffff', '#1d4ed8'] },
-  { id: 'dark', label: 'Dark', hint: 'Navy night mode', swatch: ['#05070d', '#111b30', '#3b82f6'] },
+  { id: 'dark', label: 'Dark', hint: 'Neutral dark, easy at night', swatch: ['#05070d', '#111b30', '#3b82f6'] },
   { id: 'midnight', label: 'Midnight', hint: 'True black for OLED', swatch: ['#000000', '#101016', '#4d8dff'] },
   { id: 'paper', label: 'Paper', hint: 'Warm, easy on the eyes', swatch: ['#f6f0e4', '#fffaf0', '#9a4412'] },
 ];

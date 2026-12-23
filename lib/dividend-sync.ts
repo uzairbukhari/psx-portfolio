@@ -14,7 +14,7 @@ import { addNotifications, announcementNotifications, dividendNotifications } fr
 import type { PayoutAnnouncement } from './psx-payouts.ts';
 import type { FaceValueEvidence } from './face-values.ts';
 import { addResolvedHistory, settleEstimatedPayments } from './dividend-auto.ts';
-import { money } from './portfolio.ts';
+import { moneyPkr as money } from './portfolio.ts';
 
 export type FaceValueEvidenceMap = Record<string, FaceValueEvidence[]>;
 

@@ -2,18 +2,21 @@ import { expect, test } from './fixtures';
 
 // Every top-level page opens with its content (the seed keeps the vault unlocked in this tab across navigations).
 const PAGES: [string, RegExp][] = [
-  ['/reports', /net worth/i],
-  ['/insights', /net worth/i],
+  ['/holdings', /24 holdings/],
+  ['/reports', /Everything you own/],
+  ['/insights', /Everything you own/],
+  ['/income', /Income by month/],
+  ['/rebalance', /Target mix/],
   ['/plan', /Your staircase/i],
   ['/sip-tracker', /A plan you can follow every month|This month’s plan/],
   ['/future', /Future you|Set up your SIP first/],
   ['/zakat', /Zakat to pay|Your first zakat day|When does your zakat year start/],
   ['/sip', /Where should .* go this month/],
   ['/monthly-picks', /Where should .* go this month/],
-  ['/activity', /Every trade, dividend and asset entry/],
+  ['/activity', /Voided \(\d+\)/],
   ['/research-desk', /Research queue & dossiers/],
   ['/ai-lab', /Holdings review/],
-  ['/settings', /Manage your account, tax status and portfolio data/],
+  ['/settings', /The Google account you're signed in with/],
   ['/notifications', /Everything from your portfolio/],
 ];
 
@@ -26,6 +29,7 @@ for (const [path, marker] of PAGES)
 
 test('reports cover stocks, metals, mutual funds and foreign currency', async ({ app }) => {
   await app.goto('/reports');
+  await app.getByRole('button', { name: 'Reports', exact: true }).click({ timeout: 60_000 });
   for (const tab of ['Summary', 'Stocks', 'Gold & silver', 'Funds & plans', 'Currency']) await expect(app.getByRole('tab', { name: tab }).or(app.getByRole('button', { name: tab, exact: true })).first()).toBeVisible();
 });
 

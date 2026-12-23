@@ -84,11 +84,11 @@ test('tour steps: ids match the analytics catalog and missing targets are skippe
   assert.deepEqual(TOUR_STEPS.map((s) => s.id), [...TOUR_STEP_IDS]);
   const allowed = EVENT_CATALOG.tour_step_viewed.step;
   for (const id of TOUR_STEP_IDS) assert.ok(allowed.includes(id));
-  const steps = stepsToShow((id) => id !== 'bell', (href) => href !== '/sip');
+  const steps = stepsToShow((id) => id !== 'bell', (href) => href !== '/income');
   assert.ok(!steps.some((s) => s.id === 'bell'));
   const pages = steps.find((s) => s.id === 'pages');
-  assert.ok(pages.items.some((i) => i.name === 'Insights'));
-  assert.ok(!pages.items.some((i) => i.name === 'Monthly Picks'));
+  assert.ok(pages.items.some((i) => i.name === 'Analytics'));
+  assert.ok(!pages.items.some((i) => i.name === 'Income'));
   for (const s of TOUR_STEPS) assert.ok(s.body || s.items?.length, s.id);
 });
 

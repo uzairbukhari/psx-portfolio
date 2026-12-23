@@ -13,6 +13,8 @@ import { EChart } from './charts/echart';
 import { barOption, timeSeriesOption } from '@/lib/chart-kit';
 import {
   money,
+  moneyPrice,
+  moneyShort,
   type Dividend,
   type Portfolio,
   type StockSplit,
@@ -34,7 +36,10 @@ import {
 } from '@/lib/company-view';
 import { buildEntries } from '@/lib/ledger-entries';
 import { readJson } from '@/lib/safe-json';
-import { useMarketGlance } from './use-market-glance';
+import { useAccountView, useGlance } from './account-view';
+import { openLots } from '@/lib/lots';
+import { displayValue, showQty } from '@/lib/money-display';
+import { Bars, Delta, Empty, Stats, shortDay, signedPct, toneOf } from './ui';
 import { TickerTile } from './ui-kit';
 import { track } from './analytics';
 import CompanyKeyStats from './company-key-stats';
@@ -77,9 +82,6 @@ const RANGES: [HistoryRange, string][] = [
 /** The usage-catalog name of each chart range (lib/analytics-events.ts). */
 const RANGE_EVENT: Record<HistoryRange, string> = { today: '1d', '7d': '1w', '1m': '1m', '3m': '3m', '6m': '6m', '1y': '1y', '3y': '3y', '5y': '5y' };
 
-const tone = (n: number | null) =>
-  n === null ? undefined : n >= 0 ? 'pos-text' : 'neg-text';
-const pct = (n: number) => `${n >= 0 ? '+' : ''}${n.toFixed(2)}%`;
 
 function tickLabel(seconds: number, range: HistoryRange) {
   const d = new Date(seconds * 1000);
@@ -156,7 +158,6 @@ function PriceChart({
     [history, range],
   );
   const change = rangeChange(points);
-  const up = (change?.change ?? 0) >= 0;
   const lo = points.length ? Math.min(...points.map((p) => p[1])) : 0;
   const hi = points.length ? Math.max(...points.map((p) => p[1])) : 0;
   const pad = (hi - lo) * 0.08 || hi * 0.02;
@@ -174,11 +175,7 @@ function PriceChart({
           <span className="lbl">Price</span>
           {change && (
             <div className="company-chart-delta">
-              <span className={`pill ${up ? 'g' : 'l'}`}>
-                {up ? '+' : '−'}Rs{' '}
-                {Math.abs(Math.round(change.change * 100) / 100).toFixed(2)} ·{' '}
-                {Math.abs(change.percent).toFixed(1)}%
-              </span>
+              <Delta percent={change.percent} badge>{` · ${moneyPrice(Math.abs(change.change))}`}</Delta>
               <small>over {RANGES.find(([v]) => v === range)![1]}</small>
             </div>
           )}
@@ -222,7 +219,7 @@ function PriceChart({
       ) : (
         <EChart
           className="company-chart"
-          label={`${ticker} price, ${RANGES.find(([v]) => v === range)![1]}. ${points.length} points, latest ${money(points[points.length - 1][1])}.`}
+          label={`${ticker} price, ${RANGES.find(([v]) => v === range)![1]}. ${points.length} points, latest ${moneyPrice(points[points.length - 1][1])}.`}
           build={(t) =>
             timeSeriesOption(t, {
               name: 'Price',
@@ -232,8 +229,8 @@ function PriceChart({
               })),
               area: true,
               color: t.primary,
-              valueFormat: (n) => money(n),
-              axisFormat: (v) => v.toFixed(0),
+              valueFormat: moneyPrice,
+              axisFormat: (v) => String(Math.round(displayValue(v) * 100) / 100),
               dateLabel: (x) => tickLabel(Number(x) / 1000, range),
               refLines:
                 holding?.average != null &&
@@ -371,11 +368,7 @@ export default function CompanyDetail({
     [portfolio, summary.value],
   );
 
-  const glance = useMarketGlance(
-    [ticker],
-    Object.fromEntries(portfolio.companies.map((c) => [c.ticker, c.name])),
-    portfolio.quotes,
-  );
+  const glance = useGlance();
   const todayRow = glance.companies.find((c) => c.ticker === ticker);
   const [history, setHistory] = useState<{
     ticker: string;
@@ -386,7 +379,7 @@ export default function CompanyDetail({
     [ticker],
   );
   const priceHistory = history?.ticker === ticker ? history.data : null;
-  const [lowerTab, setLowerTab] = useState<'activity' | 'dividends'>(
+  const [lowerTab, setLowerTab] = useState<'activity' | 'lots' | 'dividends'>(
     'activity',
   );
   // Profit on shares already sold; unknown when any sale has no cost basis.
@@ -394,8 +387,15 @@ export default function CompanyDetail({
     () => realisedProfitOf(portfolio, ticker),
     [portfolio, ticker],
   );
+  const { overview, asOf } = useAccountView();
+  const lots = useMemo(() => openLots(portfolio, ticker, asOf), [portfolio, ticker, asOf]);
+  const price = holding?.quote?.price ?? null;
+  const dayGain = todayRow?.change != null && holding ? todayRow.change * holding.shares : null;
+  const shareOfAll = summary.value !== null && overview.total.value > 0 ? (summary.value / overview.total.value) * 100 : null;
   const dividendTotal =
     summary.dividendNet === null ? summary.dividendGross : summary.dividendNet;
+  // Everything this company has brought: what is still held, what was sold, and dividends.
+  const totalReturn = realisedProfit === null || (held && summary.gain === null) ? null : (held ? summary.gain! : 0) + realisedProfit + dividendTotal;
 
   return (
     <div className="company-page">
@@ -429,37 +429,27 @@ export default function CompanyDetail({
         </div>
         <div className="company-price">
           {holding?.quote ? (
-            <strong className="num">
-              <span className="rs">Rs</span> {holding.quote.price.toFixed(2)}
-            </strong>
+            <strong>{moneyPrice(holding.quote.price)}</strong>
           ) : (
             <strong className="num">—</strong>
           )}
           <div className="company-price-meta">
-            {todayRow?.changePercent !== null &&
-              todayRow?.changePercent !== undefined && (
-                <span
-                  className={`pill ${todayRow.changePercent >= 0 ? 'g' : 'l'}`}
-                >
-                  {todayRow.changePercent >= 0 ? '▲' : '▼'}{' '}
-                  {Math.abs(todayRow.change ?? 0).toFixed(2)} ·{' '}
-                  {Math.abs(todayRow.changePercent).toFixed(2)}%
-                </span>
-              )}
+            {todayRow?.changePercent != null && <Delta percent={todayRow.changePercent} badge />}
             <small>
               {holding?.quote
-                ? `Latest quote · ${holding.quote.date}${holding.quote.manual ? ' · manual' : ''}`
+                ? `Latest quote · ${shortDay(holding.quote.date, true)}${holding.quote.manual ? ' · manual' : ''}`
                 : 'No quote yet'}
             </small>
           </div>
         </div>
         <div className="company-actions">
-          <button disabled={busy} onClick={onAddPurchase}>
+          <button type="button" data-slot="ui-btn" data-primary className="ui-btn" disabled={busy} onClick={onAddPurchase}>
             <Plus size={16} /> Record trade
           </button>
           <DropdownMenu>
             <DropdownMenuTrigger
-              className="secondary company-more"
+              data-slot="ui-btn"
+              className="ui-btn company-more"
               aria-label="More actions"
             >
               <MoreHorizontal size={18} />
@@ -491,6 +481,18 @@ export default function CompanyDetail({
           </DropdownMenu>
         </div>
       </div>
+
+      <Stats
+        label="Your position"
+        items={[
+          { label: 'Shares', value: showQty(holding?.shares ?? 0), note: holding?.average == null ? 'Average cost unknown' : `at ${money(holding.average)} average` },
+          { label: 'Value', value: summary.value === null ? '—' : moneyShort(summary.value), note: summary.cost === null ? 'Cost unknown' : `${moneyShort(summary.cost)} paid` },
+          { label: 'Today', value: dayGain === null || !held ? '—' : <Delta amount={dayGain} /> },
+          { label: 'Unrealised gain', value: summary.gain === null ? '—' : moneyShort(summary.gain), tone: toneOf(summary.gain), note: summary.gainPercent === null ? 'Needs a cost and a price' : signedPct(summary.gainPercent) },
+          { label: 'Realised profit', value: realisedProfit === null ? '—' : moneyShort(realisedProfit), tone: toneOf(realisedProfit), note: 'On shares sold' },
+          { label: 'Total return', value: totalReturn === null ? '—' : moneyShort(totalReturn), tone: toneOf(totalReturn), note: `With ${moneyShort(dividendTotal)} dividends` },
+        ]}
+      />
 
       <div className="company-grid">
         <PriceChart
@@ -567,72 +569,19 @@ export default function CompanyDetail({
               : 'Net of tax'}
           </small>
         </section>
-        <section className="card company-position">
-          <span className="lbl">Your position</span>
-          <div className="position-tiles">
-            <div>
-              <span>Shares</span>
-              <b className="num">{(holding?.shares ?? 0).toLocaleString()}</b>
-            </div>
-            <div>
-              <span>Avg cost</span>
-              <b className="num">
-                {holding?.average == null ? '—' : money(holding.average)}
-              </b>
-            </div>
-            <div className="position-returns">
-              <div>
-                <span>Value</span>
-                <b className="num">
-                  {summary.value === null ? '—' : money(summary.value)}
-                </b>
-              </div>
-              <div>
-                <span>
-                  Unrealised
-                  {summary.gainPercent !== null && (
-                    <em className={tone(summary.gainPercent)}>
-                      {pct(summary.gainPercent)}
-                    </em>
-                  )}
-                </span>
-                <b className={`num ${tone(summary.gain) ?? ''}`}>
-                  {summary.gain === null ? '—' : money(summary.gain)}
-                </b>
-              </div>
-            </div>
-            <div className="position-returns">
-              <div>
-                <span>Realised profit</span>
-                <b
-                  className={`num ${realisedProfit === 0 ? '' : (tone(realisedProfit) ?? '')}`}
-                >
-                  {realisedProfit === null ? '—' : money(realisedProfit)}
-                </b>
-              </div>
-              <div>
-                <span>Dividends received</span>
-                <b className="num pos-text">+{money(dividendTotal)}</b>
-              </div>
-            </div>
-          </div>
-          {summary.gain === null && (
-            <p className="position-note">
-              Needs cost and price for profit / loss.
-            </p>
-          )}
-          {weight !== null && (
-            <div className="position-weight">
-              <div className="between">
-                <span>Weight in stocks</span>
-                <b className="num">{(weight * 100).toFixed(1)}%</b>
-              </div>
-              <div className="bar-track" aria-hidden="true">
-                <i style={{ width: `${Math.min(100, weight * 100)}%` }} />
-              </div>
-            </div>
-          )}
-        </section>
+        {weight !== null && (
+          <section className="card company-position">
+            <span className="lbl">Weight</span>
+            <Bars
+              label="Weight of this company"
+              scale={100}
+              rows={[
+                { key: 'stocks', name: 'Of your stocks', share: weight * 100 },
+                ...(shareOfAll === null ? [] : [{ key: 'all', name: 'Of everything', share: shareOfAll }]),
+              ]}
+            />
+          </section>
+        )}
       </div>
 
       <section className="card company-lower">
@@ -640,6 +589,7 @@ export default function CompanyDetail({
           {(
             [
               ['activity', 'Activity'],
+              ['lots', `Cost lots${lots.length ? ` (${lots.length})` : ''}`],
               ['dividends', 'Dividends'],
             ] as const
           ).map(([key, label]) => (
@@ -649,13 +599,45 @@ export default function CompanyDetail({
               role="tab"
               data-slot="seg"
               aria-selected={lowerTab === key}
-              aria-pressed={lowerTab === key}
               onClick={() => setLowerTab(key)}
             >
               {label}
             </button>
           ))}
         </div>
+
+        {lowerTab === 'lots' && (
+          <section className="company-section">
+            <h2>Cost lots</h2>
+            <p className="muted">Shares you still hold, by the purchase they came from. Sales use up the oldest shares first here; gains and tax everywhere else use your average cost.</p>
+            {lots.length === 0 ? (
+              <Empty title={`You hold no ${ticker} shares`} />
+            ) : (
+              <div className="dt-scroll">
+                <table className="dt mini" aria-label="Cost lots">
+                  <thead><tr><th data-left>Bought</th><th>Held</th><th data-wide>Of</th><th>Cost each</th><th data-wide>Paid</th><th data-wide>Value</th><th>Gain</th><th data-wide>Held for</th></tr></thead>
+                  <tbody>
+                    {lots.map((l) => {
+                      const gain = l.unitCost === null || price === null ? null : (price - l.unitCost) * l.remaining;
+                      return (
+                        <tr key={l.id}>
+                          <td data-left>{shortDay(l.date, true)}{(l.kind !== 'buy' || l.portfolio) && <small>{[l.kind === 'opening' ? 'Opening balance' : l.kind === 'adjustment' ? 'Adjustment' : null, l.portfolio].filter(Boolean).join(' · ')}</small>}</td>
+                          <td>{showQty(l.remaining)}</td>
+                          <td data-wide>{showQty(l.bought)}</td>
+                          <td>{l.unitCost === null ? '—' : money(l.unitCost)}</td>
+                          <td data-wide>{l.unitCost === null ? '—' : moneyShort(l.unitCost * l.remaining)}</td>
+                          <td data-wide>{price === null ? '—' : moneyShort(price * l.remaining)}</td>
+                          <td className={toneOf(gain)}>{gain === null ? '—' : moneyShort(gain)}{gain !== null && l.unitCost! > 0 && <small className={toneOf(gain)}>{signedPct((price! / l.unitCost! - 1) * 100, 1)}</small>}</td>
+                          <td data-wide>{l.days} {l.days === 1 ? 'day' : 'days'}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+        )}
 
         {lowerTab === 'activity' && (
           <section className="company-section">

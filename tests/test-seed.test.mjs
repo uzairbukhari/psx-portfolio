@@ -70,6 +70,7 @@ test('every enum value the app knows about appears in the seed', () => {
   const research = all((p) => p.research);
   for (const status of ['Queue', 'Researching', 'Complete', 'Update needed']) has(research, (r) => r.status === status, `research ${status}`);
 
+  has(all((p) => (p.allocationTargets ? [p.allocationTargets] : [])), (t) => t.classes.stocks > 0 && t.band > 0, 'target allocation');
   const zakat = all((p) => (p.zakat ? [p.zakat] : []))[0];
   assert.ok(zakat, 'seed is missing: zakat book');
   for (const kind of ['cash', 'bank', 'jewellery', 'receivable', 'property', 'other', 'debt']) has(zakat.items, (i) => i.kind === kind, `zakat amount ${kind}`);

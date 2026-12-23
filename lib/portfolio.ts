@@ -5,6 +5,8 @@ import { faceValueFor, type FaceValueEvidence } from './face-values.ts';
 import { validateAssets, type Asset } from './assets.ts';
 import { validateBlueprint } from './sip-blueprint.ts';
 import { validateZakat } from './zakat.ts';
+import { validateTargets } from './allocation-targets.ts';
+import { showMoney } from './money-display.ts';
 export const SECTORS = [
   'Bank',
   'Fertilizer',
@@ -260,6 +262,8 @@ export type Portfolio = {
   sipBlueprint?: import('./sip-blueprint.ts').SipBlueprint;
   /** Zakat tracking: the person's zakat date, method, payments and closed years. Account-wide, kept only inside the encrypted portfolio. */
   zakat?: import('./zakat.ts').ZakatBook;
+  /** Target mix used by the Rebalance page. Account-wide, kept only inside the encrypted portfolio. */
+  allocationTargets?: import('./allocation-targets.ts').AllocationTargets;
   research?: ResearchCompany[];
   researchSettings?: ResearchSettings;
   aiReview?: {
@@ -310,10 +314,16 @@ const PKR_PAISE = new Intl.NumberFormat('en-PK', {
 });
 const PKR_WHOLE = new Intl.NumberFormat('en-PK', { style: 'currency', currency: 'PKR', maximumFractionDigits: 0 });
 /** Whole rupees print without paise; anything with paise always prints both digits (Rs 3,240.40, never Rs 3,240.4). */
-export const money = (n: number | null) =>
-  n === null ? 'Unknown' : Number.isInteger(Math.round(n * 100) / 100) ? PKR_WHOLE.format(n) : PKR_PAISE.format(n);
+const pkr = (n: number) => (Number.isInteger(Math.round(n * 100) / 100) ? PKR_WHOLE.format(n) : PKR_PAISE.format(n));
+/** Always rupees and never hidden: for stored text, forms and imports. */
+export const moneyPkr = (n: number | null) => (n === null ? 'Unknown' : pkr(n));
+/** An amount as the person chose to see it (rupees by default; see lib/money-display.ts). */
+export const money = (n: number | null) => (n === null ? 'Unknown' : showMoney(n, pkr));
 /** money() without paise for big summary figures (|amount| >= 10,000). */
-export const moneyShort = (n: number | null) => (n === null || Math.abs(n) < 10000 ? money(n) : PKR_WHOLE.format(n));
+export const moneyShort = (n: number | null) =>
+  n === null ? 'Unknown' : showMoney(n, Math.abs(n) < 10000 ? pkr : (v) => PKR_WHOLE.format(v));
+/** A public market price: follows the display currency but is never hidden. */
+export const moneyPrice = (n: number | null) => (n === null ? 'Unknown' : showMoney(n, pkr, { isPublic: true }));
 /** Rounds to paisa, half away from zero for negative values as well as positive. */
 export const round = (n: number) => {
   const r = (Math.sign(n) * Math.round((Math.abs(n) + Number.EPSILON) * 100)) / 100;
@@ -1637,6 +1647,13 @@ export function validate(p: Portfolio) {
       throw new UserError(error instanceof Error ? error.message : 'Invalid SIP blueprint.');
     }
   }
+  if (p.allocationTargets !== undefined) {
+    try {
+      validateTargets(p.allocationTargets);
+    } catch (error) {
+      throw new UserError(error instanceof Error ? error.message : 'Invalid target allocation.');
+    }
+  }
   if (p.zakat !== undefined) {
     try {
       validateZakat(p.zakat);
@@ -1694,7 +1711,7 @@ export function plan(
     .filter((h) => h.quote && h.quote.date < lastTradingDay(today()))
     .map((h) => h.ticker);
   const totalTarget = candidates.reduce((a, h) => a + h.target, 0);
-  let errors: string[] = [];
+  const errors: string[] = [];
   if (Math.abs(totalTarget - 100) > 0.01)
     errors.push('Target weights must total 100%.');
   if (missing.length) errors.push('Missing prices: ' + missing.join(', '));

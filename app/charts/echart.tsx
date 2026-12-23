@@ -22,6 +22,7 @@ export function EChart({
   label,
   height,
   onPick,
+  onHover,
   className,
 }: {
   build: (t: ChartTokens) => EChartsOption;
@@ -30,11 +31,14 @@ export function EChart({
   /** Pixels; leave out when the class sets the height. */
   height?: number;
   onPick?: (p: ChartPick) => void;
+  /** Told the index under the crosshair while the pointer moves over the chart, and null when it leaves. */
+  onHover?: (index: number | null) => void;
   className?: string;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const chart = useRef<ECharts | null>(null);
   const pick = useRef(onPick);
+  const hover = useRef(onHover);
   const [visible, setVisible] = useState(
     () => typeof IntersectionObserver === 'undefined',
   );
@@ -99,6 +103,11 @@ export function EChart({
             value: e.value,
           });
       });
+      c.on('updateAxisPointer', (e) => {
+        const index = (e as { dataIndex?: number }).dataIndex;
+        if (index !== undefined) hover.current?.(index);
+      });
+      c.on('globalout', () => hover.current?.(null));
       let raf = 0;
       ro = new ResizeObserver(() => {
         cancelAnimationFrame(raf);
@@ -126,6 +135,7 @@ export function EChart({
   useEffect(() => {
     latest.current = { option, onPick };
     pick.current = onPick;
+    hover.current = onHover;
   });
   useEffect(() => {
     if (!ready || !chart.current) return;

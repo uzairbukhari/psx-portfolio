@@ -64,8 +64,8 @@ export default function AdminConsole({ section, email, name, picture }: { sectio
           />
         )}
         {showsToggle && (
-          <label className="admin-switch">
-            <Switch checked={includeInternal} onCheckedChange={setIncludeInternal} aria-label="Include internal accounts" /> Include internal accounts
+          <label className="admin-switch" htmlFor="admin-internal">
+            <Switch id="admin-internal" checked={includeInternal} onCheckedChange={setIncludeInternal} aria-label="Include internal accounts" /> Include internal accounts
           </label>
         )}
         <UserAvatar name={name} email={email} picture={picture} />

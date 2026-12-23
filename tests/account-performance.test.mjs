@@ -94,7 +94,7 @@ test('drawdown finds the deepest fall, when it was and whether it recovered', ()
 test('risk needs enough daily observations, then reports volatility and beta', () => {
   const days = [];
   let v = 1000;
-  let d = Date.parse('2025-01-01T00:00:00Z');
+  const d = Date.parse('2025-01-01T00:00:00Z');
   const index = [];
   let ix = 50_000;
   for (let i = 0; i < 160; i++) {

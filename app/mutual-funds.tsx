@@ -1,5 +1,6 @@
 'use client';
 
+import { useAddRequest } from './use-add-request';
 import { ownedKey } from './asset-keys';
 import { useEffect, useMemo, useState } from 'react';
 import { EChart } from './charts/echart';
@@ -67,8 +68,8 @@ type Mode =
 const ENTRY_HISTORY_LENGTH =
   typeof window === 'undefined' ? 0 : window.history.length;
 const tone = (n: number | null) =>
-  n === null ? '' : n >= 0 ? 'pos-text' : 'neg-text';
-const signed = (n: number) => `${n >= 0 ? '+' : '−'}${moneyShort(Math.abs(n))}`;
+  n === null ? 'none' : n > 0 ? 'pos-text' : n < 0 ? 'neg-text' : '';
+const signed = (n: number) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${moneyShort(Math.abs(n))}`;
 const units = (n: number) => `${Math.round(n * 10000) / 10000}`;
 const dateText = (date: string) =>
   new Date(`${date}T12:00:00Z`).toLocaleDateString('en-GB', {
@@ -139,12 +140,7 @@ export default function MutualFundsSection({
     [owned, navs, asOf],
   );
 
-  // Open the add dialog when the page's + menu asks for it (set during render, not in an effect).
-  const [seenRequest, setSeenRequest] = useState(addRequest);
-  if (addRequest !== seenRequest) {
-    setSeenRequest(addRequest);
-    if (addRequest > 0 && canEdit) setMode({ kind: 'add' });
-  }
+  useAddRequest(addRequest, canEdit, () => setMode({ kind: 'add' }));
   const priceButton = (
     <button
       type="button"
@@ -561,7 +557,7 @@ export default function MutualFundsSection({
               <div className="fund-group__totals amount">
                 {g.value === null ? 'Price needed' : moneyShort(g.value)}
                 <small className={tone(g.gain)}>
-                  {g.gain === null ? 'gain not known' : signed(g.gain)}
+                  {g.gain === null ? 'Gain not known' : signed(g.gain)}
                 </small>
               </div>
             </header>
@@ -624,14 +620,14 @@ export default function MutualFundsSection({
                         <td data-label="Gain / loss" className={tone(v.gain)}>
                           {v.gain === null
                             ? v.cost === null
-                              ? 'cost not known'
+                              ? 'Cost not known'
                               : 'no price yet'
                             : signed(v.gain)}
                         </td>
                         <td data-label="Realised / dividends">
                           <span className={tone(v.realized)}>
                             {v.realized === null
-                              ? 'cost not known'
+                              ? 'Cost not known'
                               : signed(v.realized)}
                           </span>
                           <small>{moneyShort(v.income)} in dividends</small>
@@ -923,7 +919,7 @@ function FundDialog({
         const load =
           pct > 0 && a ? Math.round(((a * pct) / 100) * 100) / 100 : undefined;
         const entry: FundEntry = {
-          ...(editEntry ?? {}),
+          ...editEntry,
           id: editEntry?.id ?? rid(),
           type: kind,
           date,

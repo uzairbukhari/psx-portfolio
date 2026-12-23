@@ -1,6 +1,8 @@
 // SIP Blueprint: a monthly budget split across asset classes, corrected for drift with fresh money only.
-// Pure and self-contained (no imports), so the ledger can validate it without a cycle and the phone can bundle it.
+// Pure (imports only the display setting), so the ledger can validate it without a cycle and the phone can bundle it.
 // Everything here runs on the device; the blueprint is stored only inside the encrypted portfolio.
+
+import { showMoney } from './money-display.ts';
 
 export type SipClass = 'stocks' | 'funds' | 'gold' | 'currency';
 export const SIP_CLASSES: SipClass[] = ['stocks', 'funds', 'gold', 'currency'];
@@ -466,6 +468,9 @@ export function milestones(
 
 /** Rupees the way people say them here: "Rs 12,500", "Rs 4.5 lakh", "Rs 1.2 crore". */
 export function lakh(n: number): string {
+  return showMoney(n, lakhRupees, { whole: true });
+}
+function lakhRupees(n: number): string {
   const v = Math.round(n);
   const sign = v < 0 ? '−' : '';
   const a = Math.abs(v);

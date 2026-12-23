@@ -60,6 +60,8 @@ export function buildPublicFixtureSql(today: string, mode: FixtureMode = 'all', 
   // The test account is a super admin so the Research desk and AI Lab can be tested.
   sql.push(row('user_roles', 'INSERT OR REPLACE', { email: TEST_ACCOUNT_EMAIL, role: 'super_admin', created_at: at }));
   if (mode === 'gaps') return sql;
+  // Payout dates follow today's date, so rows from an earlier setup would look like extra payouts.
+  sql.push('DELETE FROM dividend_announcements;');
 
   // Pak-Qatar sub-fund unit prices.
   for (const id of ['aggressive', 'conservative', 'balanced', 'secure-wealth', 'pure-saving', 'mustehkam-munafa', 'pure-protection', 'kafalat-pension', 'prosperity'])
@@ -110,6 +112,27 @@ export function buildPublicFixtureSql(today: string, mode: FixtureMode = 'all', 
   // The market breakpoints the facts scraper takes once a day from the cached pages.
   const benchmarks = buildBenchmarks(allFacts.map((f) => computeMetrics(f, today)), today);
   if (benchmarks) sql.push(row('facts_benchmarks', ins, { id: 'latest', payload: JSON.stringify(benchmarks), computed_on: today, sample: benchmarks.sample }));
+
+  // A year of the index, so comparisons with the KSE-100 can be tested.
+  const nextIndex = rng(hash('KSE100'));
+  const index: [number, number][] = [];
+  let level = 168000;
+  for (let i = 0; i < 365; i++) {
+    index.unshift([Math.floor(Date.parse(`${daysAgo(today, i)}T10:00:00Z`) / 1000), Math.round(level * 100) / 100]);
+    level = level * (1 - 0.0007 + (nextIndex() - 0.5) * 0.016);
+  }
+  sql.push(row('price_history', ins, { ticker: 'KSE100', eod: JSON.stringify(index), intraday: '[]', eod_fetched_at: at, intraday_fetched_at: null }));
+
+  // Payouts for the income forecast: some from almost a year ago, before the seeded purchases, and one still ahead.
+  for (const [ticker, closed, perShare] of [['HBL', 352, 4], ['LUCK', 341, 15], ['FFC', 333, 7.5], ['OGDC', 326, 3], ['MEBL', 317, 7]] as const)
+    sql.push(row('dividend_announcements', ins, {
+      ticker, book_closure_start: daysAgo(today, closed), kind: 'cash', book_closure_end: daysAgo(today, closed - 2), announced_on: daysAgo(today, closed + 20),
+      period: 'Year 2025', details: `Rs ${perShare} per share (fictional)`, percent: null, per_share_rs: perShare, fetched_at: at,
+    }));
+  sql.push(row('dividend_announcements', ins, {
+    ticker: 'SYS', book_closure_start: daysAgo(today, -14), kind: 'cash', book_closure_end: daysAgo(today, -16), announced_on: daysAgo(today, 4),
+    period: 'Q3 2026', details: 'Rs 2 per share (fictional)', percent: null, per_share_rs: 2, fetched_at: at,
+  }));
 
   // One cash payout announcement for a held company, so the dividend sync has something to propose.
   sql.push(row('dividend_announcements', ins, {

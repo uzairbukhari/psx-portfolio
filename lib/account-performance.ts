@@ -231,8 +231,10 @@ export function performanceSeries(points: SeriesPoint[], flows: CashFlow[]): Per
   return out;
 }
 
-export type PeriodKey = '1m' | '3m' | '6m' | 'ytd' | 'fy' | '1y' | 'all';
+export type PeriodKey = '1d' | '1w' | '1m' | '3m' | '6m' | 'ytd' | 'fy' | '1y' | 'all';
 export const PERIOD_LABELS: Record<PeriodKey, string> = {
+  '1d': '1D',
+  '1w': '1W',
   '1m': '1M',
   '3m': '3M',
   '6m': '6M',
@@ -245,6 +247,10 @@ export const PERIOD_LABELS: Record<PeriodKey, string> = {
 /** First day a period covers; the return runs from the last value on or before the day before it. */
 export function periodStart(key: PeriodKey, asOf: string): string | null {
   switch (key) {
+    case '1d':
+      return asOf;
+    case '1w':
+      return addDays(asOf, -6);
     case '1m':
       return addDays(asOf, -31);
     case '3m':

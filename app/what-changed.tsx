@@ -11,8 +11,9 @@ import { SIP_CLASSES, SIP_CLASS_LABELS, type SipBlueprint } from '@/lib/sip-blue
 import { classWeights, type SipRates } from '@/lib/sip-blueprint-data';
 import { pendingBonuses } from '@/lib/bonus-issues';
 import { track } from './analytics';
-import { useIncomeForecast } from './use-income-forecast';
+import type { useIncomeForecast } from './use-income-forecast';
 import { useOpenCompany } from './ticker-link';
+import { Card, Empty } from './ui';
 
 function driftRows(b: SipBlueprint | null | undefined, parts: DisplayPart[], asOf: string, rates?: SipRates) {
   if (!b) return [];
@@ -43,6 +44,7 @@ const readDismissed = (): string[] => {
 export type WeekChange = { delta: number; added: number; fromPrices: number; base: number };
 
 export default function WhatChanged({
+  income,
   parts,
   asOf,
   options,
@@ -51,7 +53,9 @@ export default function WhatChanged({
   blueprint,
   rates,
   onOpenSip,
+  onTab,
 }: {
+  income: ReturnType<typeof useIncomeForecast>;
   parts: DisplayPart[];
   asOf: string;
   options: InsightOptions;
@@ -62,9 +66,10 @@ export default function WhatChanged({
   blueprint?: SipBlueprint | null;
   rates?: SipRates;
   onOpenSip?: () => void;
+  onTab: (tab: string) => void;
 }) {
   const openCompany = useOpenCompany();
-  const { forecast, announcements } = useIncomeForecast(parts, asOf);
+  const { forecast, announcements } = income;
   const [dismissed, setDismissed] = useState<string[]>(readDismissed);
   const [all, setAll] = useState(false);
   const insights = useMemo(() => {
@@ -82,12 +87,12 @@ export default function WhatChanged({
       new Set(dismissed),
     );
   }, [parts, asOf, options, week, forecast, sip, dismissed, blueprint, rates, announcements]);
-  if (!insights.length) return null;
   const shown = all ? insights : insights.slice(0, 3);
   const open = (i: Insight) => {
     track('insight_opened', { rule: i.rule });
     if (i.link.tab === 'company' && i.link.ticker) openCompany(i.link.ticker);
-    else if (i.link.tab === 'sip' || i.link.tab === 'sip-tracker') onOpenSip?.();
+    else if (i.link.tab === 'sip-tracker') onOpenSip?.();
+    else onTab(i.link.tab);
   };
   const dismiss = (key: string) => {
     const next = [...dismissed, key].slice(-200);
@@ -96,35 +101,25 @@ export default function WhatChanged({
       localStorage.setItem(STORE, JSON.stringify(next));
     } catch {}
   };
-  const actionable = (i: Insight) => (i.link.tab === 'company' && !!i.link.ticker) || ((i.link.tab === 'sip' || i.link.tab === 'sip-tracker') && !!onOpenSip);
   return (
-    <section className="card what-changed" aria-label="What changed">
-      <div className="between">
-        <span className="lbl">What changed</span>
-        <span className="wc-note">Worked out on your device</span>
-      </div>
-      <ul>
-        {shown.map((i) => (
-          <li key={i.key} data-tone={i.tone}>
-            {actionable(i) ? (
-              <button type="button" data-slot="insight" className="wc-text" onClick={() => open(i)}>
+    <Card title="What changed" span={4} note="Worked out on your device" action={insights.length > 3 && <button type="button" data-slot="link" className="sw-link" onClick={() => setAll((v) => !v)}>{all ? 'Show fewer' : `See all ${insights.length}`}</button>}>
+      {insights.length ? (
+        <ul className="feed">
+          {shown.map((i) => (
+            <li key={i.key} data-tone={i.tone}>
+              <button type="button" data-slot="insight" onClick={() => open(i)}>
                 <span>{i.text}</span>
                 <ChevronRight size={15} aria-hidden />
               </button>
-            ) : (
-              <span className="wc-text">{i.text}</span>
-            )}
-            <button type="button" data-slot="insight-x" className="wc-x" aria-label="Dismiss" onClick={() => dismiss(i.key)}>
-              <X size={13} aria-hidden />
-            </button>
-          </li>
-        ))}
-      </ul>
-      {insights.length > 3 && (
-        <button type="button" data-slot="insight-more" className="wc-more" onClick={() => setAll((v) => !v)}>
-          {all ? 'Show fewer' : `See all ${insights.length}`}
-        </button>
+              <button type="button" data-slot="insight-x" aria-label="Dismiss" onClick={() => dismiss(i.key)}>
+                <X size={13} aria-hidden />
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <Empty title="Nothing needs your attention">New dividends, large moves and limits you pass show up here.</Empty>
       )}
-    </section>
+    </Card>
   );
 }

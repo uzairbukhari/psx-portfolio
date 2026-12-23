@@ -265,6 +265,7 @@ export class VaultSession {
     this.changed();
     this.changeListeners.clear();
     this.revision = 0;
+    // oxlint-disable-next-line unicorn/no-useless-spread -- a listener may remove itself while this runs
     for (const fn of [...this.listeners]) fn();
     this.listeners.clear();
   }

@@ -3,10 +3,10 @@
 // this device only. They are estimates; the broker's contract note is the truth.
 import { useState } from 'react';
 import { DEFAULT_FEE_PROFILE, cleanProfile, estimateFees, type FeeProfile } from '@/lib/fees';
-import { money } from '@/lib/portfolio';
+import { moneyPkr as money } from '@/lib/portfolio';
 
 const STORE = 'sipwise.feeProfile';
-const load = (): FeeProfile => {
+export const savedFeeProfile = (): FeeProfile => {
   try {
     return cleanProfile(JSON.parse(localStorage.getItem(STORE) ?? 'null'));
   } catch {
@@ -22,7 +22,7 @@ const FIELDS: { key: keyof FeeProfile; label: string }[] = [
 ];
 
 export default function FeeEstimate({ shares, price, onApply }: { shares: number; price: number; onApply: (fees: number) => void }) {
-  const [profile, setProfile] = useState<FeeProfile>(load);
+  const [profile, setProfile] = useState<FeeProfile>(savedFeeProfile);
   const est = estimateFees(shares, price, profile);
   const save = (next: FeeProfile) => {
     setProfile(next);

@@ -31,7 +31,11 @@ export const browserTabKeepStore = (): TabKeepStore => ({
   session: window.sessionStorage,
   wrapKey: {
     get: () => run('readonly', (store) => store.get('wrap') as IDBRequest<CryptoKey | undefined>),
-    set: async (key) => void (await run('readwrite', (store) => store.put(key, 'wrap'))),
-    delete: async () => void (await run('readwrite', (store) => store.delete('wrap'))),
+    set: async (key) => {
+      await run('readwrite', (store) => store.put(key, 'wrap'));
+    },
+    delete: async () => {
+      await run('readwrite', (store) => store.delete('wrap'));
+    },
   },
 });

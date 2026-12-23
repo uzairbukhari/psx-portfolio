@@ -1,19 +1,19 @@
 /* Activity timeline + company page */
 .ledger-kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-bottom:16px}
-.ledger-kpis div{border:1px solid var(--card-border);border-radius:12px;background:var(--card);padding:14px 18px}
-.ledger-kpis span{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.7px;font-weight:700;color:var(--muted-foreground)}
+.ledger-kpis div{border:1px solid var(--card-border);border-radius:10px;background:var(--card);padding:14px 18px}
+.ledger-kpis span{display:block;font-size:12px;font-weight:700;color:var(--muted-foreground)}
 .ledger-kpis small{margin-top:4px;font-size:11px}.ledger-kpis b{display:block;margin-top:6px;font-size:20px;font-variant-numeric:tabular-nums;letter-spacing:-.4px}
 .ledger-bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:14px;padding:8px 0}
-.seg{display:inline-flex;gap:2px;padding:3px;border:1px solid var(--border);border-radius:10px;background:rgb(var(--ch-tint) / .03)}
-.seg button{background:transparent!important;color:var(--muted-foreground)!important;box-shadow:none!important;border-radius:7px!important;padding:6px 12px!important;font-size:13px!important;transform:none!important}
-.seg button[data-active]{background:var(--tab-active-bg)!important;color:var(--tab-active-ink)!important;box-shadow:0 0 0 1px rgb(var(--ch-primary) / .35) inset!important}
+.seg{display:inline-flex;gap:2px;padding:2px;border:1px solid var(--border);border-radius:var(--r-ctl);background:var(--muted)}
+.seg{max-width:100%;overflow-x:auto;scrollbar-width:none}.seg button{flex:none;white-space:nowrap;background:transparent!important;color:var(--muted-foreground)!important;box-shadow:none!important;border-radius:6px!important;height:26px;padding:0 10px!important;font-size:12.5px!important;font-weight:500!important;transform:none!important}
+.seg button[data-active]{background:var(--card)!important;color:var(--foreground)!important;box-shadow:0 0 0 1px var(--border)!important}
 .ledger-search{flex-direction:row;align-items:center;gap:8px;min-width:240px;border:1px solid var(--border);border-radius:9px;padding:0 12px;background:var(--field);color:var(--muted-foreground)}
 .ledger-search input{border:0;padding:9px 0;background:transparent;font-size:14px}
 .ledger-search input:focus{outline:none}
 .ledger-voided{margin:0 0 0 auto;font-size:13px;white-space:nowrap}
 .ledger-voided input{width:auto}
-.ledger-month{margin-bottom:18px;border:1px solid var(--card-border);border-radius:12px;background:var(--card);overflow:hidden}
-.ledger-month h4{margin:0;padding:0;font-size:12px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted-foreground);border-bottom:1px solid var(--border);background:rgb(var(--ch-tint) / .02)}
+.ledger-month{margin-bottom:18px;border:1px solid var(--card-border);border-radius:10px;background:var(--card);overflow:hidden}
+.ledger-month h4{margin:0;padding:0;font-size:12px;color:var(--muted-foreground);border-bottom:1px solid var(--border);background:rgb(var(--ch-tint) / .02)}
 .ledger-month h4 button,.ledger-month h4>div{display:flex;align-items:center;gap:8px;width:100%;margin:0;padding:10px 18px;border:0;border-radius:0;background:transparent;color:inherit;font:inherit;letter-spacing:inherit;text-transform:inherit;text-align:left;cursor:pointer;box-shadow:none}
 .ledger-month h4>div{cursor:default}
 .ledger-month h4 button:hover{background:rgb(var(--ch-primary) / .06)}
@@ -23,12 +23,12 @@
 .ledger-month:has(h4 button[aria-expanded=false]) h4{border-bottom:0}
 .ledger-older{display:block;margin:0 auto 18px}
 .ledger-tk{display:inline-flex;align-items:baseline;gap:8px;min-width:0}
-.ledger-sip{font-size:11px;font-weight:700;border-radius:20px;padding:2px 7px;background:rgb(var(--ch-primary) / .16);color:var(--soft-ink);white-space:nowrap}
+.ledger-sip{font-size:11px;font-weight:700;border-radius:var(--r-card);padding:2px 7px;background:rgb(var(--ch-primary) / .16);color:var(--soft-ink);white-space:nowrap}
 .ledger-row{display:grid;grid-template-columns:34px 92px minmax(0,1fr) auto 34px;gap:12px;align-items:center;padding:11px 18px;border-bottom:1px solid var(--border);transition:background .15s ease}
 .ledger-row:last-child{border-bottom:0}
 .ledger-row:hover{background:rgb(var(--ch-primary) / .06)}
 .ledger-date{font-variant-numeric:tabular-nums;color:var(--muted-foreground);font-size:13px}
-.ledger-type{font-size:11px;font-weight:700;letter-spacing:.3px;text-align:center;border-radius:20px;padding:4px 8px;background:rgb(var(--ch-primary) / .16);color:var(--soft-ink)}
+.ledger-type{font-size:11px;font-weight:700;letter-spacing:.3px;text-align:center;border-radius:var(--r-card);padding:4px 8px;background:rgb(var(--ch-primary) / .16);color:var(--soft-ink)}
 .ledger-type.type-sell{background:rgb(var(--ch-danger) / .14);color:var(--danger)}
 .ledger-type.type-dividend{background:rgb(var(--ch-success) / .14);color:var(--success-ink)}
 .ledger-type.type-opening,.ledger-type.type-split{background:rgb(var(--ch-tint) / .07);color:var(--muted-foreground)}
@@ -41,7 +41,7 @@
 .ledger-row:hover .ledger-edit,.ledger-edit:focus-visible{opacity:1}
 .ledger-empty{padding:24px 0;text-align:center}
 @media(hover:none){.ledger-edit{opacity:1}}
-@media(max-width:760px){.ledger-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.ledger-row{grid-template-columns:24px auto minmax(0,1fr) auto 32px;grid-template-areas:"d type tk amt edit" ". det det sip ." ". conf conf conf .";row-gap:2px;column-gap:8px;padding:9px 12px}.ledger-date{grid-area:d}.ledger-main{display:contents}.ledger-tk{display:contents}.ledger-main .quote-btn{grid-area:tk;min-width:0}.ledger-sip{grid-area:sip;justify-self:end}.ledger-main small{grid-area:det}.ledger-confirm{grid-area:conf;justify-self:start;margin-top:6px}.ledger-amount{grid-area:amt}.ledger-type{grid-area:type;padding:2px 8px}.ledger-edit{grid-area:edit;opacity:1}.ledger-bar .seg{flex:1 1 100%;overflow-x:auto}.ledger-bar .seg button{flex:1;white-space:nowrap}.ledger-search{min-width:0;flex:1 1 0;order:2;margin:0}.ledger-voided{order:3;flex:none;margin:0}.ledger-bar{gap:10px}.ledger-month h4 button,.ledger-month h4>div{padding:10px 12px}.ledger-month-total{font-size:12px;gap:8px}}
+@media(max-width:760px){.ledger-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.ledger-bar .seg{flex:1 1 100%;overflow-x:auto}.ledger-search{min-width:0;flex:1 1 0;order:2;margin:0}.ledger-voided{order:3;flex:none;margin:0}.ledger-bar{gap:10px}.ledger-month h4 button,.ledger-month h4>div{padding:10px 12px}.ledger-month-total{font-size:12px;gap:8px}}
 
 /* Company page */
 .back-link.company-back{margin:14px 0 6px}
@@ -54,7 +54,7 @@
 .company-price strong{font-size:34px;letter-spacing:-1px;font-variant-numeric:tabular-nums}
 .company-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:22px}
 .company-cards article{border:1px solid var(--card-border);border-radius:var(--radius);background:var(--card);backdrop-filter:blur(20px);padding:18px 20px}
-.company-cards article>span{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.7px;font-weight:700;color:var(--muted-foreground)}
+.company-cards article>span{display:block;font-size:12px;font-weight:700;color:var(--muted-foreground)}
 .company-cards strong{display:block;margin:10px 0 4px;font-size:24px;letter-spacing:-.6px;font-variant-numeric:tabular-nums}
 .company-chart-head{display:flex;justify-content:space-between;gap:16px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
 .company-chart-head h3{margin:0;font-size:20px}
@@ -62,7 +62,7 @@
 .company-section{margin-top:26px}
 .company-section>h2{margin:0 0 14px;font-size:22px}
 .dividend-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin-bottom:18px}
-.dividend-card{border:1px solid var(--card-border);border-radius:12px;background:var(--card);padding:14px 16px}
+.dividend-card{border:1px solid var(--card-border);border-radius:10px;background:var(--card);padding:14px 16px}
 .dividend-card span{display:block;font-size:12px;color:var(--muted-foreground)}
 .dividend-card strong{display:block;margin:6px 0 4px;font-size:20px;font-variant-numeric:tabular-nums}
 .dividend-card small{font-size:12px}
@@ -75,4 +75,3 @@
 
 .ledger-actions{display:flex;gap:6px;justify-content:flex-end}
 .ledger-row:has(.ledger-actions){grid-template-columns:34px 92px minmax(0,1fr) auto auto}
-@media(max-width:760px){.ledger-row:has(.ledger-actions){grid-template-columns:24px auto minmax(0,1fr) auto auto}.ledger-actions{grid-area:edit}}

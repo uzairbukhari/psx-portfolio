@@ -1,13 +1,14 @@
 'use client';
 // The order ticket: what to buy this month, in whole shares, with the money it costs and the money left over. It stays in
 // view beside the shortlist. Recording the buys opens one review instead of one form per company.
+import { showMoney } from '@/lib/money-display';
 import { Copy, RefreshCw } from 'lucide-react';
 import { money } from '@/lib/portfolio';
 import { explainSizing } from '@/lib/monthly-picks-allocation';
 import type { EstimateSummary, MonthlyPickEstimate, MonthlyPicksResearch } from '@/lib/monthly-picks';
 
 const swatch = (index: number) => `var(--cat-${(index % 7) + 1})`;
-const whole = (n: number) => `Rs ${Math.round(n).toLocaleString('en-US')}`;
+const whole = (n: number) => showMoney(n, (v) => `Rs ${Math.round(v).toLocaleString('en-US')}`, { whole: true });
 
 export default function PicksTicket({
   estimates, summary, result, feePct, leftOut, priceDate, canRecord, copied,

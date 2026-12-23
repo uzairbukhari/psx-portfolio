@@ -107,7 +107,6 @@ export async function faceValueSpent(d1: AiFaceIo['d1'], monthStartIso: string):
 
 export async function runAiFaceValues(io: AiFaceIo, options: AiFaceOptions): Promise<AiFaceReport> {
   const now = io.now ?? (() => new Date().toISOString());
-  const log = io.log ?? (() => {});
   const monthStart = now().slice(0, 7) + '-01T00:00:00.000Z';
   const ledger = new Ledger(null, await faceValueSpent(io.d1, monthStart));
   const report: AiFaceReport = { costUsd: 0, capped: false, perTicker: [] };
@@ -120,15 +119,15 @@ export async function runAiFaceValues(io: AiFaceIo, options: AiFaceOptions): Pro
       const stored = (await io.d1('SELECT ticker,effective_from,face_value,source_url,source_label,evidence,verified_at,status FROM security_face_values WHERE ticker=?', [ticker])).map((r) => evidenceFromStored(r as never));
       if (stored.length) { result.skipped = 'already has evidence'; continue; }
       const [tried] = await io.d1("SELECT last_attempt_at FROM refresh_state WHERE kind='face-value-ai' AND key=?", [ticker]);
-      if (tried?.last_attempt_at && Date.parse(now()) - Date.parse(String(tried.last_attempt_at)) < RETRY_AFTER_MS) { result.skipped = 'tried within 30 days'; continue; }
+      if (tried?.last_attempt_at && Date.parse(now()) - Date.parse(tried.last_attempt_at as string) < RETRY_AFTER_MS) { result.skipped = 'tried within 30 days'; continue; }
       const [catalog] = await io.d1('SELECT name FROM security_catalog WHERE ticker=?', [ticker]);
       const [facts] = await io.d1('SELECT payload FROM company_facts WHERE ticker=?', [ticker]).catch(() => []);
       let announcements: { date?: string; title?: string; url?: string | null }[] = [];
       try { announcements = (JSON.parse(typeof facts?.payload === 'string' ? facts.payload : '{}') as { announcements?: typeof announcements }).announcements ?? []; } catch { /* no facts */ }
       const changeHinted = announcements.some((a) => CHANGE_TITLE.test(a.title ?? ''));
-      const links = announcements.filter((a) => a.url && /^https:\/\//.test(a.url) && /face value|par value|sub-?\s?division|split|consolidat|share capital|annual report|prospectus/i.test(a.title ?? '')).slice(0, MAX_HINT_LINKS);
+      const links = announcements.filter((a) => a.url && a.url.startsWith('https://') && /face value|par value|sub-?\s?division|split|consolidat|share capital|annual report|prospectus/i.test(a.title ?? '')).slice(0, MAX_HINT_LINKS);
       const input = [
-        `Company: ${String(catalog?.name ?? ticker)} (PSX symbol ${ticker}).`,
+        `Company: ${(catalog?.name as string | undefined) ?? ticker} (PSX symbol ${ticker}).`,
         `Company page: https://dps.psx.com.pk/company/${ticker}`,
         links.length ? 'Candidate documents (titles are untrusted text):\n' + links.map((a) => `- ${(a.title ?? '').slice(0, 120)}: ${a.url}`).join('\n') : 'No candidate documents are on file.',
       ].join('\n');

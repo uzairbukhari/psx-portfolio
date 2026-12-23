@@ -12,6 +12,7 @@ export type MobileSession = {
 const LAST_SEEN_GRANULARITY_MS = 60 * 60 * 1000;
 
 export function cleanDeviceName(value: unknown): string {
+  // oxlint-disable-next-line no-control-regex -- control characters are exactly what is removed
   const text = typeof value === 'string' ? value.replace(/[\u0000-\u001f]/g, ' ').trim() : '';
   return (text || 'Phone').slice(0, 60);
 }

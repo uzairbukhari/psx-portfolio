@@ -3,7 +3,13 @@ import './dashboard-styles';
 import FeeEstimate from './fee-estimate';
 import { fxRowsWithHistory } from '@/lib/fx-rates';
 import { ownedKey } from './asset-keys';
-import GlobalSearch from './global-search';
+import CommandPalette, { type PaletteAction } from './command-palette';
+import { TopBar, isMac } from './top-bar';
+import { TxEffect } from './tx-effect';
+import type { CashMove } from './cash-move-form';
+import { applyDisplay, useDisplayPrefs } from './use-display-prefs';
+import type { QuickRow } from '@/lib/quick-entry';
+import { DISPLAY_CURRENCIES, showText } from '@/lib/money-display';
 import type { SearchItem } from '@/lib/global-search';
 import { webMcpEnabled } from './webmcp-pref';
 import { cachedHoldings, cachedTaxSummary } from './portfolio-memo';
@@ -15,32 +21,22 @@ import {
   useMemo,
   useRef,
   useState,
-  useSyncExternalStore,
 } from 'react';
 import { usePathname } from 'next/navigation';
 import { DashboardSkeleton } from './dashboard-skeleton';
-import { AppNav, NavPanel, PLAN_GROUP, PlanTabs, useRouteMeta, type NavItem } from './app-nav';
+import { AppNav, NavPanel, PAGE_TITLES, PLAN_GROUP, PlanTabs, useRouteMeta, type NavItem } from './app-nav';
 import {
   Dialog,
   DialogContent,
   DialogTitle,
   DialogDescription,
 } from '@/components/ui/dialog';
-import {
-  Table,
-  TableHeader,
-  TableRow,
-  TableHead,
-  TableBody,
-  TableCell,
-} from '@/components/ui/table';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
   DropdownMenu,
   DropdownMenuTrigger,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu';
 import { Toaster, toast } from '@/components/ui/toast';
 import { Spinner } from '@/components/ui/spinner';
@@ -56,9 +52,7 @@ import {
   Upload,
   Wallet,
   LifeBuoy,
-  LogOut,
   Settings,
-  ChevronDown,
   MoreHorizontal,
   Bell,
   BarChart3,
@@ -66,22 +60,27 @@ import {
   FlaskConical,
   Microscope,
   TrendingUp,
-  PanelLeft,
   PanelLeftClose,
   PanelLeftOpen,
   Sparkles,
   HandCoins,
   MessageSquareText,
   Target,
+  TextCursorInput,
+  LayoutDashboard,
+  CircleDollarSign,
+  Scale,
+  Eye,
+  EyeOff,
+  WalletCards,
+  LockKeyhole,
 } from 'lucide-react';
 import { LogoMark, Wordmark } from '@/components/logo';
 import {
   holdings,
   DISPLAY_PARTS,
-  portfolioSummary,
   plan,
   money,
-  moneyShort,
   today,
   round,
   validate,
@@ -89,7 +88,6 @@ import {
   sharesHeldOn,
   sharesHeldBefore,
   taxSummary,
-  dateOK,
   DEFAULT_RESEARCH_SETTINGS,
   renameTicker,
   type ResearchSettings,
@@ -107,15 +105,18 @@ import {
 import { addNotifications, dividendNotifications } from '@/lib/notifications';
 import { syncAutoDividends } from '@/lib/dividend-sync';
 import type { PayoutAnnouncement } from '@/lib/psx-payouts';
-import HoldingsHome, { MarketGlanceProvider, TodayPill } from './holdings-home';
-import { TickerTile, hueOf } from './ui-kit';
+import { AccountViewProvider } from './account-view';
+import DashboardHome from './dashboard-home';
+import HoldingsTable from './holdings-table';
 import { useMetalRates } from './use-metal-rates';
 import { useFxRates } from './use-fx-rates';
 import { useFundCatalog, usePlanNavs, useTrackFunds } from './use-fund-data';
-import CollapsiblePanel from './collapsible-panel';
-import { AddAssetMenu, StartTiles, type AssetPick } from './add-asset-menu';
+import { ASSET_CHOICES, StartTiles, type AssetPick } from './add-asset-menu';
 import {
   AllInsights,
+  AnalyticsPage,
+  IncomePage,
+  RebalancePage,
   PortfolioInsights,
   LedgerTimeline,
   MonthlyPicks,
@@ -128,6 +129,8 @@ import {
   GoldSilverSection,
   ForeignCurrencySection,
   CashAccountsSection,
+  CashMoveForm,
+  QuickAdd,
   SavingsPlansSection,
   MutualFundsSection,
   SettingsView,
@@ -158,8 +161,6 @@ import { checklistItems, shouldOfferTour, showChecklist, tipVisible, type Checkl
 import type { TourStepId } from '@/lib/tour-steps';
 import { MoreSheet } from './more-sheet';
 import type { AhlLedgerStatement } from '@/lib/ahl-ledger-pdf';
-import PsxMarketPulse, { type PsxMarketPulseHandle } from './psx-market-pulse';
-import { MAX_WATCH_TICKERS } from '@/lib/market-watch';
 import type { BrokerStatement, BrokerFormat } from '@/lib/broker-import';
 import type { BrokerTable } from '@/lib/broker-file';
 import type { IpoAllotment } from '@/lib/ipo-list-import';
@@ -198,9 +199,12 @@ import {
   setAccountFilerStatus,
   setAccountMonthlyExpenses,
   setAccountSipBlueprint,
+  setAccountTargets,
   accountZakat,
   setAccountZakat,
 } from '@/lib/portfolio-account';
+import type { AllocationTargets } from '@/lib/allocation-targets';
+import type { AnalyticsView } from './analytics-page';
 import type { ZakatBook } from '@/lib/zakat';
 import { picksBudget, withQuickEntry, type QuickEntry } from '@/lib/sip-blueprint-data';
 import { DEFAULT_PICKS_FEE_PCT } from '@/lib/monthly-picks';
@@ -234,7 +238,10 @@ import { flushAnalytics, hookGlobalErrors, hookWebVitals, reportError, track } f
 let snapshotSent = false;
 
 const TAB_PATHS: Record<string, string> = {
-  holdings: '/',
+  home: '/',
+  holdings: '/holdings',
+  income: '/income',
+  rebalance: '/rebalance',
   reports: '/reports',
   'sip-plan': '/plan',
   'sip-tracker': '/sip-tracker',
@@ -251,6 +258,9 @@ const TAB_PATHS: Record<string, string> = {
 /** The analytics screen name for each tab (lib/analytics-events.ts SCREENS); a tab missing here is not recorded. */
 const SCREEN_OF_TAB: Record<string, string> = {
   history: 'activity',
+  holdings: 'holdings',
+  income: 'income',
+  rebalance: 'rebalance',
   reports: 'reports',
   sip: 'sip',
   'sip-plan': 'plan',
@@ -288,11 +298,6 @@ const currencyFromPathname = (pathname: string) =>
   assetFromPathname('currency', pathname);
 const planFromPathname = (pathname: string) =>
   assetFromPathname('plans', pathname);
-function subscribeWide(onChange: () => void) {
-  const query = window.matchMedia('(min-width: 1100px)');
-  query.addEventListener('change', onChange);
-  return () => query.removeEventListener('change', onChange);
-}
 function companyFromPathname(pathname: string): string {
   const match = COMPANY_PATH.exec(pathname);
   return match ? match[1].toUpperCase() : '';
@@ -300,7 +305,7 @@ function companyFromPathname(pathname: string): string {
 /** Non-admins never land on the Research desk, AI Lab or Plan, even via a direct URL or history entry. */
 function allowTab(tab: string, isAdmin: boolean): string {
   return (tab === 'research-desk' || tab === 'ai-lab' || tab === 'sip-plan') && !isAdmin
-    ? 'holdings'
+    ? 'home'
     : tab;
 }
 function tabFromPathname(pathname: string): string {
@@ -314,26 +319,8 @@ function tabFromPathname(pathname: string): string {
           ? 'currency'
           : planFromPathname(pathname)
           ? 'plan'
-          : (PATH_TABS[pathname] ?? 'holdings');
+          : (PATH_TABS[pathname] ?? 'home');
 }
-type ApiResponse = {
-  error?: string;
-  portfolio: Portfolio;
-  revision: number;
-  details?: { ticker: string; name: string; sector: string }[];
-  pendingCompanies?: string[];
-  faceValues?: PortfolioResponse['faceValues'];
-  announcements?: PayoutAnnouncement[];
-  available?: boolean;
-  cached?: boolean;
-  estimatedCostUsd?: number;
-  quotes: Portfolio['quotes'];
-  errors: string[];
-  reasons?: Record<string, string>;
-  summary?: string;
-  weights?: Record<string, number>;
-};
-const SHORTLISTED = '__shortlisted';
 /** Add Company may save only once the directory answered for exactly this symbol. */
 const lookupReady = (lookup: LookupView, ticker: string) =>
   lookup.ticker === ticker.trim().toUpperCase() &&
@@ -394,17 +381,8 @@ function CompanyLookupNote({
     </p>
   );
 }
-type HoldingsTab = 'stocks' | 'funds' | 'metal' | 'currency' | 'plan' | 'cash';
-const HOLDINGS_PREVIEW = 7;
+type HoldingsTab = 'all' | 'stocks' | 'funds' | 'metal' | 'currency' | 'plan' | 'cash';
 
-type HoldingsSortKey =
-  | 'name'
-  | 'shares'
-  | 'average'
-  | 'price'
-  | 'value'
-  | 'gain'
-  | 'weight';
 const clone = (p: Portfolio): Portfolio => JSON.parse(JSON.stringify(p));
 const QUOTE_JOB_KEY = 'sipwise.quoteJob';
 const QUOTE_JOB_WINDOW_MS = 15 * 60_000;
@@ -437,6 +415,11 @@ const TX_TYPES: { type: TxType; label: string }[] = [
   { type: 'dividend', label: 'Dividend' },
   { type: 'split', label: 'Bonus / split' },
   { type: 'opening', label: 'Opening balance' },
+];
+const CASH_TYPES: { type: CashMove; label: string }[] = [
+  { type: 'deposit', label: 'Deposit' },
+  { type: 'withdraw', label: 'Withdraw' },
+  { type: 'transfer', label: 'Transfer' },
 ];
 const blankTrade = (
   ticker = '',
@@ -796,6 +779,28 @@ function ImportRequestRunner({
   return null;
 }
 
+const ASSET_TABS = ['company', 'fund', 'metal', 'currency', 'plan'];
+
+/** Single-key shortcuts, off while typing or while a dialog is open. */
+function Shortcuts({ onPalette, onAdd, onHide }: { onPalette: () => void; onAdd?: () => void; onHide: () => void }) {
+  const run = useEffectEvent((e: KeyboardEvent) => {
+    if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
+    const el = e.target as HTMLElement | null;
+    if (el?.isContentEditable || (el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return;
+    if (document.querySelector('[role=dialog],[role=menu],[role=alertdialog]')) return;
+    const action = { '/': onPalette, n: onAdd, h: onHide }[e.key.toLowerCase()];
+    if (!action) return;
+    e.preventDefault();
+    action();
+  });
+  useEffect(() => {
+    const listen = (e: KeyboardEvent) => run(e);
+    window.addEventListener('keydown', listen);
+    return () => window.removeEventListener('keydown', listen);
+  }, []);
+  return null;
+}
+
 function DashboardContent({
   email,
   name,
@@ -825,14 +830,7 @@ function DashboardContent({
       mounted.current = false;
     };
   }, []);
-  const pulseRef = useRef<PsxMarketPulseHandle>(null);
   const emptyImportRef = useRef<HTMLInputElement>(null);
-  // From 1100px the market pulse sits beside the value card's chart; below it stays under the table.
-  const widePulse = useSyncExternalStore(
-    subscribeWide,
-    () => window.matchMedia('(min-width: 1100px)').matches,
-    () => null,
-  );
   const initialPathname = usePathname();
   const [bellOpen, setBellOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
@@ -889,13 +887,17 @@ function DashboardContent({
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
-        document.getElementById('global-search')?.focus();
+        setPaletteOpen((o) => !o);
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [txMode, setTxMode] = useState<'form' | 'paste' | CashMove>('form');
+  const [cashDraft, setCashDraft] = useState<{ date: string; amount: number | null; note: string } | null>(null);
   const side = useSidebar();
+  const display = useDisplayPrefs();
   function setTab(requested: string) {
     const next = allowTab(requested, isAdmin);
     setTabState(next);
@@ -1025,13 +1027,7 @@ function DashboardContent({
         : c,
     );
   }, [creatingCompany, companyLookup.company]);
-  const [holdingsSort, setHoldingsSort] = useState<{
-      key: HoldingsSortKey;
-      dir: 'asc' | 'desc';
-    } | null>(null),
-    [sectorFilter, setSectorFilter] = useState<string>(''),
-    [showSoldOut, setShowSoldOut] = useState(false),
-    [targetsOpen, setTargetsOpen] = useState(false);
+  const [targetsOpen, setTargetsOpen] = useState(false);
   // Status messages surface as toasts instead of an inline banner: errors
   // persist until dismissed, successes auto-dismiss. Before the first
   // portfolio load, the full-page LoadError screen shows `message` itself.
@@ -1166,7 +1162,6 @@ function DashboardContent({
     setBusy(true);
     try {
       notify(QUOTE_MESSAGES.pending);
-      void pulseRef.current?.refresh();
       await followRefresh(
         p.companies.map((c) => c.ticker),
         true,
@@ -1590,7 +1585,8 @@ function DashboardContent({
         : p?.assets?.some((a) => a.kind === 'metal')),
   );
   const fxData = useFxRates(
-    tab === 'sip-tracker' ||
+    display.currency !== 'PKR' ||
+      tab === 'sip-tracker' ||
       tab === 'future' ||
       tab === 'zakat' ||
       !!(isAll
@@ -1600,8 +1596,13 @@ function DashboardContent({
         : p?.assets?.some((a) => a.kind === 'currency')),
   );
   const fxHistory = useMemo(() => fxRowsWithHistory(fxData.data), [fxData.data]);
-  const [holdingsTab, setHoldingsTab] = useState<HoldingsTab | null>(null);
-  const [showAllHoldings, setShowAllHoldings] = useState(false);
+  // The portfolios on screen, one or all of them, for the pages about the whole account.
+  const viewParts = useMemo(
+    () => (p ? (p[DISPLAY_PARTS] ?? [{ id: 'current', name: 'Portfolio', portfolio: p }]) : []),
+    [p],
+  );
+  const [analyticsView, setAnalyticsView] = useState<AnalyticsView>('allocation');
+  const [holdingsTab, setHoldingsTab] = useState<HoldingsTab>('all');
   const [assetAdd, setAssetAdd] = useState<{
     kind: 'metal' | 'plan' | 'fund' | 'currency' | 'cash';
     n: number;
@@ -1681,10 +1682,8 @@ function DashboardContent({
     if (!email) return;
     const screen = companyTicker
       ? 'company'
-      : tab === 'holdings'
-        ? isAll
-          ? 'overview'
-          : 'holdings'
+      : tab === 'home'
+        ? 'overview'
         : (SCREEN_OF_TAB[tab] ?? null);
     if (screen) track('screen_viewed', { screen });
   }, [email, tab, companyTicker, isAll]);
@@ -1729,25 +1728,12 @@ function DashboardContent({
         : null,
     [p?.sipBlueprint, workspace, metalRates.rates, fundData.navs, planNavs, fxData.data.rates],
   );
+  const shown = applyDisplay(display, fxData.data.rates, today());
   if (!p && email && !(failed && message))
     return <DashboardSkeleton />;
   // Signed-out visitors never reach the dashboard: DashboardRoute (a Server Component) renders the landing.
   if (!p && !email) return null;
   if (!p) return <LoadError message={message} busy={busy} onRetry={load} />;
-  // The market pulse sends only these tickers to the server; names and saved quotes are merged back in locally.
-  // The All view shows the index only; a single portfolio follows what it holds.
-  const pulseWatch = {
-    mode: (isAll ? 'index' : 'holdings') as 'index' | 'holdings',
-    tickers: isAll
-      ? []
-      : cachedHoldings(p)
-          .filter((h) => h.shares > 0)
-          .sort((a, b) => (b.value ?? -1) - (a.value ?? -1))
-          .map((h) => h.ticker)
-          .slice(0, MAX_WATCH_TICKERS),
-    names: Object.fromEntries(p.companies.map((c) => [c.ticker, c.name])),
-    saved: p.quotes,
-  };
   const destinationName =
     target?.name ??
     vault?.session.account?.portfolios.find((entry) => entry.id === target?.id)
@@ -2107,6 +2093,16 @@ function DashboardContent({
       await load();
       notify(amount === null ? 'Monthly expenses cleared.' : 'Monthly expenses saved.');
     });
+  /** The target mix of the Rebalance page: one for the whole account. Rejects so the page can show why. */
+  const saveTargets = async (next: AllocationTargets | null) => {
+    await vault!.session.saveAccount(
+      setAccountTargets(vault!.session.account, next),
+      revision,
+      { replaceAll: true },
+    );
+    await load();
+    notify(next ? 'Targets saved.' : 'Targets cleared.');
+  };
   /** SIP Blueprint: one setting for the whole account, written into every portfolio like the tax status. Rejects so the page can show why. */
   const saveSipBlueprint = async (next: SipBlueprint, message: string) => {
     await vault!.session.saveAccount(
@@ -2164,14 +2160,7 @@ function DashboardContent({
   const hs = cachedHoldings(p)
       .slice()
       .sort((a, b) => (b.value ?? -1) - (a.value ?? -1)),
-    held = hs.filter((h) => h.shares > 0),
-    {
-      value,
-      cost,
-      gain,
-      missingPrice: missing,
-      unknownCost: unknown,
-    } = portfolioSummary(hs);
+    held = hs.filter((h) => h.shares > 0);
   const overviewParts = isAll ? p[DISPLAY_PARTS] : undefined;
   const allAssets = isAll
     ? (overviewParts ?? []).flatMap((part) =>
@@ -2213,89 +2202,17 @@ function DashboardContent({
   const hasStocks = workspace
     ? workspace.account.portfolios.some((part) => part.portfolio.companies.length > 0)
     : p.companies.length > 0;
-  const newBuys = round(
-    p.trades
-      .filter((t) => t.kind === 'buy' && !t.voided)
-      .reduce((a, t) => a + t.shares * t.price! + t.fees, 0),
-  );
   const soldOut = hs.filter(
       (h) =>
         h.shares === 0 &&
         p.trades.some(
           (t) => t.ticker === h.ticker && t.kind === 'buy' && !t.voided,
         ),
-    ),
-    sectorsInUse = Array.from(
-      new Set(hs.map((h) => h.sector).filter((s): s is string => !!s)),
-    ),
-    rowsBase = showSoldOut ? held.concat(soldOut) : held,
-    rowsBySector = !sectorFilter
-      ? rowsBase
-      : sectorFilter === SHORTLISTED
-        ? rowsBase.filter((h) => h.target > 0)
-        : rowsBase.filter((h) => h.sector === sectorFilter),
-    rowsFiltered = rowsBySector,
-    holdingsSortAccessor: Record<
-      HoldingsSortKey,
-      (h: (typeof hs)[number]) => number | string
-    > = {
-      name: (h) => h.name || h.ticker,
-      shares: (h) => h.shares,
-      average: (h) => h.average ?? -Infinity,
-      price: (h) => h.quote?.price ?? -Infinity,
-      value: (h) => h.value ?? -Infinity,
-      gain: (h) => h.gain ?? -Infinity,
-      weight: (h) => (value > 0 ? (h.value ?? 0) / value : -Infinity),
-    },
-    displayedHoldings = holdingsSort
-      ? rowsFiltered.slice().sort((a, b) => {
-          const acc = holdingsSortAccessor[holdingsSort.key],
-            av = acc(a),
-            bv = acc(b),
-            cmp =
-              typeof av === 'string'
-                ? av.localeCompare(bv as string)
-                : (av as number) - (bv as number);
-          return holdingsSort.dir === 'asc' ? cmp : -cmp;
-        })
-      : rowsFiltered;
-  const shownHoldings = showAllHoldings
-    ? displayedHoldings
-    : displayedHoldings.slice(0, HOLDINGS_PREVIEW);
-  const tabNow: HoldingsTab =
-    holdingsTab ??
-    (held.length
-      ? 'stocks'
-      : ownedFunds.length
-        ? 'funds'
-        : ownedMetals.length
-          ? 'metal'
-          : ownedCurrencies.length
-            ? 'currency'
-            : ownedPlans.length
-              ? 'plan'
-              : ownedCash.length
-                ? 'cash'
-                : 'stocks');
-  function toggleHoldingsSort(key: HoldingsSortKey) {
-    setHoldingsSort((prev) =>
-      prev && prev.key === key
-        ? { key, dir: prev.dir === 'asc' ? 'desc' : 'asc' }
-        : { key, dir: 'desc' },
     );
-  }
-  const gainPct = (h: (typeof hs)[number]) =>
-    h.gain !== null && h.cost !== null && h.cost > 0
-      ? (h.gain / h.cost) * 100
-      : null;
-  const gainText = (h: (typeof hs)[number]) => {
-    const pct = gainPct(h);
-    return pct === null
-      ? ''
-      : `${pct >= 0 ? '+' : '−'}${Math.abs(pct).toFixed(1)}%`;
-  };
-  const gainClass = (h: (typeof hs)[number]) =>
-    h.gain === null ? undefined : h.gain >= 0 ? 'pos-text' : 'neg-text';
+  const sectorsInUse = Array.from(
+    new Set(hs.map((h) => h.sector).filter((x): x is string => !!x)),
+  );
+  const shortlisted = new Set(hs.filter((h) => h.target > 0).map((h) => h.ticker));
   const openQuoteEntry = (h: (typeof hs)[number]) => {
     setQuoteTicker(h.ticker);
     setQuotePrice(h.quote?.price.toString() ?? '');
@@ -2473,21 +2390,9 @@ function DashboardContent({
       </DropdownMenuContent>
     </DropdownMenu>
   );
-  function sortIndicator(key: HoldingsSortKey) {
-    if (!holdingsSort || holdingsSort.key !== key) return null;
-    return holdingsSort.dir === 'asc' ? ' ▲' : ' ▼';
-  }
   const allNotifications = p.notifications ?? [];
   const notifications = allNotifications.filter((n) => !n.clearedAt);
   const unreadCount = notifications.filter((n) => !n.read).length;
-  const chromeless =
-    tab === 'settings' ||
-    tab === 'company' ||
-    tab === 'fund' ||
-    tab === 'metal' ||
-    tab === 'currency' ||
-    tab === 'plan' ||
-    tab === 'notifications';
   // A new account with nothing in it has no pages to open yet: the sidebar keeps only pin, Settings and the profile.
   // An empty portfolio beside others keeps the full sidebar, so the others stay one click away.
   const emptyStart = p.companies.length === 0 && !hasAssets && (workspace?.account.portfolios.length ?? 0) <= 1;
@@ -2513,6 +2418,93 @@ function DashboardContent({
     },
     onHide: onb.hide,
   };
+  const emptyBlock = emptyStart ? (
+              <StartScreen
+                disabled={busy}
+                only={isAll || locked ? ['stock'] : undefined}
+                onPick={pickAsset}
+                onImportFile={importFile}
+                onRestoreFile={(file) =>
+                  workspace ? workspace.requestImport(file, undefined, true) : restoreBackup(file)
+                }
+                onHelp={() => {
+                  track('help_opened', { item: 'faq' });
+                  setHelpOpen(true);
+                }}
+                onMount={markFreshToday}
+                items={onbItems}
+                actions={onbActions}
+              />
+            ) : p.companies.length === 0 && !hasAssets ? (
+              <div className="panel empty-holdings">
+                <span className="empty-holdings-icon" aria-hidden="true">
+                  <Briefcase size={26} />
+                </span>
+                <h2>Start your portfolio</h2>
+                <p>
+                  A portfolio can hold stocks, mutual funds, gold or silver and
+                  savings plans. Choose what to add first; you can add the
+                  others any time from the + button.
+                </p>
+                <StartTiles
+                  disabled={busy}
+                  onPick={pickAsset}
+                  only={isAll || locked ? ['stock'] : undefined}
+                />
+                <div className="empty-holdings-actions">
+                  <button
+                    type="button"
+                    className="secondary"
+                    disabled={busy}
+                    onClick={() => emptyImportRef.current?.click()}
+                  >
+                    <Upload size={16} /> Import stocks from your broker
+                  </button>
+                  <input
+                    ref={emptyImportRef}
+                    type="file"
+                    accept="application/pdf,.pdf,application/json,.json,text/csv,.csv,.xlsx"
+                    hidden
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      e.target.value = '';
+                      if (file) importFile(file);
+                    }}
+                  />
+                </div>
+                <small className="empty-holdings-hint">
+                  Already have a broker statement? Choose it to review your
+                  holdings and history before saving.
+                </small>
+              </div>
+            ) : null;
+  const pendingNotice = pendingCompanies.length > 0 && (
+                  <p className="notice" role="status">
+                    Company details for {pendingCompanies.join(', ')} are still
+                    being looked up. Your transactions are saved; names and
+                    sectors fill in automatically once PSX details are found. If
+                    PSX renamed a symbol since you bought it, change it here:{' '}
+                    {pendingCompanies.map((t) => (
+                      <button
+                        key={t}
+                        type="button"
+                        className="secondary compact"
+                        disabled={busy}
+                        onClick={() => setRenaming({ from: t, to: '' })}
+                      >
+                        Change {t}
+                      </button>
+                    ))}{' '}
+                    <button
+                      type="button"
+                      className="secondary compact"
+                      disabled={busy}
+                      onClick={() => void load()}
+                    >
+                      Check again
+                    </button>
+                  </p>
+                );
   const taxedDividends = cachedTaxSummary(p).dividends;
   const ledgerEntries = (ticker: string | undefined) =>
     [
@@ -2621,8 +2613,11 @@ function DashboardContent({
     );
   }
   function pickAsset(kind: AssetPick) {
-    if (kind === 'stock') openTx('buy');
-    else setAssetAdd((s) => ({ kind, n: s.n + 1 }));
+    if (kind === 'stock') return openTx('buy');
+    // These are edited inside one portfolio, on its Holdings page.
+    setHoldingsTab(({ fund: 'funds', metal: 'metal', currency: 'currency', plan: 'plan', cash: 'cash' } as const)[kind]);
+    if (tab !== 'holdings') setTab('holdings');
+    setAssetAdd({ kind, n: Date.now() });
   }
   /** Opens the one Add transaction dialog, preset to a type and (optionally) a company. */
   function openTx(type: TxType, ticker = '', price: number | null = null) {
@@ -2634,6 +2629,8 @@ function DashboardContent({
       return;
     }
     txDialog.current = 'add_entry';
+    setTxMode('form');
+    setCashDraft(null);
     track('dialog_opened', { dialog: 'add_entry' });
     setTxDestination(isAll ? '' : (target?.id ?? ''));
     setEditing(null);
@@ -2651,6 +2648,42 @@ function DashboardContent({
     );
     setDividend(blankDividend(ticker));
     setStockSplit(blankStockSplit(ticker));
+  }
+  /** Opens Settings at one of its sections. */
+  function openSettings(section: string) {
+    setSettingsEntry((e) => ({ n: e.n + 1, section }));
+    setTab('settings');
+  }
+  /** A typed transaction from the command palette: opens the dialog filled in, for review. */
+  function openQuick(row: QuickRow) {
+    track('tool_used', { tool: 'quick_entry' });
+    if (locked) return;
+    const { ticker, date, note, shares, price, fees } = row;
+    if (row.type === 'deposit' || row.type === 'withdraw') {
+      openTx('buy');
+      setTxMode(row.type);
+      setCashDraft({ date, amount: price, note });
+      return;
+    }
+    openTx(row.type, ticker);
+    if (row.type === 'dividend') setDividend({ ...blankDividend(ticker), date, note, perShare: price ?? 0 });
+    else if (row.type === 'split') setStockSplit({ ...blankStockSplit(ticker), date, note, oldShares: shares, newShares: price ?? 0 });
+    else setTrade({ ...blankTrade(ticker, row.type, price), date, note, shares, fees, month: row.type === 'buy' ? date.slice(0, 7) : '' });
+  }
+  /** Saves typed or pasted rows, already checked against the ledger. */
+  function saveRows(next: Portfolio, added: number, newTickers: string[]) {
+    attempt(async () => {
+      track('tool_used', { tool: added > 1 ? 'bulk_entry' : 'quick_entry' });
+      await save(next, `${added} ${added === 1 ? 'entry' : 'entries'} saved. Holdings and average cost updated.`, isAll ? { target: { id: txDestination } } : {});
+      if (newTickers.length) void queueQuoteRefresh(newTickers);
+      closeTx();
+    });
+  }
+  function saveCashMove(next: Portfolio, message: string) {
+    attempt(async () => {
+      await save(next, message, isAll ? { target: { id: txDestination } } : {});
+      closeTx();
+    });
   }
   /** Closes the transaction dialog; `cancel` when the person dismissed it without saving. */
   function closeTx(outcome: 'done' | 'cancel' = 'done') {
@@ -2968,7 +3001,7 @@ function DashboardContent({
     );
     if (added.length) void queueQuoteRefresh(added);
   }
-  async function record(e: React.FormEvent) {
+  async function record(e: React.SubmitEvent) {
     e.preventDefault();
     if (!trade) return;
     if (!trade.ticker) throw Error('Choose a company first.');
@@ -3055,7 +3088,7 @@ function DashboardContent({
     );
     closeTx();
   }
-  async function recordDividend(e: React.FormEvent) {
+  async function recordDividend(e: React.SubmitEvent) {
     e.preventDefault();
     if (!dividend) return;
     if (
@@ -3095,7 +3128,7 @@ function DashboardContent({
     );
     closeTx();
   }
-  async function saveTickerRename(e: React.FormEvent) {
+  async function saveTickerRename(e: React.SubmitEvent) {
     e.preventDefault();
     if (!renaming) return;
     const { from } = renaming;
@@ -3108,7 +3141,7 @@ function DashboardContent({
     setRenaming(null);
     if (companyTicker === from) openCompany(to);
   }
-  async function saveCompany(e: React.FormEvent) {
+  async function saveCompany(e: React.SubmitEvent) {
     e.preventDefault();
     if (!company) return;
     const next = clone(p!);
@@ -3140,19 +3173,22 @@ function DashboardContent({
     setCreatingCompany(false);
   }
   const navItems: NavItem[] = [
-    { tab: 'holdings', href: '/', label: 'Holdings', short: 'Holdings', icon: <Wallet className="tab-icon" aria-hidden="true" /> },
-    { tab: 'reports', href: '/reports', label: 'Insights', short: 'Insights', icon: <BarChart3 className="tab-icon" aria-hidden="true" /> },
+    { tab: 'home', href: '/', label: 'Dashboard', icon: <LayoutDashboard aria-hidden="true" /> },
+    { tab: 'holdings', href: '/holdings', label: 'Holdings', icon: <Wallet aria-hidden="true" /> },
+    { tab: 'reports', href: '/reports', label: 'Analytics', icon: <BarChart3 aria-hidden="true" /> },
+    { tab: 'income', href: '/income', label: 'Income', extra: true, icon: <CircleDollarSign aria-hidden="true" /> },
+    { tab: 'history', href: '/activity', label: 'Activity', extra: true, icon: <ScrollText aria-hidden="true" /> },
+    { tab: 'sip-tracker', href: '/sip-tracker', label: 'SIP plan', title: 'SIP Blueprint, Future you and Monthly Picks', group: ['future', 'sip'], section: 'Plan', extra: true, icon: <Target aria-hidden="true" /> },
+    { tab: 'rebalance', href: '/rebalance', label: 'Rebalance', extra: true, icon: <Scale aria-hidden="true" /> },
+    { tab: 'zakat', href: '/zakat', label: 'Zakat', badge: 'Beta', extra: true, icon: <HandCoins aria-hidden="true" /> },
     ...(hasStocks && isAdmin
-      ? [{ tab: 'sip-plan', href: '/plan', label: 'Target plan', short: 'Targets', icon: <TrendingUp className="tab-icon" aria-hidden="true" /> }]
+      ? [{ tab: 'sip-plan', href: '/plan', label: 'Target plan', extra: true, icon: <TrendingUp aria-hidden="true" /> }]
       : []),
-    { tab: 'sip-tracker', href: '/sip-tracker', label: 'Plan', short: 'Plan', title: 'SIP Blueprint, Future you and Monthly Picks', group: ['future', 'sip'], icon: <Target className="tab-icon" aria-hidden="true" /> },
-    { tab: 'zakat', href: '/zakat', label: 'Zakat', short: 'Zakat', title: 'New feature', badge: 'Beta', extra: true, icon: <HandCoins className="tab-icon" aria-hidden="true" /> },
-    { tab: 'history', href: '/activity', label: 'Activity', short: 'Activity', icon: <ScrollText className="tab-icon" aria-hidden="true" /> },
-    { tab: 'feedback', href: '/feedback', label: 'Feedback', short: 'Feedback', extra: true, divider: true, icon: <MessageSquareText className="tab-icon" aria-hidden="true" /> },
+    { tab: 'feedback', href: '/feedback', label: 'Feedback', extra: true, section: 'More', icon: <MessageSquareText aria-hidden="true" /> },
     ...(isAdmin
       ? [
-          { tab: 'research-desk', href: '/research-desk', label: 'Research desk', short: 'Research', badge: 'Admin', extra: true, divider: true, icon: <FlaskConical className="tab-icon" aria-hidden="true" /> },
-          { tab: 'ai-lab', href: '/ai-lab', label: 'AI Lab', short: 'AI Lab', extra: true, icon: <Microscope className="tab-icon" aria-hidden="true" /> },
+          { tab: 'research-desk', href: '/research-desk', label: 'Research desk', badge: 'Admin', extra: true, icon: <FlaskConical aria-hidden="true" /> },
+          { tab: 'ai-lab', href: '/ai-lab', label: 'AI Lab', extra: true, icon: <Microscope aria-hidden="true" /> },
         ]
       : []),
   ];
@@ -3182,8 +3218,52 @@ function DashboardContent({
     />
   ) : null;
 
+  const addShortcut = !emptyStart && !locked;
+  const paletteActions: PaletteAction[] = [
+    ...(locked
+      ? []
+      : [
+          { id: 'add-buy', group: 'Actions' as const, label: 'Add transaction', words: 'buy purchase trade record new', shortcut: 'N', icon: <Plus aria-hidden="true" />, run: () => openTx('buy', tab === 'company' ? companyTicker : '') },
+          { id: 'add-sell', group: 'Actions' as const, label: 'Record a sale', words: 'sell sold', icon: <TrendingUp aria-hidden="true" />, run: () => openTx('sell') },
+          { id: 'add-dividend', group: 'Actions' as const, label: 'Record a dividend', words: 'payout income', icon: <CircleDollarSign aria-hidden="true" />, run: () => openTx('dividend') },
+        ]),
+    { id: 'import', group: 'Actions', label: 'Import a broker statement', words: 'pdf csv upload', icon: <Upload aria-hidden="true" />, run: () => openSettings('data') },
+    { id: 'refresh', group: 'Actions', label: 'Refresh prices', words: 'update quotes', icon: <RefreshCw aria-hidden="true" />, run: () => void refresh() },
+    { id: 'hide', group: 'Actions', label: display.hidden ? 'Show balances' : 'Hide balances', words: 'privacy mask amounts', shortcut: 'H', icon: display.hidden ? <Eye aria-hidden="true" /> : <EyeOff aria-hidden="true" />, run: display.toggleHidden },
+    ...DISPLAY_CURRENCIES.filter((c) => c !== display.currency).map((c) => ({
+      id: `currency-${c}`, group: 'Actions' as const, label: `Show amounts in ${c}`, words: 'currency display convert', icon: <WalletCards aria-hidden="true" />, run: () => display.setCurrency(c),
+    })),
+    { id: 'help', group: 'Actions', label: 'Help and tour', words: 'support questions', icon: <LifeBuoy aria-hidden="true" />, run: () => setHelpOpen(true) },
+    ...(vault ? [{ id: 'lock', group: 'Actions' as const, label: 'Lock vault', words: 'security sign out', icon: <LockKeyhole aria-hidden="true" />, run: vault.lock }] : []),
+    ...navItems.map((i) => ({ id: `page-${i.tab}`, group: 'Go to' as const, label: i.label, words: i.title, icon: i.icon, run: () => setTab(i.tab) })),
+    ...(hasStocks ? [{ id: 'page-sip', group: 'Go to' as const, label: 'Monthly Picks', icon: <Sparkles aria-hidden="true" />, run: () => setTab('sip') }] : []),
+    { id: 'page-future', group: 'Go to', label: 'Future you', words: 'projection what if', icon: <TrendingUp aria-hidden="true" />, run: () => setTab('future') },
+    { id: 'page-settings', group: 'Go to', label: 'Settings', words: 'theme tax backup security', icon: <Settings aria-hidden="true" />, run: () => setTab('settings') },
+    { id: 'page-notifications', group: 'Go to', label: 'Notifications', icon: <Bell aria-hidden="true" />, run: () => setTab('notifications') },
+    ...(workspace && workspace.account.portfolios.length > 1
+      ? [{ id: ALL_PORTFOLIOS, name: 'All portfolios' }, ...workspace.account.portfolios].map((x) => ({
+          id: `portfolio-${x.id}`, group: 'Portfolios' as const, label: x.name, words: 'switch portfolio', icon: <Briefcase aria-hidden="true" />, run: () => workspace.choose(x.id),
+        }))
+      : []),
+  ];
+  const pageTitle = tab === 'company' ? companyTicker : (PAGE_TITLES[tab] ?? 'Sipwise');
+
   return (
     <CompanyNavProvider value={openCompany}>
+      <Shortcuts
+        onPalette={() => setPaletteOpen(true)}
+        onAdd={addShortcut && !busy ? () => openTx('buy', tab === 'company' ? companyTicker : '') : undefined}
+        onHide={display.toggleHidden}
+      />
+      <CommandPalette
+        open={paletteOpen}
+        onOpenChange={setPaletteOpen}
+        items={searchItems}
+        actions={paletteActions}
+        today={today()}
+        onPick={openSearchResult}
+        onQuick={locked ? undefined : openQuick}
+      />
       <main className="desk">
         <HelpPanel
           open={helpOpen}
@@ -3193,7 +3273,7 @@ function DashboardContent({
               ? undefined
               : () => {
                   setHelpOpen(false);
-                  setTab('holdings');
+                  setTab('home');
                   window.setTimeout(() => setTourSource('help'), 450);
                 }
           }
@@ -3202,7 +3282,7 @@ function DashboardContent({
               ? undefined
               : () => {
                   setHelpOpen(false);
-                  setTab('holdings');
+                  setTab('home');
                   markFresh(today());
                   onb.show();
                 }
@@ -3220,7 +3300,7 @@ function DashboardContent({
         />
         {tourSource && <ProductTour source={tourSource} onClose={endTour} />}
         {!tourSource &&
-          shouldOfferTour(onb.state, { hasHolding: p.companies.length > 0 || hasAssets, onHoldings: tab === 'holdings' }) && (
+          shouldOfferTour(onb.state, { hasHolding: p.companies.length > 0 || hasAssets, onHoldings: tab === 'home' }) && (
             <TourOffer
               onStart={() => setTourSource('auto')}
               onDecline={() => {
@@ -3237,6 +3317,7 @@ function DashboardContent({
             active={tab}
             onNavigate={setTab}
             onSettings={() => setTab('settings')}
+            display={display}
             onHelp={() => {
               track('help_opened', { item: 'panel' });
               setHelpOpen(true);
@@ -3260,82 +3341,60 @@ function DashboardContent({
             } else processImportFile(request.file, request.expected);
           }}
         />
-        <div className="flex flex-col gap-2">
-          <header className={'app-header' + (chromeless ? ' chromeless' : '') + (emptyStart ? ' no-nav' : '')}>
-            <div className="side">
-            <div className="header-brand-group">
-              <button
-                type="button"
-                data-slot="brand"
-                className="brand"
-                onClick={() => {
-                  // The logo is home: the All portfolios view.
-                  setTab('holdings');
-                  workspace?.choose(ALL_PORTFOLIOS);
-                }}
-              >
-                <LogoMark size={28} />
-                <Wordmark />
-              </button>
-              <button
-                type="button"
-                data-slot="side-collapse"
-                className="side-collapse"
-                aria-label={side.mode === 'pinned' ? 'Collapse sidebar' : 'Expand sidebar'}
-                title={(side.mode === 'pinned' ? 'Collapse sidebar' : 'Expand sidebar') + ' ( [ )'}
-                onClick={() => side.setMode(side.mode === 'pinned' ? 'auto' : 'pinned')}
-              >
-                {side.mode === 'pinned' ? <PanelLeftClose size={18} aria-hidden="true" /> : <PanelLeftOpen size={18} aria-hidden="true" />}
-              </button>
-            </div>
-            {!emptyStart && tab !== 'settings' && <div className="side-portfolio" data-tour="portfolios">{workspace?.selector}</div>}
-            {!emptyStart && (
-              <AppNav
-                items={navItems}
-                active={tab}
-                onNavigate={setTab}
-                onAdd={() => openTx('buy', tab === 'company' ? companyTicker : '')}
-                addDisabled={busy}
-                onMore={email ? () => setMoreOpen(true) : undefined}
-                moreActive={moreOpen}
-              />
-            )}
-            {email && <div className="side-user" data-tour="profile">{accountMenu(true)}</div>}
-            </div>
-            <div className={'header-right' + (tab === 'settings' ? ' is-settings' : '')}>
-              {tab === 'sip-plan' && <PlanMonthNav month={month} setMonth={setMonth} />}
-              {tab !== 'settings' && tab !== 'company' && tab !== 'sip-plan' && (
-                <div className="page-id">
-                  <small>
-                    {tab === 'history'
-                      ? 'Every trade, dividend and asset entry, newest first'
-                      : tab === 'reports'
-                        ? `${isAll ? 'All portfolios' : (workspace?.account.portfolios.find((x) => x.id === workspace.selected)?.name ?? 'Portfolio')} · last 12 months`
-                        : new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}
-                  </small>
-                  <b>
-                    {tab === 'holdings'
-                      ? `${new Date().getHours() < 12 ? 'Good morning' : new Date().getHours() < 18 ? 'Good afternoon' : 'Good evening'}${name ? `, ${name.split(' ')[0]}` : ''}`
-                      : (navItems.find((i) => i.tab === tab)?.label ?? '')}
-                  </b>
-                </div>
-              )}
-              {tab !== 'settings' && (
-                <GlobalSearch items={searchItems} onPick={openSearchResult} />
-              )}
-              {tab !== 'settings' && (
-                <button
-                  type="button"
-                  data-slot="hdr"
-                  className="hdr-btn"
-                  disabled={busy}
-                  aria-label="Refresh prices"
-                  onClick={() => void refresh()}
-                >
-                  <RefreshCw size={18} />
-                </button>
-              )}
-              {tab !== 'settings' && (
+        <aside className={'side' + (emptyStart ? ' no-nav' : '')}>
+          <div className="side-brand">
+            <button
+              type="button"
+              data-slot="brand"
+              className="brand"
+              aria-label="Sipwise, dashboard for all portfolios"
+              onClick={() => {
+                // The logo is home: the All portfolios view.
+                setTab('home');
+                workspace?.choose(ALL_PORTFOLIOS);
+              }}
+            >
+              <LogoMark size={24} />
+              <Wordmark />
+            </button>
+            <button
+              type="button"
+              data-slot="side-collapse"
+              className="side-collapse"
+              aria-label={side.mode === 'pinned' ? 'Collapse sidebar' : 'Expand sidebar'}
+              title={(side.mode === 'pinned' ? 'Collapse sidebar' : 'Expand sidebar') + ' ( [ )'}
+              onClick={() => side.setMode(side.mode === 'pinned' ? 'auto' : 'pinned')}
+            >
+              {side.mode === 'pinned' ? <PanelLeftClose size={16} aria-hidden="true" /> : <PanelLeftOpen size={16} aria-hidden="true" />}
+            </button>
+          </div>
+          {!emptyStart && <div className="side-portfolio" data-tour="portfolios">{workspace?.selector}</div>}
+          {!emptyStart && (
+            <AppNav
+              items={navItems}
+              active={ASSET_TABS.includes(tab) ? 'holdings' : tab}
+              onNavigate={setTab}
+              onAdd={() => openTx('buy', tab === 'company' ? companyTicker : '')}
+              addDisabled={busy}
+              onMore={email ? () => setMoreOpen(true) : undefined}
+              moreActive={moreOpen}
+            />
+          )}
+          {email && <div className="side-user" data-tour="profile">{accountMenu(true)}</div>}
+        </aside>
+        <TopBar
+          title={pageTitle}
+          portfolio={emptyStart ? undefined : workspace?.selector}
+          lead={tab === 'sip-plan' ? <PlanMonthNav month={month} setMonth={setMonth} /> : undefined}
+          display={display}
+          busy={busy}
+          onSearch={() => {
+            track('tool_used', { tool: 'palette' });
+            setPaletteOpen(true);
+          }}
+          onRefresh={() => void refresh()}
+          onAdd={emptyStart || locked ? undefined : () => openTx('buy', tab === 'company' ? companyTicker : '')}
+          bell={
                 <Popover
                   open={bellOpen}
                   onOpenChange={(next) => {
@@ -3348,12 +3407,12 @@ function DashboardContent({
                   }}
                 >
                   <PopoverTrigger
-                    className="bell-trigger hdr-btn"
+                    data-slot="topbar-btn"
+                    className="topbar-btn topbar-bell"
                     data-tour="bell"
                     aria-label={`Notifications${unreadCount ? `, ${unreadCount} unread` : ''}`}
                   >
-                    <Bell size={18} />
-                    <span className="hdr-label">Notifications</span>
+                    <Bell size={17} aria-hidden="true" />
                     {unreadCount > 0 && (
                       <span className="bell-badge">
                         {unreadCount > 9 ? '9+' : unreadCount}
@@ -3420,7 +3479,7 @@ function DashboardContent({
                               }}
                             >
                               <strong>{n.title}</strong>
-                              <span>{n.body}</span>
+                              <span>{showText(n.body)}</span>
                               <small>{new Date(n.at).toLocaleString()}</small>
                             </button>
                           </li>
@@ -3442,533 +3501,116 @@ function DashboardContent({
                     </div>
                   </PopoverContent>
                 </Popover>
-              )}
-              {tab === 'holdings' && !isAll && !locked && !emptyStart && (p.companies.length > 0 || hasAssets) && (
-                <AddAssetMenu onPick={pickAsset} disabled={busy} header />
-              )}
-              {tab !== 'settings' && (
-              <button
-                type="button"
-                data-slot="hdr"
-                className="hdr-btn"
-                data-tour="add"
-                disabled={busy}
-                aria-label="Add transaction"
-                onClick={() =>
-                  openTx('buy', tab === 'company' ? companyTicker : '')
-                }
-              >
-                <Plus size={18} />
-                <span className="hdr-label">{tab === 'sip-plan' ? 'Record a buy' : 'Add'}</span>
-              </button>
-              )}
-              {email && <div className="account-phone">{accountMenu(false)}</div>}
-            </div>
-          </header>
-          <NavPanel id="holdings" tab={tab}>
-            <MarketGlanceProvider held={held} p={p}>
-            {emptyStart ? (
-              <StartScreen
-                disabled={busy}
-                only={isAll || locked ? ['stock'] : undefined}
-                onPick={pickAsset}
-                onImportFile={importFile}
-                onRestoreFile={(file) =>
-                  workspace ? workspace.requestImport(file, undefined, true) : restoreBackup(file)
-                }
-                onHelp={() => {
-                  track('help_opened', { item: 'faq' });
-                  setHelpOpen(true);
-                }}
-                onMount={markFreshToday}
-                items={onbItems}
-                actions={onbActions}
-              />
-            ) : p.companies.length === 0 && !hasAssets ? (
-              <div className="panel empty-holdings">
-                <span className="empty-holdings-icon" aria-hidden="true">
-                  <Briefcase size={26} />
-                </span>
-                <h2>Start your portfolio</h2>
-                <p>
-                  A portfolio can hold stocks, mutual funds, gold or silver and
-                  savings plans. Choose what to add first; you can add the
-                  others any time from the + button.
-                </p>
-                <StartTiles
-                  disabled={busy}
-                  onPick={pickAsset}
-                  only={isAll || locked ? ['stock'] : undefined}
-                />
-                <div className="empty-holdings-actions">
-                  <button
-                    type="button"
-                    className="secondary"
-                    disabled={busy}
-                    onClick={() => emptyImportRef.current?.click()}
-                  >
-                    <Upload size={16} /> Import stocks from your broker
-                  </button>
-                  <input
-                    ref={emptyImportRef}
-                    type="file"
-                    accept="application/pdf,.pdf,application/json,.json,text/csv,.csv,.xlsx"
-                    hidden
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      e.target.value = '';
-                      if (file) importFile(file);
-                    }}
-                  />
-                </div>
-                <small className="empty-holdings-hint">
-                  Already have a broker statement? Choose it to review your
-                  holdings and history before saving.
-                </small>
-              </div>
-            ) : (
+          }
+          account={email ? <div className="account-phone">{accountMenu(false)}</div> : null}
+        />
+        <AccountViewProvider p={p} parts={viewParts} isAll={isAll} asOf={today()} rates={{ metalRates: metalRates.rates, fxRates: fxData.data.rates, fundNavs: fundData.navs, planNavs }} fxHistory={fxHistory} watching={companyTicker || undefined}>
+        <div className="pages" key={shown.key}>
+          <NavPanel id="home" tab={tab}>
+            {emptyBlock ?? (
               <>
                 {showChecklist(onb.state, onbItems, today()) && (
                   <ChecklistStrip items={onbItems} actions={onbActions} onAllDone={() => onb.stampDone(today())} />
                 )}
-                {pendingCompanies.length > 0 && (
-                  <p className="notice" role="status">
-                    Company details for {pendingCompanies.join(', ')} are still
-                    being looked up. Your transactions are saved; names and
-                    sectors fill in automatically once PSX details are found. If
-                    PSX renamed a symbol since you bought it, change it here:{' '}
-                    {pendingCompanies.map((t) => (
+                {pendingNotice}
+                <DashboardHome
+                  month={month}
+                  sipBlueprint={p.sipBlueprint ?? null}
+                  sipParts={workspace?.account.portfolios ?? []}
+                  onOpenSip={(step) => {
+                    setTab('sip-tracker');
+                    // Land on the step that was tapped once the page has drawn it.
+                    if (step)
+                      window.setTimeout(
+                        () =>
+                          document
+                            .querySelector(`.sp-row[data-class="${step}"]`)
+                            ?.scrollIntoView({ behavior: 'smooth', block: 'center' }),
+                        600,
+                      );
+                  }}
+                  onOpenPortfolio={(id) => workspace?.choose(id)}
+                  onTab={setTab}
+                />
+              </>
+            )}
+          </NavPanel>
+          <NavPanel id="holdings" tab={tab}>
+            {emptyBlock ?? (
+              <>
+                {pendingNotice}
+                <div className="page-bar">
+                  <div className="ui-seg" role="tablist" aria-label="Kind of holding">
+                    {(
+                      [
+                        ['all', 'All', null],
+                        ['stocks', 'Stocks', held.length],
+                        ['funds', 'Funds', ownedFunds.length],
+                        ['metal', 'Gold & silver', ownedMetals.length],
+                        ['currency', 'Currency', ownedCurrencies.length],
+                        ['plan', 'Plans', ownedPlans.length],
+                        ['cash', 'Cash', ownedCash.length],
+                      ] as [HoldingsTab, string, number | null][]
+                    ).map(([key, label, count]) => (
                       <button
-                        key={t}
+                        key={key}
                         type="button"
-                        className="secondary compact"
-                        disabled={busy}
-                        onClick={() => setRenaming({ from: t, to: '' })}
+                        role="tab"
+                        data-slot="seg"
+                        aria-selected={holdingsTab === key}
+                        onClick={() => setHoldingsTab(key)}
                       >
-                        Change {t}
+                        {label}
+                        {count !== null && <b>{count}</b>}
                       </button>
-                    ))}{' '}
-                    <button
-                      type="button"
-                      className="secondary compact"
-                      disabled={busy}
-                      onClick={() => void load()}
-                    >
-                      Check again
-                    </button>
-                  </p>
-                )}
-                {!isAll && !locked && (p.companies.length > 0 || hasAssets) && (
-                  // Phones: the header has no room, so Add asset stays above the dashboard there.
-                  <div className="add-asset add-asset--phone">
-                    <AddAssetMenu onPick={pickAsset} disabled={busy} />
+                    ))}
                   </div>
-                )}
-                {(p.companies.length > 0 || hasAssets) && (
-                  <HoldingsHome
-                    p={p}
-                    parts={overviewParts ?? []}
-                    isAll={!!overviewParts && overviewParts.length > 1}
-                    scopeName={target?.name ?? 'Portfolio'}
-                    held={held}
-                    toCheck={unknown.length}
-                    month={month}
-                    asOf={today()}
-                    metalRates={metalRates.rates}
-                    fxRates={fxData.data.rates}
-                    fxHistory={fxHistory}
-                    fundNavs={fundData.navs}
-                    planNavs={planNavs}
-                    onOpenPortfolio={(id) => workspace?.choose(id)}
-                    onOpenPlan={isAdmin ? () => setTab('sip-plan') : undefined}
-                    sipBlueprint={p.sipBlueprint ?? null}
-                    sipParts={workspace?.account.portfolios ?? []}
-                    onOpenSip={(step) => {
-                      setTab('sip-tracker');
-                      // Land on the step that was tapped once the page has drawn it.
-                      if (step)
-                        window.setTimeout(
-                          () =>
-                            document
-                              .querySelector(`.sp-row[data-class="${step}"]`)
-                              ?.scrollIntoView({ behavior: 'smooth', block: 'center' }),
-                          600,
-                        );
+                </div>
+                {(holdingsTab === 'all' || holdingsTab === 'stocks') && (
+                  <HoldingsTable
+                    only={holdingsTab}
+                    shortlisted={shortlisted}
+                    soldOut={soldOut}
+                    actions={(ticker) => {
+                      const h = hs.find((x) => x.ticker === ticker);
+                      return h ? holdingActions(h) : null;
                     }}
-                    onFix={() =>
-                      document
-                        .getElementById('holdings-table')
-                        ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                    onOpen={(row) => {
+                      if (row.ticker) return openCompany(row.ticker);
+                      const owned = allAssets.find((o) => o.asset.id === row.key);
+                      if (!owned) return;
+                      if (owned.asset.kind === 'fund') openFund(ownedKey(owned as OwnedFund));
+                      else if (owned.asset.kind === 'cash') setHoldingsTab('cash');
+                      else openOwnedAsset(owned.asset.kind, ownedKey(owned), owned);
+                    }}
+                    onPrice={(ticker) => {
+                      const h = hs.find((x) => x.ticker === ticker);
+                      if (h) openQuoteEntry(h);
+                    }}
+                    tools={
+                      <button
+                        type="button"
+                        data-slot="ui-btn"
+                        className="ui-btn"
+                        disabled={busy || locked}
+                        onClick={() => (isAll ? setNamedAction(true) : setTargetsOpen(true))}
+                      >
+                        <Target size={14} /> Company targets
+                      </button>
                     }
                   />
                 )}
-                {(p.companies.length > 0 || hasAssets) && (
-                  <section className="card holdings-card" id="holdings-table">
-                    <div className="holdings-bar">
-                      <h3>Holdings</h3>
-                      <div className="sw-seg holdings-tabs" role="tablist" aria-label="Kind of holding">
-                        {(
-                          [
-                            ['stocks', 'Stocks', held.length],
-                            ['funds', 'Funds', ownedFunds.length],
-                            ['metal', 'Gold & silver', ownedMetals.length],
-                            ['currency', 'Currency', ownedCurrencies.length],
-                            ['plan', 'Plans', ownedPlans.length],
-                            ['cash', 'Cash', ownedCash.length],
-                          ] as [HoldingsTab, string, number][]
-                        ).map(([key, label, count]) => (
-                          <button
-                            key={key}
-                            type="button"
-                            role="tab"
-                            data-slot="seg"
-                            aria-selected={tabNow === key}
-                            aria-pressed={tabNow === key}
-                            onClick={() => setHoldingsTab(key)}
-                          >
-                            {label}
-                            <b>{count}</b>
-                          </button>
-                        ))}
-                      </div>
-                      {tabNow === 'stocks' && (
-                        <div className="holdings-bar__end">
-                          <div className="sw-seg" role="group" aria-label="Sort holdings">
-                            {(
-                              [
-                                ['value', 'Value'],
-                                ['gain', 'Gain'],
-                                ['weight', 'Weight'],
-                              ] as [HoldingsSortKey, string][]
-                            ).map(([key, label]) => (
-                              <button
-                                key={key}
-                                type="button"
-                                data-slot="seg"
-                                aria-pressed={(holdingsSort?.key ?? 'value') === key}
-                                onClick={() => setHoldingsSort({ key, dir: 'desc' })}
-                              >
-                                {label}
-                              </button>
-                            ))}
-                          </div>
-                          <button
-                            type="button"
-                            data-slot="ghost"
-                            className="holdings-export"
-                            disabled={busy || locked}
-                            onClick={() =>
-                              isAll ? setNamedAction(true) : setTargetsOpen(true)
-                            }
-                          >
-                            <Target size={15} /> Targets
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                    {tabNow === 'stocks' && (
-                    <>
-                    <div className="holdings-cards">
-                      {displayedHoldings.map((h) => (
-                        <article className="holding-card" key={h.ticker}>
-                          <div className="holding-card__head">
-                            <button
-                              type="button"
-                              className="holding-card__title"
-                              onClick={() => openCompany(h.ticker)}
-                            >
-                              <b className="ticker">{h.ticker}</b>
-                              <small>{h.name}</small>
-                            </button>
-                            {holdingActions(h)}
-                          </div>
-                          <dl className="holding-card__grid">
-                            <div>
-                              <dt>Value</dt>
-                              <dd className="amount">
-                                {h.value === null ? '—' : moneyShort(h.value)}
-                              </dd>
-                            </div>
-                            <div>
-                              <dt>Gain</dt>
-                              <dd className={gainClass(h)}>
-                                {h.gain === null ? '—' : moneyShort(h.gain)}
-                                {gainPct(h) !== null && (
-                                  <small>{gainText(h)}</small>
-                                )}
-                              </dd>
-                            </div>
-                            <div>
-                              <dt>Shares @ avg cost</dt>
-                              <dd>
-                                {h.shares.toLocaleString()}
-                                <small>
-                                  @{' '}
-                                  {h.average === null ? '—' : money(h.average)}
-                                </small>
-                              </dd>
-                            </div>
-                            <div>
-                              <dt>Price</dt>
-                              <dd>
-                                <button
-                                  type="button"
-                                  className="quote-btn"
-                                  onClick={() => openQuoteEntry(h)}
-                                >
-                                  {h.quote ? money(h.quote.price) : 'Add price'}
-                                </button>
-                                {h.quote && (
-                                  <small>
-                                    {h.quote.date}
-                                    {h.quote.manual ? ' · manual' : ''}
-                                    {h.quote.date !== today()
-                                      ? ' · older quote'
-                                      : ''}
-                                  </small>
-                                )}
-                              </dd>
-                            </div>
-                          </dl>
-                        </article>
-                      ))}
-                    </div>
-                    <div className="holdings-table-wrap">
-                      <table className="hold">
-                        <thead>
-                          <tr>
-                            {(
-                              [
-                                ['name', 'Company'],
-                                ['weight', 'Weight'],
-                                ['shares', 'Shares'],
-                                ['average', 'Avg cost'],
-                                ['price', 'Price'],
-                              ] as [HoldingsSortKey, string][]
-                            ).map(([key, label]) => (
-                              <th key={key}>
-                                <button
-                                  type="button"
-                                  data-slot="sort"
-                                  className="sort-head"
-                                  onClick={() => toggleHoldingsSort(key)}
-                                >
-                                  {label}
-                                  {sortIndicator(key)}
-                                </button>
-                              </th>
-                            ))}
-                            <th>Today</th>
-                            {(
-                              [
-                                ['value', 'Value'],
-                                ['gain', 'Gain'],
-                              ] as [HoldingsSortKey, string][]
-                            ).map(([key, label]) => (
-                              <th key={key}>
-                                <button
-                                  type="button"
-                                  data-slot="sort"
-                                  className="sort-head"
-                                  onClick={() => toggleHoldingsSort(key)}
-                                >
-                                  {label}
-                                  {sortIndicator(key)}
-                                </button>
-                              </th>
-                            ))}
-                            <th />
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {shownHoldings.map((h) => {
-                            const weight =
-                              !missing.length && value > 0
-                                ? ((h.value ?? 0) / value) * 100
-                                : null;
-                            return (
-                              <tr key={h.ticker}>
-                                <td>
-                                  <button
-                                    type="button"
-                                    data-slot="company"
-                                    className="co"
-                                    onClick={() => openCompany(h.ticker)}
-                                  >
-                                    <TickerTile ticker={h.ticker} />
-                                    <span>
-                                      <b>
-                                        {h.ticker}
-                                        {h.target > 0 && (
-                                          <i
-                                            className="shortlist-dot"
-                                            title="On SIP shortlist"
-                                            aria-label="On SIP shortlist"
-                                          />
-                                        )}
-                                      </b>
-                                      <small>
-                                        {h.name}
-                                        {h.sector ? ` · ${h.sector}` : ''}
-                                      </small>
-                                    </span>
-                                  </button>
-                                </td>
-                                <td>
-                                  {weight === null ? (
-                                    '—'
-                                  ) : (
-                                    <div className="wt">
-                                      <span className="bar">
-                                        <i
-                                          style={{
-                                            width: `${Math.min(100, weight * 2.6)}%`,
-                                            background: `hsl(${hueOf(h.ticker)} 70% 58%)`,
-                                          }}
-                                        />
-                                      </span>
-                                      <span className="num">
-                                        {weight.toFixed(1)}%
-                                      </span>
-                                    </div>
-                                  )}
-                                </td>
-                                <td className="num">
-                                  {h.shares.toLocaleString()}
-                                </td>
-                                <td className="num">
-                                  {h.average === null ? (
-                                    <button
-                                      type="button"
-                                      data-slot="chip"
-                                      className="cost-chip"
-                                      onClick={() => openCompany(h.ticker)}
-                                    >
-                                      Add cost
-                                    </button>
-                                  ) : (
-                                    money(h.average)
-                                  )}
-                                </td>
-                                <td className="num">
-                                  <button
-                                    type="button"
-                                    data-slot="quote"
-                                    className="quote-btn"
-                                    onClick={() => openQuoteEntry(h)}
-                                  >
-                                    {h.quote ? money(h.quote.price) : 'Add price'}
-                                  </button>
-                                  {h.quote &&
-                                    (h.quote.manual || h.quote.date !== today()) && (
-                                      <small className="quote-date">
-                                        {h.quote.date}
-                                        {h.quote.manual ? ' · manual' : ''}
-                                      </small>
-                                    )}
-                                </td>
-                                <td>
-                                  <TodayPill ticker={h.ticker} />
-                                </td>
-                                <td className="num strong">
-                                  {h.value === null ? '—' : moneyShort(h.value)}
-                                </td>
-                                <td>
-                                  {h.gain === null ? (
-                                    <span className="fa">—</span>
-                                  ) : (
-                                    <>
-                                      <div className={`num strong ${gainClass(h)}`}>
-                                        {moneyShort(h.gain)}
-                                      </div>
-                                      {gainPct(h) !== null && (
-                                        <div className={`num sub ${gainClass(h)}`}>
-                                          {gainText(h)}
-                                        </div>
-                                      )}
-                                      {(() => {
-                                        const received = (p.dividends ?? [])
-                                          .filter((d) => !d.voided && d.ticker === h.ticker && d.status !== 'expected')
-                                          .reduce((n, d) => n + (d.grossAmount ?? 0), 0);
-                                        return received > 0 ? (
-                                          <div className="num sub" title="Dividends received, not included in the gain above">
-                                            + {moneyShort(received)} dividends
-                                          </div>
-                                        ) : null;
-                                      })()}
-                                    </>
-                                  )}
-                                </td>
-                                <td>{holdingActions(h)}</td>
-                              </tr>
-                            );
-                          })}
-                        </tbody>
-                      </table>
-                    </div>
-                    <div className="holdings-foot">
-                      <span>
-                        {displayedHoldings.length > HOLDINGS_PREVIEW ? (
-                          <>
-                            Showing {shownHoldings.length} of{' '}
-                            {displayedHoldings.length} holdings ·{' '}
-                            <button
-                              type="button"
-                              data-slot="link"
-                              className="sw-link"
-                              onClick={() => setShowAllHoldings((v) => !v)}
-                            >
-                              {showAllHoldings ? 'Show fewer' : 'Show all'}
-                            </button>
-                          </>
-                        ) : (
-                          `${displayedHoldings.length} ${displayedHoldings.length === 1 ? 'holding' : 'holdings'}`
-                        )}
-                        {' · A dash means unknown, not zero. Quotes may be delayed.'}
-                      </span>
-                      <span className="num">
-                        Stocks total{' '}
-                        <b>
-                          {missing.length && !value
-                            ? 'Prices needed'
-                            : moneyShort(value)}
-                        </b>
-                      </span>
-                    </div>
-                    </>
-                    )}
-                    <div hidden={tabNow !== 'funds'}>
-                      {fundsSection}
-                    </div>
-                    <div hidden={tabNow !== 'metal'}>
-                      {metalSection}
-                    </div>
-                    <div hidden={tabNow !== 'currency'}>
-                      {currencySection}
-                    </div>
-                    <div hidden={tabNow !== 'plan'}>
-                      {plansSection}
-                    </div>
-                    <div hidden={tabNow !== 'cash'}>
-                      {cashSection}
-                    </div>
-                  </section>
-                )}
-                {widePulse === false && (!isAll || held.length > 0) && (
-                  <PsxMarketPulse
-                    ref={pulseRef}
-                    onOpenShortlist={() => setTab('sip')}
-                    onRefresh={refresh}
-                    refreshing={busy}
-                    {...pulseWatch}
-                  />
-                )}
+                <div hidden={holdingsTab !== 'funds'}>{fundsSection}</div>
+                <div hidden={holdingsTab !== 'metal'}>{metalSection}</div>
+                <div hidden={holdingsTab !== 'currency'}>{currencySection}</div>
+                <div hidden={holdingsTab !== 'plan'}>{plansSection}</div>
+                <div hidden={holdingsTab !== 'cash'}>{cashSection}</div>
               </>
             )}
-            </MarketGlanceProvider>
           </NavPanel>
           <NavPanel id="reports" tab={tab}>
             {pageTip('insights')}
+            <AnalyticsPage view={analyticsView} onView={setAnalyticsView} onTab={setTab}>
             {isAll ? (
               <AllInsights
                 portfolio={p}
@@ -3994,6 +3636,26 @@ function DashboardContent({
                 onBalance={balanceInPicks}
               />
             )}
+            </AnalyticsPage>
+          </NavPanel>
+          <NavPanel id="income" tab={tab}>
+            <IncomePage
+              busy={busy || locked}
+              onRecord={() => openTx('dividend')}
+              onSync={() => openSettings('sync-dividends')}
+            />
+          </NavPanel>
+          <NavPanel id="rebalance" tab={tab}>
+            <RebalancePage
+              key={p.allocationTargets?.updatedOn ?? 'none'}
+              saved={p.allocationTargets ?? null}
+              canSave={!!workspace && !busy}
+              onSave={saveTargets}
+              onTrade={(kind, ticker, price, shares) => {
+                openTx(kind, ticker, price);
+                setTrade((t) => (t ? { ...t, shares } : t));
+              }}
+            />
           </NavPanel>
           <NavPanel id="sip-plan" tab={tab}>
             <PlanPage
@@ -4344,7 +4006,6 @@ function DashboardContent({
               filerStatus={p.taxProfile?.filerStatus ?? ''}
               researchSettings={p.researchSettings ?? DEFAULT_RESEARCH_SETTINGS}
               portfolios={workspace?.manager}
-              onBack={() => setTab('holdings')}
               onFilerStatus={saveFilerStatus}
               onResearchSettings={saveResearchSettings}
               onExport={exportBackup}
@@ -4391,10 +4052,10 @@ function DashboardContent({
               notifications={allNotifications}
               busy={busy}
               onChange={updateNotifications}
-              onBack={() => setTab('holdings')}
             />
           </NavPanel>
         </div>
+        </AccountViewProvider>
         {locked ? (
           <p className="notice">
             This portfolio is locked. Unlock it in Settings → Portfolios to make
@@ -4416,7 +4077,7 @@ function DashboardContent({
         ) : null}
         <footer>
           <div className="row">
-            <span>All amounts in PKR · Private saved ledger</span>
+            <span>{shown.note ?? (shown.waiting ? `Loading the ${display.currency} rate; amounts are in PKR.` : 'All amounts in PKR.')}</span>
           </div>
         </footer>
         {confirmDialog}
@@ -4642,6 +4303,33 @@ function DashboardContent({
                     {title}
                   </DialogTitle>
                   <DialogDescription>{description}</DialogDescription>
+                  {!correcting && (
+                    <fieldset className="tx-types">
+                      <legend className="sr-only">Transaction type</legend>
+                      {TX_TYPES.map((x) => (
+                        <button
+                          key={x.type}
+                          type="button"
+                          data-slot="tx-type"
+                          aria-pressed={txMode === 'form' && txType === x.type}
+                          onClick={() => {
+                            setTxMode('form');
+                            switchTx(x.type);
+                          }}
+                        >
+                          {x.label}
+                        </button>
+                      ))}
+                      {CASH_TYPES.map((x) => (
+                        <button key={x.type} type="button" data-slot="tx-type" aria-pressed={txMode === x.type} onClick={() => setTxMode(x.type)}>
+                          {x.label}
+                        </button>
+                      ))}
+                      <button type="button" data-slot="tx-type" className="tx-paste" aria-pressed={txMode === 'paste'} onClick={() => setTxMode('paste')}>
+                        <TextCursorInput size={14} aria-hidden="true" /> Type or paste
+                      </button>
+                    </fieldset>
+                  )}
                   {workspace &&
                   workspace.account.portfolios.length > 1 &&
                   !correcting ? (
@@ -4673,7 +4361,30 @@ function DashboardContent({
                       </select>
                     </label>
                   ) : null}
+                  {txMode !== 'form' && !correcting ? (
+                    isAll && !txDestination ? (
+                      <p className="notice">Choose the portfolio this belongs to.</p>
+                    ) : txMode === 'paste' ? (
+                      <QuickAdd key={txDestination} portfolio={txP} today={today()} busy={busy} onSave={saveRows} />
+                    ) : (
+                      <CashMoveForm
+                        key={txMode + txDestination}
+                        portfolio={txP}
+                        type={txMode}
+                        today={today()}
+                        busy={busy}
+                        initial={cashDraft ?? undefined}
+                        onSave={saveCashMove}
+                      />
+                    )
+                  ) : (
                   <form
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+                        e.preventDefault();
+                        e.currentTarget.requestSubmit();
+                      }
+                    }}
                     onSubmit={(e) =>
                       attempt(() =>
                         txType === 'dividend'
@@ -4688,26 +4399,6 @@ function DashboardContent({
                       disabled={busy || locked || (isAll && !txDestination)}
                       className="tx-fields"
                     >
-                      {!correcting && (
-                        <fieldset className="tx-types">
-                          <legend className="sr-only">Transaction type</legend>
-                          {TX_TYPES.map((x) => (
-                            <button
-                              key={x.type}
-                              type="button"
-                              aria-pressed={txType === x.type}
-                              className={
-                                txType === x.type
-                                  ? 'compact'
-                                  : 'secondary compact'
-                              }
-                              onClick={() => switchTx(x.type)}
-                            >
-                              {x.label}
-                            </button>
-                          ))}
-                        </fieldset>
-                      )}
                       <div className="form-grid">
                         <div className="wide tx-field">
                           <span>Company</span>
@@ -4973,13 +4664,7 @@ function DashboardContent({
                         </label>
                       </div>
                       {isTrade && t && (
-                        <p>
-                          {txType === 'opening' && t.price === null
-                            ? 'Cost remains unknown.'
-                            : t.shares > 0 && t.price !== null
-                              ? `${t.shares.toLocaleString('en-PK')} shares × ${money(t.price)} = ${money(t.shares * t.price)}. Cash ${txType === 'sell' ? 'received' : txType === 'opening' ? 'cost' : 'invested'}: ${money(t.shares * t.price + (txType === 'sell' ? -t.fees : t.fees))}${t.fees ? ' incl. fees' : ''}`
-                              : 'Enter shares and price to see the cash total.'}
-                        </p>
+                        <TxEffect portfolio={txP} trade={t} editing={editing} date={date} />
                       )}
                       {txType === 'dividend' &&
                         d &&
@@ -5101,6 +4786,7 @@ function DashboardContent({
                             Save and add another
                           </button>
                         )}
+                        {!correcting && <kbd className="tx-key">{isMac() ? '⌘ Enter' : 'Ctrl Enter'}</kbd>}
                         {correcting && (
                           <button
                             className="secondary"
@@ -5114,6 +4800,27 @@ function DashboardContent({
                       </div>
                     </fieldset>
                   </form>
+                  )}
+                  {!correcting && !(isAll && !txDestination) && (
+                    <p className="tx-other muted">
+                      Something else?{' '}
+                      {ASSET_CHOICES.filter((c) => c.kind !== 'stock' && c.kind !== 'cash').map((c) => (
+                        <button
+                          key={c.kind}
+                          type="button"
+                          data-slot="link"
+                          className="sw-link"
+                          onClick={() => {
+                            closeTx('cancel');
+                            if (isAll) workspace?.choose(txDestination);
+                            pickAsset(c.kind);
+                          }}
+                        >
+                          {c.label}
+                        </button>
+                      ))}
+                    </p>
+                  )}
                 </>
               );
             })()}
